@@ -110,6 +110,7 @@
 
         <div class="btc-action">
           <button id="btnConfirmBasal" type="button" class="btn-confirm-basal">💉 تسجيل أخذ جرعة اليوم</button>
+          <button id="btnBasalOtherDay" type="button" class="btn ghost btn-sm">📅 تسجيل جرعة ليوم آخر</button>
           <div id="basalLoggedInfo" class="basal-logged-info hidden">
             <span id="basalLoggedText">✅ تم أخذ الجرعة اليوم</span>
             <button id="btnUndoBasal" type="button" class="btn-undo-basal" title="إلغاء أو تعديل">تراجع ↺</button>
@@ -120,6 +121,10 @@
       <!-- نموذج تسجيل الجرعة السريع -->
       <div id="basalConfirmForm" class="basal-confirm-form hidden">
         <div class="bcf-row">
+          <div class="bcf-field">
+            <label for="basalDateInput">تاريخ الجرعة:</label>
+            <input type="date" id="basalDateInput" />
+          </div>
           <div class="bcf-field">
             <label for="basalDoseInput">الجرعة المأخوذة (وحدة):</label>
             <input type="number" id="basalDoseInput" step="0.5" min="0.5" max="100" placeholder="مثال: 12" />
@@ -133,6 +138,7 @@
             <button id="btnCancelBasalDose" type="button" class="btn ghost btn-sm">إلغاء</button>
           </div>
         </div>
+        <div id="basalDateWarn" class="basal-date-warn hidden" style="margin-top:8px;font-size:13px;font-weight:600;"></div>
       </div>
     </section>
 
@@ -363,7 +369,7 @@
 
   <div id="loader" class="loader hidden"><div class="spinner"></div></div>
 
-  <script type="module" src="js/child.js?v=14"></script>
+  <script type="module" src="js/child.js?v=15"></script>
   
 </body>
 </html>
