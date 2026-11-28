@@ -373,20 +373,72 @@ async function initBasalTracker(uid, child) {
 
   renderBasalState(loggedData);
 
+  // ---- اختيار تاريخ الجرعة (يدعم تسجيل جرعة يوم سابق) ----
+  const dateInput = $('basalDateInput');
+  const dateWarn = $('basalDateWarn');
+  const saveBtn = $('btnSaveBasalDose');
+  const logRef = (d) => doc(db, `parents/${uid}/children/${childId}/basalLogs/${d}`);
+  const validDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && d <= todayStr();
+  const describe = (x) => `${x.dose} وحدة (${x.time || '—'})`;
+
+  async function refreshSelectedDate() {
+    const d = dateInput?.value || '';
+    if (dateWarn) { dateWarn.className = 'basal-date-warn hidden'; dateWarn.textContent = ''; }
+    if (saveBtn) saveBtn.textContent = !d ? 'اختر التاريخ أولا' : (d === todayStr() ? 'حفظ وتأكيد ✓' : `حفظ جرعة يوم ${d} ✓`);
+    if (!validDate(d)) return;
+    try {
+      const s = await getDoc(logRef(d));
+      if ((dateInput?.value || '') !== d || !dateWarn) return;
+      if (s.exists() && s.data().taken) {
+        dateWarn.textContent = `⚠️ فيه جرعة مسجلة بالفعل ليوم ${d}: ${describe(s.data())}. الحفظ هيستبدلها بعد التأكيد.`;
+        dateWarn.style.color = '#b45309';
+      } else {
+        dateWarn.textContent = `لا توجد جرعة مسجلة ليوم ${d}.`;
+        dateWarn.style.color = '#475569';
+      }
+      dateWarn.className = 'basal-date-warn';
+    } catch (e) {
+      console.warn('basal date check failed', e);
+    }
+  }
+
+  function openBasalForm(mode) {
+    const form = $('basalConfirmForm');
+    if (!form) return;
+    form.classList.remove('hidden');
+    if (dateInput) {
+      dateInput.max = todayStr();
+      dateInput.value = mode === 'today' ? todayStr() : '';
+    }
+    if ($('basalTimeInput')) {
+      const now = new Date();
+      $('basalTimeInput').value = mode === 'today' ? `${pad(now.getHours())}:${pad(now.getMinutes())}` : '';
+    }
+    if ($('basalDoseInput')) $('basalDoseInput').value = mode === 'today' ? (basalDose ?? '') : '';
+    refreshSelectedDate();
+    (mode === 'today' ? $('basalDoseInput') : dateInput)?.focus();
+  }
+
+  dateInput?.addEventListener('change', () => {
+    const t = $('basalTimeInput');
+    if (t) {
+      if (dateInput.value === todayStr()) {
+        const now = new Date();
+        t.value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      } else {
+        t.value = '';
+      }
+    }
+    refreshSelectedDate();
+  });
+
   // زر فتح النموذج
   $('btnConfirmBasal')?.addEventListener('click', () => {
     const form = $('basalConfirmForm');
-    if (!form) return;
-    form.classList.toggle('hidden');
-    if (!form.classList.contains('hidden')) {
-      const now = new Date();
-      if ($('basalTimeInput')) $('basalTimeInput').value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-      if ($('basalDoseInput') && !$('basalDoseInput').value) {
-        $('basalDoseInput').value = basalDose ?? '';
-      }
-      $('basalDoseInput')?.focus();
-    }
+    if (form && !form.classList.contains('hidden')) { form.classList.add('hidden'); return; }
+    openBasalForm('today');
   });
+  $('btnBasalOtherDay')?.addEventListener('click', () => openBasalForm('other'));
 
   // زر إلغاء النموذج
   $('btnCancelBasalDose')?.addEventListener('click', () => {
@@ -395,8 +447,14 @@ async function initBasalTracker(uid, child) {
 
   // زر حفظ وتأكيد الجرعة
   $('btnSaveBasalDose')?.addEventListener('click', async () => {
+    const selDate = dateInput?.value || todayStr();
+    const isToday = selDate === todayStr();
     const doseVal = parseFloat($('basalDoseInput')?.value);
-    const timeVal = $('basalTimeInput')?.value || `${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`;
+    const timeVal = $('basalTimeInput')?.value || (isToday ? `${pad(new Date().getHours())}:${pad(new Date().getMinutes())}` : '');
+    if (!validDate(selDate)) {
+      alert('اختر تاريخ صحيح (اليوم أو يوم سابق).');
+      return;
+    }
     if (!doseVal || doseVal <= 0) {
       alert('يرجى إدخال عدد وحدات الجرعة بشكل صحيح');
       return;
@@ -404,18 +462,29 @@ async function initBasalTracker(uid, child) {
 
     loader(true);
     try {
+      const existing = await getDoc(logRef(selDate));
+      if (existing.exists() && existing.data().taken) {
+        loader(false);
+        if (!confirm(`فيه جرعة مسجلة بالفعل ليوم ${selDate}: ${describe(existing.data())}.\nهل تريد استبدالها بـ ${doseVal} وحدة؟`)) return;
+        loader(true);
+      }
       const payload = {
         taken: true,
-        date: today,
+        date: selDate,
         dose: doseVal,
         time: timeVal,
         insulin: basalName,
         recordedAt: serverTimestamp()
       };
-      await setDoc(doc(db, `parents/${uid}/children/${childId}/basalLogs/${today}`), payload, { merge: true });
-      localStorage.setItem(cacheKey, JSON.stringify(payload));
-      loggedData = payload;
-      renderBasalState(loggedData);
+      await setDoc(logRef(selDate), payload, { merge: true });
+      if (isToday) {
+        localStorage.setItem(cacheKey, JSON.stringify(payload));
+        loggedData = payload;
+        renderBasalState(loggedData);
+      } else {
+        $('basalConfirmForm')?.classList.add('hidden');
+        alert(`تم حفظ جرعة يوم ${selDate}: ${doseVal} وحدة${timeVal ? ' (' + timeVal + ')' : ''}.`);
+      }
     } catch(err) {
       console.error(err);
       alert('تعذر حفظ جرعة القاعدي، يرجى المحاولة مرة أخرى.');
