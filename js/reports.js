@@ -369,6 +369,14 @@ async function fetchRange(fromISO, toISO) {
       raw: x
     });
   });
+  try {
+    const ds = await getDocs(query(collection(childRef, 'doseLogs'), where('date', '>=', fromISO), where('date', '<=', toISO)));
+    ds.forEach(s => {
+      const x = s.data();
+      const w = x.when?.toDate ? x.when.toDate() : new Date((x.date || isoLocal(new Date())) + (x.time ? 'T' + x.time : 'T00:00:00'));
+      arr.push({ date: x.date, when: w, slot: x.slotKey || 'OTHER', val: null, carbs: 0, ins: Number(x.totalDose) || 0, notes: x.notes || '', id: s.id, doseOnly: true, raw: { ...x, doseOnly: true } });
+    });
+  } catch (e) { console.warn('doseLogs read failed', e); }
   return arr.sort((a, b) => a.when - b.when);
 }
 
@@ -449,15 +457,17 @@ function cellHTML(vals, u, k) {
     }
     return h + `</div>`;
   }
-  const v = vals[vals.length - 1];
+  const reads = vals.filter(z => !z.doseOnly);
+  const v = reads.length ? reads[reads.length - 1] : vals[vals.length - 1];
+  const insTotal = (v.ins || 0) + vals.filter(z => z.doseOnly && z !== v).reduce((s, z) => s + (z.ins || 0), 0);
   let html = `<div class="cell-data">`;
   if (v.val !== null) {
     const cls = classFor(v.val, u);
     html += `<div class="v ${cls}">${v.val}</div>`;
   }
   if (v.carbs > 0) html += `<div class="badge-carb">🍔 ${round1(v.carbs)}g</div>`;
-  if (v.ins > 0 || (v.carbs > 0 && v.ins === 0)) html += `<div class="badge-ins">💉 ${round1(v.ins)}U</div>`;
-  if (vals.length > 1) html += `<div class="badge-more">+${vals.length - 1} قياس</div>`;
+  if (insTotal > 0 || (v.carbs > 0 && insTotal === 0)) html += `<div class="badge-ins">💉 ${round1(insTotal)}U</div>`;
+  if (vals.length > 1) html += `<div class="badge-more">+${vals.length - 1} ${vals.some(z => z.doseOnly) ? 'سجل' : 'قياس'}</div>`;
   html += `</div>`;
   return html;
 }
@@ -468,14 +478,34 @@ function cellWrap(d, k, unit) {
   return `<div class="grid-cell clickable" tabindex="0" role="button" data-day="${d.key}" data-slot="${k}" title="اضغط لعرض التفاصيل">${cellHTML(vals, unit, k)}</div>`;
 }
 
+async function fetchDayNotes(fromISO, toISO) {
+  const out = {};
+  try {
+    const sn = await getDocs(query(collection(childRef, 'dayNotes'), where('date', '>=', fromISO), where('date', '<=', toISO)));
+    sn.forEach(s => { const x = s.data(); if (x.date && x.text) out[x.date] = x.text; });
+  } catch (e) { console.warn('dayNotes read failed', e); }
+  return out;
+}
+
 async function renderReport() {
   showLoader(true);
   const unit = unitSel.value, from = fromDate.value, to = toDate.value;
-  const [data, basalMap] = await Promise.all([
+  const [data, basalMap, dayNotes] = await Promise.all([
     fetchRange(from, to),
-    fetchBasalLogs(from, to)
+    fetchBasalLogs(from, to),
+    fetchDayNotes(from, to)
   ]);
   const days = groupByDaySlot(data, basalMap);
+  for (const nk of Object.keys(dayNotes)) {
+    let dd = days.find(z => z.key === nk);
+    if (!dd) {
+      dd = { key: nk, date: new Date(nk + 'T00:00:00'), slots: {}, dailyCarbs: 0, dailyInsulin: 0, dailyBolus: 0, dailyBasal: (basalMap[nk] != null ? basalMap[nk] : (childProto?.insulin?.basalDose || 0)), basalConfirmed: basalMap[nk] != null, dailyTDD: 0, basalRatio: 0, bolusRatio: 0 };
+      if (dd.basalConfirmed) { dd.dailyTDD = round1(dd.dailyBasal); dd.basalRatio = 100; }
+      days.push(dd);
+    }
+    dd.note = dayNotes[nk];
+  }
+  days.sort((a, b) => a.date - b.date);
   reportDays = days;
   const body = $('reportGrid');
   body.innerHTML = '';
@@ -512,6 +542,12 @@ async function renderReport() {
       ['NIGHT_AM','FASTING','PRE_BREAKFAST','POST_BREAKFAST','PRE_LUNCH','POST_LUNCH','PRE_DINNER','POST_DINNER','SNACK','BEDTIME','DURING_SLEEP']
       .map(k => cellWrap(d, k, unit)).join('');
     body.appendChild(row);
+    if (d.note) {
+      const nr = document.createElement('div');
+      nr.className = 'day-note';
+      nr.textContent = '📝 ملاحظة اليوم: ' + d.note;
+      body.appendChild(nr);
+    }
   }
 
   updateStats(data, days);
@@ -1089,9 +1125,10 @@ function measurementCardHTML(v, unit, isLatest = false) {
     time = v.when.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
   }
   const method = x.measureMethod === 'sensor' ? '📡 حساس' : x.measureMethod === 'blood' ? '🩸 وخز' : '';
-  const latestBadge = isLatest ? `<span style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700;">⚡ أحدث قياس مسجل</span>` : '';
+  const latestBadge = (isLatest && !x.doseOnly) ? `<span style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700;">⚡ أحدث قياس مسجل</span>` : '';
 
   let html = `<div class="md-card ${isLatest ? 'is-latest' : ''}"><div class="md-card-head"><span class="md-time">🕒 ${esc(time || '—')}</span> <div style="display:flex; align-items:center; gap:6px;">${latestBadge}<span class="md-method">${method}</span></div></div>`;
+  if (x.doseOnly) html += `<div class="md-muted" style="margin:4px 0;">💉 جرعة مسجلة بدون قياس سكر</div>`;
   if (v.val !== null) {
     html += `<div class="md-bg-row"><span class="md-bg ${classFor(v.val, unit)}">${esc(v.val)} <small>${esc(unit)}</small></span><span class="md-state">${stateText(v.val, unit)}</span></div>`;
   }
@@ -1114,6 +1151,7 @@ function measurementCardHTML(v, unit, isLatest = false) {
   if (x.doseOverridden && x.suggestedDose != null && Math.abs(num(x.totalDose) - num(x.suggestedDose)) > 1e-9) {
     doses += kv('✏️', 'عُدّلت يدوياً — المقترح كان', `${round1(num(x.suggestedDose))} U`, 'is-warn');
   }
+  if (doses && x.doseTime) doses += kv('🕒', 'وقت الجرعة', esc(x.doseTime));
   if (doses) html += `<div class="md-box">${doses}</div>`;
 
   const items = Array.isArray(x.mealItemsRef) ? x.mealItemsRef : [];
