@@ -109,6 +109,10 @@
             <span>💉 جرعة التصحيح المأخوذة (U)</span>
             <input id="corrDoseInput" type="number" step="0.5" min="0" placeholder="مثال: 1.5">
           </label>
+          <label class="field" style="grid-column: 1 / -1;">
+            <span>🕒 وقت أخذ الجرعة (اختياري، اتركه فاضي لو نفس وقت القياس)</span>
+            <input id="doseTimeInput" type="time">
+          </label>
         </div>
 
         <!-- حقل علاج الهبوط -->
@@ -137,6 +141,25 @@
       </div>
     </section>
 
+    <!-- جرعة بدون قياس سكر + ملاحظة اليوم -->
+    <section class="table-wrap" style="padding: 20px; margin-bottom: 20px;" id="extrasCard">
+      <h3 style="margin-top:0; color: var(--primary); margin-bottom: 6px;">💉 جرعة بدون قياس سكر</h3>
+      <div style="font-size:12.5px; color:#64748b; margin-bottom:12px;">تُسجَّل في التاريخ المختار في أعلى الصفحة. سجّل فقط الجرعة التي أُخذت فعلاً ووقتها.</div>
+      <div class="toolbar" style="box-shadow:none; padding:0; margin-bottom:12px;">
+        <label class="field"><span>الوقت</span><input type="time" id="doTime"></label>
+        <label class="field"><span>الوحدات (U)</span><input type="number" id="doUnits" step="0.5" min="0" placeholder="مثال: 2"></label>
+        <label class="field" style="grid-column: span 2;"><span>الفترة</span><select id="doSlot"></select></label>
+        <label class="field" style="grid-column: 1 / -1;"><span>ملاحظة (اختياري)</span><input type="text" id="doNotes" placeholder="مثال: جرعة أكل بدون قياس"></label>
+      </div>
+      <button id="doSaveBtn" class="btn" style="width:100%;">💾 حفظ الجرعة</button>
+      <div id="doseOnlyList" style="margin-top:12px;"></div>
+
+      <h3 style="margin:22px 0 6px; color: var(--primary);">📝 ملاحظة اليوم (تظهر في تقرير الدكتور)</h3>
+      <div style="font-size:12.5px; color:#64748b; margin-bottom:8px;">مثل: مرض، مجهود، مناسبة، تأخير وجبة. ملاحظة واحدة لكل يوم، واتركها فاضية لحذفها.</div>
+      <textarea id="dayNoteText" rows="3" style="width:100%; box-sizing:border-box; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font:inherit;" placeholder="اكتب ملاحظة اليوم..."></textarea>
+      <button id="dayNoteSaveBtn" class="btn" style="width:100%; margin-top:8px;">💾 حفظ ملاحظة اليوم</button>
+    </section>
+
     <!-- شريط أدوات السجل (بحث + تصدير) -->
     <div class="filters" style="margin-bottom: 20px;">
       <strong style="font-size: 16px;">سجل قياسات اليوم</strong>
@@ -158,6 +181,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script type="module" src="js/measurements.js?v=8"></script>
+  <script type="module" src="js/measurements.js?v=9"></script>
 </body>
 </html>
