@@ -1149,9 +1149,6 @@ function measurementCardHTML(v, unit, isLatest = false) {
   if (earlier > 0) doses += kv('💧', 'تصحيح سابق (قبل الوجبة)', `${round1(earlier)} U`, 'is-corr');
   if (iob > 0) doses += kv('⏳', 'أنسولين نشط تم خصمه', `${round1(iob)} U`);
   if (total > 0) doses += kv('⚡', 'إجمالي الجرعة', `${round1(total)} U`, 'is-total');
-  if (x.doseOverridden && x.suggestedDose != null && Math.abs(num(x.totalDose) - num(x.suggestedDose)) > 1e-9) {
-    doses += kv('✏️', 'عُدّلت يدوياً — المقترح كان', `${round1(num(x.suggestedDose))} U`, 'is-warn');
-  }
   if (doses && x.doseTime) doses += kv('🕒', 'وقت الجرعة', esc(x.doseTime));
   if (doses) html += `<div class="md-box">${doses}</div>`;
 
