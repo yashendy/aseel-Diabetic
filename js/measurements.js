@@ -12,7 +12,7 @@ import {
 
   getTherapy, glucoseState, glucoseFields, calcIOB, extractDoseEntries
 
-} from './dose-engine.js';
+} from './dose-engine.js?v=2';
 
  
 
@@ -261,7 +261,7 @@ async function refreshIOB() {
 
     const since = new Date(at.getTime() - therapy.diaHours * 3600e3);
 
-    const snap = await getDocs(query(measRef(), where('when', '>=', since), where('when', '<', at)));
+    const snap = await getDocs(query(measRef(), where('when', '>=', new Date(since.getTime() - 6 * 3600e3)), where('when', '<', new Date(at.getTime() + 6 * 3600e3))));
 
     currentIOB = calcIOB(extractDoseEntries(snap.docs.map(d => d.data())), at, therapy.diaHours);
 
@@ -511,7 +511,7 @@ function renderTimeline(dataArray) {
 
     const css = glucoseState(normalizedVal, therapy.limits);
 
-    const slotName = SLOT_NAMES[m.slotKey] || m.slotKey;
+    const slotName = m.doseOnly ? ('جرعة بدون قياس · ' + (SLOT_NAMES[m.reportSlot] || m.reportSlot || '')) : (SLOT_NAMES[m.slotKey] || m.slotKey);
 
     const dt = toDateObj(m.when);
 
@@ -577,7 +577,9 @@ function renderTimeline(dataArray) {
 
     const dayVal = m.date || $('dayPicker').value;
 
-    if (m.carbs > 0 || m.totalDose > 0) {
+    if (m.doseOnly) {
+      actionsHTML = '';
+    } else if (m.carbs > 0 || m.totalDose > 0) {
 
       actionsHTML = `<div class="tl-action-bar"><a href="meals.html?child=${encodeURIComponent(childId)}&slot=${encodeURIComponent(m.slotKey)}&date=${encodeURIComponent(dayVal)}" class="tl-action-link edit-meal">🍽️ عرض / تعديل تفاصيل الوجبة</a></div>`;
 
