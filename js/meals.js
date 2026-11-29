@@ -1646,6 +1646,7 @@ els.btnSaveMeal.onclick = async () => {
 
     }
 
+    if (target && !isMealDoc(target) && !payload.bgTime && target.time) payload.bgTime = target.time;
     if (target) await setDoc(doc(measColl(), target.id), { ...payload, updatedAt: serverTimestamp() }, { merge: true });
 
     else await addDoc(measColl(), { ...payload, createdAt: serverTimestamp() });
