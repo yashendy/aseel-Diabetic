@@ -2,7 +2,7 @@
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import {
-  collection, getDocs, doc, getDoc, updateDoc, setDoc, addDoc, query, where, orderBy, limit, serverTimestamp
+  collection, getDocs, doc, getDoc, updateDoc, setDoc, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { MAX_ACTIVE_LINK_CODES, generateExpiryDate } from './app-consts.js';
 
@@ -36,6 +36,19 @@ function localDateStr(dateObj = new Date()) {
   const m = String(dateObj.getMonth() + 1).padStart(2, '0');
   const d = String(dateObj.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+// أحدث قياس جلوكوز حقيقي: تخطّي جرعات بلا قياس بالتصفح الصفحي حتى أول قراءة أو نهاية السجل
+const LATEST_PAGE = 20;
+async function findLatestRealMeasurement(fetchPage, firstSnap, pageSize = LATEST_PAGE) {
+  let snap = firstSnap;
+  for (let i = 0; i < 200 && snap && !snap.empty; i++) {
+    const hit = snap.docs.find(d => !d.data().doseOnly);
+    if (hit) return hit.data();
+    if (snap.docs.length < pageSize) return null;
+    snap = await fetchPage(snap.docs[snap.docs.length - 1]);
+  }
+  return null;
 }
 
 // --- 1. التحقق من الدخول وصلاحيات الطبيب ---
@@ -294,14 +307,14 @@ async function loadPatients() {
       const p = { ...data, id: snap.id, parentId, weekReadings: [] };
 
       const [measRes, labRes, weekRes] = await Promise.allSettled([
-        getDocs(query(collection(db, `parents/${p.parentId}/children/${p.id}/measurements`), orderBy('when', 'desc'), limit(40))),
+        getDocs(query(collection(db, `parents/${p.parentId}/children/${p.id}/measurements`), orderBy('when', 'desc'), limit(LATEST_PAGE))),
         getDocs(query(collection(db, `parents/${p.parentId}/children/${p.id}/labs`), orderBy('when', 'desc'), limit(1))),
         getDocs(query(collection(db, `parents/${p.parentId}/children/${p.id}/measurements`), where('date', '>=', d7Str)))
       ]);
 
       // أ) آخر قياس جلوكوز
       if (measRes.status === 'fulfilled' && !measRes.value.empty) {
-        p.lastMeasurement = (measRes.value.docs.map(d => d.data()).find(z => !z.doseOnly) || null);
+        { const mCol = collection(db, `parents/${p.parentId}/children/${p.id}/measurements`); const lm = await findLatestRealMeasurement(cur => getDocs(query(mCol, orderBy('when', 'desc'), startAfter(cur), limit(LATEST_PAGE))), measRes.value); if (lm) p.lastMeasurement = lm; }
       } else {
         try {
           const mSnap2 = await getDocs(query(collection(db, `parents/${p.parentId}/children/${p.id}/measurements`), orderBy('date', 'desc'), limit(1)));
