@@ -243,8 +243,13 @@ onAuthStateChanged(auth, async (user) => {
 
     let data = [];
     const basalMap = {};
+    const noteMap = {};
 
     if (!isBlank) {
+      const [doseSnap, noteSnap] = await Promise.all([
+        getDocs(query(collection(childRef, 'doseLogs'), where('date', '>=', fromDate), where('date', '<=', toDate))).catch(() => null),
+        getDocs(query(collection(childRef, 'dayNotes'), where('date', '>=', fromDate), where('date', '<=', toDate))).catch(() => null)
+      ]);
       const [measSnap, basalSnap] = await Promise.all([
         getDocs(query(collection(childRef, 'measurements'), where('date', '>=', fromDate), where('date', '<=', toDate), orderBy('date', 'asc'))),
         getDocs(collection(db, `parents/${parentId}/children/${childId}/basalLogs`)).catch(() => null)
@@ -259,6 +264,15 @@ onAuthStateChanged(auth, async (user) => {
         x.normalizedSlot = (x.slotKey === 'WAKE' || x.slot === 'WAKE') ? 'FASTING' : (x.slotKey || x.slot || 'OTHER');
         data.push(x);
       });
+
+      if (doseSnap) {
+        doseSnap.forEach(d => {
+          const x = d.data();
+          x.doseOnly = true; x.displayValue = null; x.normalizedSlot = x.slotKey || 'OTHER';
+          data.push(x);
+        });
+      }
+      if (noteSnap) noteSnap.forEach(d => { const x = d.data(); if (x.date && x.text) noteMap[x.date] = x.text; });
 
       if (basalSnap) {
         basalSnap.forEach(d => {
@@ -282,6 +296,12 @@ onAuthStateChanged(auth, async (user) => {
       weekDays.forEach(dateStr => {
         const dayData = data.filter(d => d.date === dateStr);
         grid.appendChild(createDayRow(dateStr, dayData, childData, displayUnit, basalMap));
+        if (noteMap[dateStr]) {
+          const nr = document.createElement('div');
+          nr.style.cssText = 'padding:3px 8px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#78350f;font-size:10px;font-weight:700;line-height:1.3;white-space:pre-wrap;';
+          nr.textContent = '📝 ملاحظة ' + dateStr + ': ' + noteMap[dateStr];
+          grid.appendChild(nr);
+        }
       });
 
       container.appendChild(page);
@@ -482,8 +502,10 @@ function createDayRow(dateStr, dayData, child, displayUnit, basalMap = {}) {
       html += `<div class="cell v-cell">${matches.map(x => { const iv = Number(x.totalInsulin || x.correctionDose || x.totalDose || x.dose || 0); return `${x.displayValue !== null ? `<div class="val ${classFor(x.displayValue, displayUnit)}">${x.displayValue}</div>` : ''}${iv > 0 ? `<span class="i-badge">💉 ${round1(iv)}U</span>` : ''}`; }).join('')}</div>`;
       return;
     }
-    const m = matches.length ? matches[matches.length - 1] : null;
-    const ins = m ? Number(m.totalInsulin || m.correctionDose || m.totalDose || m.dose || 0) : 0;
+    const reads = matches.filter(z => !z.doseOnly);
+    const m = matches.length ? (reads.length ? reads[reads.length - 1] : matches[matches.length - 1]) : null;
+    const extraIns = matches.filter(z => z.doseOnly && z !== m).reduce((s, z) => s + (Number(z.totalDose) || 0), 0);
+    const ins = m ? Number(m.totalInsulin || m.correctionDose || m.totalDose || m.dose || 0) + extraIns : 0;
     const carbs = m ? Number(m.carbs || 0) : 0;
 
     html += `<div class="cell v-cell">
