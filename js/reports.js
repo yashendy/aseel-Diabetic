@@ -1172,7 +1172,7 @@ function measurementCardHTML(v, unit, isLatest = false) {
     if (num(x.fat) > 0) chips += `<span class="md-chip">دهون ${round1(num(x.fat))}g</span>`;
     if (num(x.fiber) > 0) chips += `<span class="md-chip">ألياف ${round1(num(x.fiber))}g</span>`;
     html += `<div class="md-chips">${chips}</div>`;
-    if (!items.length) html += `<div class="md-muted">الكارب مُدخل يدوياً بدون أصناف من المكتبة.</div>`;
+    
   }
 
   if (!doses && !items.length && !x.hypoTreatment && !(num(x.carbs) > 0)) {
