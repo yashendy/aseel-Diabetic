@@ -2,7 +2,7 @@
 
 import { auth, db } from './firebase-config.js';
 
-import { collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, addDoc, setDoc, deleteField, deleteDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 
@@ -599,7 +599,7 @@ function renderTimeline(dataArray) {
 
         <div class="tl-head"><div><span class="tl-time">🕒 ${esc(mTime)}</span> | <span class="tl-slot">${esc(slotName)}</span></div><button class="icon-btn del-btn" data-id="${esc(m.id)}" data-meal="${(m.carbs > 0 || m.totalDose > 0) ? '1' : ''}">🗑️</button></div>
 
-        <div class="tl-body"><div class="tl-bg ${css.bg}">${esc(m.value)} <span style="font-size:14px;">${esc(mUnit)}</span></div><div style="font-size:13px; font-weight:bold;">${css.text}</div></div>
+        ${m.doseOnly ? `<div class="tl-body"><div style="font-size:15px; font-weight:800;">💉 جرعة بدون قياس سكر${m.reportSlot ? " · " + esc(SLOT_NAMES[m.reportSlot] || m.reportSlot) : ""}</div></div>` : `<div class="tl-body"><div class="tl-bg ${css.bg}">${esc(m.value)} <span style="font-size:14px;">${esc(mUnit)}</span></div><div style="font-size:13px; font-weight:bold;">${css.text}</div></div>`}
 
         ${diffBadgeHTML}
 
@@ -709,28 +709,19 @@ async function exportXLSX() {
 
  
 
-// ===== جرعة بدون قياس + ملاحظة اليوم (مجموعتان فرعيتان منفصلتان عن القياسات) =====
-const doseLogsRef = () => collection(db, "parents", parentId, "children", childId, "doseLogs");
-const dayNoteRef = (d) => doc(db, "parents", parentId, "children", childId, "dayNotes", d);
+// ===== جرعة بدون قياس سكر + ملاحظة اليوم =====
+// الجرعة تُحفظ كوثيقة في القياسات (بدون قيمة سكر) وتظهر في التقرير حسب reportSlot.
+// ملاحظة اليوم تُحفظ داخل وثيقة الطفل في الحقل dayNotes (تاريخ -> نص).
+const childDocRef = () => doc(db, "parents", parentId, "children", childId);
 
-async function loadDayExtras() {
+async function loadDayNote() {
   const day = $('dayPicker').value;
-  if (!day || !parentId) return;
+  if (!day || !parentId || !$('dayNoteText')) return;
   try {
-    const snap = await getDocs(query(doseLogsRef(), where('date', '==', day)));
-    const rows = [];
-    snap.forEach(s => rows.push({ id: s.id, ...s.data() }));
-    rows.sort((a, b) => String(a.time || '99:99').localeCompare(String(b.time || '99:99')));
-    $('doseOnlyList').innerHTML = rows.length
-      ? '<div style="font-weight:700; margin-bottom:6px;">جرعات اليوم بدون قياس</div>' + rows.map(r => `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px;"><span>🕒 ${esc(r.time || '—')} · ${esc(SLOT_NAMES[r.slotKey] || r.slotKey || '')} · <b>${esc(String(r.totalDose))}U</b>${r.notes ? ' · ' + esc(r.notes) : ''}</span><button class="btn btn--ghost" data-dolid="${esc(r.id)}" style="padding:4px 10px;">🗑️</button></div>`).join('')
-      : '';
-    $('doseOnlyList').querySelectorAll('[data-dolid]').forEach(b => b.onclick = async () => {
-      if (!confirm('حذف هذه الجرعة من السجل؟')) return;
-      try { await deleteDoc(doc(db, "parents", parentId, "children", childId, "doseLogs", b.dataset.dolid)); toast('تم الحذف'); loadDayExtras(); } catch (e) { console.error(e); alert('تعذر الحذف'); }
-    });
-    const n = await getDoc(dayNoteRef(day));
-    $('dayNoteText').value = n.exists() ? (n.data().text || '') : '';
-  } catch (e) { console.warn('loadDayExtras', e); }
+    const s = await getDoc(childDocRef());
+    const notes = (s.exists() && s.data().dayNotes) || {};
+    $('dayNoteText').value = notes[day] || '';
+  } catch (e) { console.warn('loadDayNote', e); }
 }
 
 async function saveDoseOnly() {
@@ -740,18 +731,17 @@ async function saveDoseOnly() {
   const slotKey = $('doSlot').value || 'OTHER';
   const notes = $('doNotes').value.trim();
   if (!(units > 0)) { toast('اكتب عدد الوحدات'); return; }
+  if (!time) { toast('اكتب وقت الجرعة'); return; }
   if (therapy.maxDose && units > therapy.maxDose) { alert(`⛔ الجرعة (${units}U) أعلى من الحد الأقصى المحدد للطفل (${therapy.maxDose}U).`); return; }
   try {
-    await addDoc(doseLogsRef(), {
-      date: day, time, timeUnknown: !time,
-      when: time ? whenFromParts(day, time) : null,
-      slotKey, slotOrder: SLOT_ORDER[slotKey] || 200,
+    await addDoc(measRef(), {
+      date: day, time, when: whenFromParts(day, time),
+      slotKey: 'OTHER', slotOrder: 200, reportSlot: slotKey,
       totalDose: units, doseOnly: true, doseSource: 'user_reported',
       notes: notes || null, createdAt: serverTimestamp()
     });
     $('doUnits').value = ''; $('doNotes').value = ''; $('doTime').value = '';
     toast('تم حفظ الجرعة ✔️');
-    loadDayExtras();
   } catch (e) { console.error(e); alert('حدث خطأ أثناء حفظ الجرعة'); }
 }
 
@@ -759,8 +749,8 @@ async function saveDayNote() {
   const day = $('dayPicker').value || localDateStr(new Date());
   const text = $('dayNoteText').value.trim();
   try {
-    if (!text) { await deleteDoc(dayNoteRef(day)); toast('تم حذف ملاحظة اليوم'); }
-    else { await setDoc(dayNoteRef(day), { date: day, text, updatedAt: serverTimestamp() }, { merge: true }); toast('تم حفظ ملاحظة اليوم ✔️'); }
+    await setDoc(childDocRef(), { dayNotes: { [day]: text ? text : deleteField() } }, { merge: true });
+    toast(text ? 'تم حفظ ملاحظة اليوم ✔️' : 'تم حذف ملاحظة اليوم');
   } catch (e) { console.error(e); alert('حدث خطأ أثناء حفظ ملاحظة اليوم'); }
 }
 
@@ -768,7 +758,7 @@ function setupEventListeners() {
   if ($('doSlot')) $('doSlot').innerHTML = $('slotKey').innerHTML;
   if ($('doSaveBtn')) $('doSaveBtn').addEventListener('click', saveDoseOnly);
   if ($('dayNoteSaveBtn')) $('dayNoteSaveBtn').addEventListener('click', saveDayNote);
-  loadDayExtras();
+  loadDayNote();
 
   $('reading').addEventListener('input', calculateSmartAlert);
 
@@ -782,7 +772,7 @@ function setupEventListeners() {
 
   document.querySelectorAll('.chip-btn').forEach(btn => btn.addEventListener('click', () => $('hypoTreatment').value = btn.dataset.val));
 
-  $('dayPicker').addEventListener('change', () => { listenToDayMeasurements(); refreshIOB(); loadDayExtras(); });
+  $('dayPicker').addEventListener('change', () => { listenToDayMeasurements(); refreshIOB(); loadDayNote(); });
 
   $('timePicker').addEventListener('change', refreshIOB);
 
