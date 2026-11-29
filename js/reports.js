@@ -1000,7 +1000,13 @@ function buildAI(list, unit, days = []) {
     const diffHours = (next.when - curr.when) / (1000 * 60 * 60);
     if (curr.val < L.low && next.val > L.high && diffHours <= 6) reboundCount++;
     if (curr.val > L.high && curr.ins > 0 && next.val > L.high && diffHours <= diaHrs) weakCFCount++;
-    if (curr.ins > 0 && next.ins > 0 && diffHours <= 3 && next.val < L.low) stackingCount++;
+  }
+  // تراكم الأنسولين: يشمل الجرعات المسجلة بدون قياس سكر
+  const seqIns = list.filter(x => x.val !== null || x.doseOnly).sort((a, b) => a.when - b.when);
+  for (let i = 0; i < seqIns.length - 1; i++) {
+    const c2 = seqIns[i], n2 = seqIns[i + 1];
+    const dh = (n2.when - c2.when) / (1000 * 60 * 60);
+    if (c2.ins > 0 && n2.ins > 0 && dh <= 3 && n2.val !== null && n2.val < L.low) stackingCount++;
   }
   if (reboundCount >= 2) patt.push({ name: 'إفراط علاج الهبوط (Rebound)', desc: `تم رصد ارتداد عكسي بعد الهبوط ${reboundCount} مرات، مما يشير لاستهلاك سكريات سريعة أكثر من الموصى به.`, rec: `الالتزام بـ (${hypoGrams} جم كارب سريع والانتظار 15 دقيقة) وتجنب تناول كميات عشوائية.`, conf: 'أهمية عالية', color: '#ea580c' });
   if (weakCFCount >= 3) patt.push({ name: 'ضعف معامل التصحيح (CF)', desc: `جرعات التصحيح لا تخفض السكر للمعدل الطبيعي بشكل ملحوظ في أوقات متكررة.`, rec: 'استشارة الطبيب لتحديث وتعديل معامل التصحيح CF وجعله أكثر فعالية.', conf: 'تنبيه سريري', color: '#2563eb' });
