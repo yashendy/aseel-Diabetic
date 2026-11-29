@@ -1129,6 +1129,7 @@ function measurementCardHTML(v, unit, isLatest = false) {
 
   if (x.hypoTreatment) html += `<div class="md-box md-hypo"><b>🧃 علاج الهبوط</b><div>${esc(x.hypoTreatment)}</div></div>`;
 
+  if (x.bgTime && v.val !== null) html += `<div class="md-muted" style="margin:2px 0;">🩸 وقت قياس السكر: ${esc(x.bgTime)}</div>`;
   const carbDose = num(x.carbDose), corr = num(x.correctionDose), earlier = num(x.earlierCorrectionDose);
   const total = num(x.totalDose ?? x.totalInsulin ?? x.dose), iob = num(x.iobUsed);
   const isMeal = !!(x.mealSaved || num(x.carbs) > 0 || carbDose > 0);
