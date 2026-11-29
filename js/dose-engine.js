@@ -85,7 +85,7 @@ export const isMealDoc = d => !!(d && (d.mealSaved || Number(d.carbs) > 0 || Num
 
 export function extractDoseEntries(docs) {
   return docs.map(d => ({
-    when: toDateObj(d.when),
+    when: (d.doseTime && d.date) ? (whenFromParts(d.date, d.doseTime) || toDateObj(d.when)) : toDateObj(d.when),
     units: Number(d.totalDose) || Number(d.correctionDose) || 0
   })).filter(e => e.when && e.units > 0);
 }
