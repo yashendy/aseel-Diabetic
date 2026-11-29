@@ -51,7 +51,7 @@ import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit } from './ch
 
     /* الجدول الأسبوعي */
     .grid-wrap { border: 1.5px solid #94a3b8; border-radius: 10px; overflow: hidden; background: #fff; }
-    .grid-head, .grid-row { display: grid; grid-template-columns: 92px 86px repeat(10, 1fr); font-size: 11px; }
+    .grid-head, .grid-row { display: grid; grid-template-columns: 92px 86px repeat(11, 1fr); font-size: 11px; }
     .grid-head { background: linear-gradient(180deg, #1e3a8a 0%, #1d4ed8 100%); color: #ffffff; font-weight: 700; border-bottom: 1.5px solid #1e3a8a; }
     .grid-head > div { padding: 7px 3px; border-inline-start: 1px solid rgba(255, 255, 255, 0.18); text-align: center; font-size: 10.5px; display: flex; align-items: center; justify-content: center; }
     .grid-head > div:first-child, .grid-row > .cell:first-child { border-inline-start: none; }
@@ -129,8 +129,10 @@ const toDateParam = params.get('to');
 const isBlank = params.get('blank') === '1';
 const urlUnit = params.get('unit');
 
-const SLOT_KEYS = ['FASTING','PRE_BREAKFAST','POST_BREAKFAST','PRE_LUNCH','POST_LUNCH','PRE_DINNER','POST_DINNER','SNACK','BEDTIME','DURING_SLEEP'];
-const SLOT_LABELS = ['صائم/استيقاظ','ق.الفطار','ب.الفطار','ق.الغداء','ب.الغداء','ق.العشاء','ب.العشاء','سناك','ق.النوم','أثناء النوم'];
+function clockOf(x){ const t = x && x.time; if (t && /^\d{1,2}:\d{2}/.test(t)) return t.slice(0,5).padStart(5,'0'); const w = x && x.when && x.when.toDate ? x.when.toDate() : (x && x.when ? new Date(x.when) : null); return (w && !isNaN(w)) ? String(w.getHours()).padStart(2,'0') + ':' + String(w.getMinutes()).padStart(2,'0') : ''; }
+function isNightAM(x){ const k = x && (x.slotKey || x.slot); if (k !== 'BEDTIME' && k !== 'DURING_SLEEP') return false; const c = clockOf(x); return !!c && parseInt(c, 10) < 6; }
+const SLOT_KEYS = ['NIGHT_AM','FASTING','PRE_BREAKFAST','POST_BREAKFAST','PRE_LUNCH','POST_LUNCH','PRE_DINNER','POST_DINNER','SNACK','BEDTIME','DURING_SLEEP'];
+const SLOT_LABELS = ['بعد منتصف الليل','صائم/استيقاظ','ق.الفطار','ب.الفطار','ق.الغداء','ب.الغداء','ق.العشاء','ب.العشاء','سناك','ق.النوم','أثناء النوم'];
 
 const mgdl2mmol = v => v / MGDL_PER_MMOL;
 const mmol2mgdl = v => v * MGDL_PER_MMOL;
@@ -469,13 +471,17 @@ function createDayRow(dateStr, dayData, child, displayUnit, basalMap = {}) {
       return;
     }
 
-    const matches = dayData.filter(item => item.normalizedSlot === key);
+    const matches = dayData.filter(item => key === 'NIGHT_AM' ? isNightAM(item) : (item.normalizedSlot === key && !isNightAM(item)));
     matches.sort((a, b) => {
       const tA = a.when?.toDate ? a.when.toDate().getTime() : (a.when ? new Date(a.when).getTime() : 0);
       const tB = b.when?.toDate ? b.when.toDate().getTime() : (b.when ? new Date(b.when).getTime() : 0);
       return tA - tB;
     });
 
+    if (key === 'NIGHT_AM') {
+      html += `<div class="cell v-cell">${matches.map(x => { const iv = Number(x.totalInsulin || x.correctionDose || x.totalDose || x.dose || 0); return `${x.displayValue !== null ? `<div class="val ${classFor(x.displayValue, displayUnit)}">${x.displayValue}</div>` : ''}${iv > 0 ? `<span class="i-badge">💉 ${round1(iv)}U</span>` : ''}`; }).join('')}</div>`;
+      return;
+    }
     const m = matches.length ? matches[matches.length - 1] : null;
     const ins = m ? Number(m.totalInsulin || m.correctionDose || m.totalDose || m.dose || 0) : 0;
     const carbs = m ? Number(m.carbs || 0) : 0;
