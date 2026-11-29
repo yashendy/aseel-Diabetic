@@ -31,8 +31,21 @@ const SLOT_LABEL = {
   FASTING:'صائم', PRE_BREAKFAST:'ق.الفطار', POST_BREAKFAST:'ب.الفطار',
   PRE_LUNCH:'ق.الغداء', POST_LUNCH:'ب.الغداء',
   PRE_DINNER:'ق.العشاء', POST_DINNER:'ب.العشاء',
-  SNACK:'سناك', BEDTIME:'قبل النوم', DURING_SLEEP:'أثناء النوم', WAKE:'استيقاظ'
+  SNACK:'سناك', BEDTIME:'قبل النوم', DURING_SLEEP:'أثناء النوم', WAKE:'استيقاظ', NIGHT_AM:'بعد منتصف الليل'
 };
+
+function clockOf(v){
+  const t = v.raw && v.raw.time;
+  if (t && /^\d{1,2}:\d{2}/.test(t)) return t.slice(0,5).padStart(5,'0');
+  const w = v.when instanceof Date ? v.when : (v.when ? new Date(v.when) : null);
+  return (w && !isNaN(w)) ? String(w.getHours()).padStart(2,'0') + ':' + String(w.getMinutes()).padStart(2,'0') : '';
+}
+// قياسات النوم بعد منتصف الليل (00:00 إلى 05:59) تُعرض في عمود أول الصف، التاريخ الفعلي لا يتغير
+function isNightAM(r){
+  if (r.slot !== 'BEDTIME' && r.slot !== 'DURING_SLEEP') return false;
+  const c = clockOf(r);
+  return !!c && parseInt(c, 10) < 6;
+}
 
 function formatDate(d) { return d.toLocaleDateString('ar-EG', { weekday: 'short', day: '2-digit', month: 'numeric' }); }
 function toast(m) {
@@ -403,7 +416,7 @@ function groupByDaySlot(list, basalMap = {}) {
       basalRatio: 0,
       bolusRatio: 0
     };
-    const slotKey = r.slot === 'WAKE' ? 'FASTING' : r.slot;
+    const slotKey = isNightAM(r) ? 'NIGHT_AM' : (r.slot === 'WAKE' ? 'FASTING' : r.slot);
     days[key].slots[slotKey] = days[key].slots[slotKey] || [];
     days[key].slots[slotKey].push(r);
     days[key].dailyCarbs += (r.carbs || 0);
@@ -420,13 +433,21 @@ function groupByDaySlot(list, basalMap = {}) {
   return Object.values(days).sort((a, b) => a.date - b.date);
 }
 
-function cellHTML(vals, u) {
+function cellHTML(vals, u, k) {
   if (!vals || !vals.length) return '';
   vals.sort((a, b) => {
     const tA = a.when instanceof Date ? a.when.getTime() : (a.when ? new Date(a.when).getTime() : 0);
     const tB = b.when instanceof Date ? b.when.getTime() : (b.when ? new Date(b.when).getTime() : 0);
     return tA - tB;
   });
+  if (k === 'NIGHT_AM') {
+    let h = `<div class="cell-data">`;
+    for (const x of vals) {
+      if (x.val !== null) h += `<div class="v ${classFor(x.val, u)}">${x.val}</div>`;
+      if (x.ins > 0) h += `<div class="badge-ins">💉 ${round1(x.ins)}U</div>`;
+    }
+    return h + `</div>`;
+  }
   const v = vals[vals.length - 1];
   let html = `<div class="cell-data">`;
   if (v.val !== null) {
@@ -443,7 +464,7 @@ function cellHTML(vals, u) {
 function cellWrap(d, k, unit) {
   const vals = d.slots[k];
   if (!vals || !vals.length) return `<div class="grid-cell"></div>`;
-  return `<div class="grid-cell clickable" tabindex="0" role="button" data-day="${d.key}" data-slot="${k}" title="اضغط لعرض التفاصيل">${cellHTML(vals, unit)}</div>`;
+  return `<div class="grid-cell clickable" tabindex="0" role="button" data-day="${d.key}" data-slot="${k}" title="اضغط لعرض التفاصيل">${cellHTML(vals, unit, k)}</div>`;
 }
 
 async function renderReport() {
@@ -487,7 +508,7 @@ async function renderReport() {
       <div class="grid-cell" style="font-weight:bold; color:#475569;">${formatDate(d.date)}</div>
       <div class="grid-cell col-total">${totalCell}</div>
       ` +
-      ['FASTING','PRE_BREAKFAST','POST_BREAKFAST','PRE_LUNCH','POST_LUNCH','PRE_DINNER','POST_DINNER','SNACK','BEDTIME','DURING_SLEEP']
+      ['NIGHT_AM','FASTING','PRE_BREAKFAST','POST_BREAKFAST','PRE_LUNCH','POST_LUNCH','PRE_DINNER','POST_DINNER','SNACK','BEDTIME','DURING_SLEEP']
       .map(k => cellWrap(d, k, unit)).join('');
     body.appendChild(row);
   }
@@ -1043,7 +1064,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 const SLOT_FULL = {
   FASTING:'صائم / استيقاظ', WAKE:'استيقاظ', PRE_BREAKFAST:'قبل الفطار', POST_BREAKFAST:'بعد الفطار',
   PRE_LUNCH:'قبل الغداء', POST_LUNCH:'بعد الغداء', PRE_DINNER:'قبل العشاء', POST_DINNER:'بعد العشاء',
-  SNACK:'سناك', BEDTIME:'قبل النوم', DURING_SLEEP:'أثناء النوم'
+  SNACK:'سناك', BEDTIME:'قبل النوم', DURING_SLEEP:'أثناء النوم', NIGHT_AM:'بعد منتصف الليل'
 };
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
@@ -1126,12 +1147,12 @@ function detailHTML(day, slot, unit) {
   const sorted = [...list].sort((a, b) => {
     const tA = a.when instanceof Date ? a.when.getTime() : (a.when ? new Date(a.when).getTime() : 0);
     const tB = b.when instanceof Date ? b.when.getTime() : (b.when ? new Date(b.when).getTime() : 0);
-    return tB - tA;
+    return slot === 'NIGHT_AM' ? tA - tB : tB - tA;
   });
   return {
     title: SLOT_FULL[slot] || esc(slot),
     sub: `${formatDate(day.date)}${sorted.length > 1 ? ` — مكتبة القياسات المسجلة (${sorted.length} قياسات)` : ''}`,
-    body: sorted.map((v, idx) => measurementCardHTML(v, unit, idx === 0 && sorted.length > 1)).join('')
+    body: sorted.map((v, idx) => (slot === 'NIGHT_AM' ? `<div class="md-sub" style="margin:6px 2px 2px;font-weight:700;">${esc(SLOT_LABEL[v.slot] || v.slot)}</div>` : '') + measurementCardHTML(v, unit, slot !== 'NIGHT_AM' && idx === 0 && sorted.length > 1)).join('')
   };
 }
 
