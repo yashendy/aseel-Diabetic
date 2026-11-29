@@ -792,7 +792,7 @@ onAuthStateChanged(auth, async (user)=>{
     const visRef   = collection(db,`parents/${parentId}/children/${childId}/visits`);
 
     onSnapshot(query(measRef, where('when', '>=', startOfDay), where('when', '<', endOfDay)), (snap) => {
-      setText(todayMeasuresEl, snap.size);
+      setText(todayMeasuresEl, snap.docs.filter(d => !d.data().doseOnly).length);
     });
 
     onSnapshot(query(mealsRef, where('date', '==', todayStrFormat)), (snap) => {
