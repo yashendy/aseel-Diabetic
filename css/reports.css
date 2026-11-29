@@ -318,9 +318,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple
 
   /* التاريخ (100) - إجمالي (90) - 10 أوقات (باقي المساحة) */
 
-  grid-template-columns: 100px 90px repeat(10, minmax(85px, 1fr)); 
+  grid-template-columns: 100px 90px repeat(11, minmax(85px, 1fr)); 
 
-  min-width: 1100px; /* لضمان عدم تداخل الخلايا في الشاشات الصغيرة */
+  min-width: 1190px; /* لضمان عدم تداخل الخلايا في الشاشات الصغيرة */
 
 }
 
