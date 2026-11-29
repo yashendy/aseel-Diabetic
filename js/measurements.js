@@ -2,7 +2,7 @@
 
 import { auth, db } from './firebase-config.js';
 
-import { collection, doc, getDoc, getDocs, addDoc, deleteDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 
@@ -408,6 +408,7 @@ async function saveMeasurement() {
     slotKey, slotOrder: SLOT_ORDER[slotKey] || 200,
 
     correctionDose: corrDose > 0 ? corrDose : null,
+    doseTime: (corrDose > 0 && $('doseTimeInput') && $('doseTimeInput').value) ? $('doseTimeInput').value : null,
 
     iobUsed: currentIOB > 0 ? currentIOB : null,
 
@@ -443,6 +444,7 @@ async function saveMeasurement() {
 
     $('corrDoseInput').value = ''; $('corrDoseInput').dataset.dirty = "";
 
+    if ($('doseTimeInput')) $('doseTimeInput').value = '';
     $('hypoTreatment').value = ''; $('actionsPanel').classList.add('hidden');
 
     refreshIOB();
@@ -707,7 +709,66 @@ async function exportXLSX() {
 
  
 
+// ===== جرعة بدون قياس + ملاحظة اليوم (مجموعتان فرعيتان منفصلتان عن القياسات) =====
+const doseLogsRef = () => collection(db, "parents", parentId, "children", childId, "doseLogs");
+const dayNoteRef = (d) => doc(db, "parents", parentId, "children", childId, "dayNotes", d);
+
+async function loadDayExtras() {
+  const day = $('dayPicker').value;
+  if (!day || !parentId) return;
+  try {
+    const snap = await getDocs(query(doseLogsRef(), where('date', '==', day)));
+    const rows = [];
+    snap.forEach(s => rows.push({ id: s.id, ...s.data() }));
+    rows.sort((a, b) => String(a.time || '99:99').localeCompare(String(b.time || '99:99')));
+    $('doseOnlyList').innerHTML = rows.length
+      ? '<div style="font-weight:700; margin-bottom:6px;">جرعات اليوم بدون قياس</div>' + rows.map(r => `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px;"><span>🕒 ${esc(r.time || '—')} · ${esc(SLOT_NAMES[r.slotKey] || r.slotKey || '')} · <b>${esc(String(r.totalDose))}U</b>${r.notes ? ' · ' + esc(r.notes) : ''}</span><button class="btn btn--ghost" data-dolid="${esc(r.id)}" style="padding:4px 10px;">🗑️</button></div>`).join('')
+      : '';
+    $('doseOnlyList').querySelectorAll('[data-dolid]').forEach(b => b.onclick = async () => {
+      if (!confirm('حذف هذه الجرعة من السجل؟')) return;
+      try { await deleteDoc(doc(db, "parents", parentId, "children", childId, "doseLogs", b.dataset.dolid)); toast('تم الحذف'); loadDayExtras(); } catch (e) { console.error(e); alert('تعذر الحذف'); }
+    });
+    const n = await getDoc(dayNoteRef(day));
+    $('dayNoteText').value = n.exists() ? (n.data().text || '') : '';
+  } catch (e) { console.warn('loadDayExtras', e); }
+}
+
+async function saveDoseOnly() {
+  const units = parseFloat($('doUnits').value);
+  const day = $('dayPicker').value || localDateStr(new Date());
+  const time = $('doTime').value || '';
+  const slotKey = $('doSlot').value || 'OTHER';
+  const notes = $('doNotes').value.trim();
+  if (!(units > 0)) { toast('اكتب عدد الوحدات'); return; }
+  if (therapy.maxDose && units > therapy.maxDose) { alert(`⛔ الجرعة (${units}U) أعلى من الحد الأقصى المحدد للطفل (${therapy.maxDose}U).`); return; }
+  try {
+    await addDoc(doseLogsRef(), {
+      date: day, time, timeUnknown: !time,
+      when: time ? whenFromParts(day, time) : null,
+      slotKey, slotOrder: SLOT_ORDER[slotKey] || 200,
+      totalDose: units, doseOnly: true, doseSource: 'user_reported',
+      notes: notes || null, createdAt: serverTimestamp()
+    });
+    $('doUnits').value = ''; $('doNotes').value = ''; $('doTime').value = '';
+    toast('تم حفظ الجرعة ✔️');
+    loadDayExtras();
+  } catch (e) { console.error(e); alert('حدث خطأ أثناء حفظ الجرعة'); }
+}
+
+async function saveDayNote() {
+  const day = $('dayPicker').value || localDateStr(new Date());
+  const text = $('dayNoteText').value.trim();
+  try {
+    if (!text) { await deleteDoc(dayNoteRef(day)); toast('تم حذف ملاحظة اليوم'); }
+    else { await setDoc(dayNoteRef(day), { date: day, text, updatedAt: serverTimestamp() }, { merge: true }); toast('تم حفظ ملاحظة اليوم ✔️'); }
+  } catch (e) { console.error(e); alert('حدث خطأ أثناء حفظ ملاحظة اليوم'); }
+}
+
 function setupEventListeners() {
+  if ($('doSlot')) $('doSlot').innerHTML = $('slotKey').innerHTML;
+  if ($('doSaveBtn')) $('doSaveBtn').addEventListener('click', saveDoseOnly);
+  if ($('dayNoteSaveBtn')) $('dayNoteSaveBtn').addEventListener('click', saveDayNote);
+  loadDayExtras();
 
   $('reading').addEventListener('input', calculateSmartAlert);
 
@@ -721,7 +782,7 @@ function setupEventListeners() {
 
   document.querySelectorAll('.chip-btn').forEach(btn => btn.addEventListener('click', () => $('hypoTreatment').value = btn.dataset.val));
 
-  $('dayPicker').addEventListener('change', () => { listenToDayMeasurements(); refreshIOB(); });
+  $('dayPicker').addEventListener('change', () => { listenToDayMeasurements(); refreshIOB(); loadDayExtras(); });
 
   $('timePicker').addEventListener('change', refreshIOB);
 
