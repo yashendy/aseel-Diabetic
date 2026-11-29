@@ -19,7 +19,7 @@ import {
 
   getTherapy, calcBolus, calcIOB, extractDoseEntries, isMealDoc, glucoseFields, roundToStep
 
-} from './dose-engine.js';
+} from './dose-engine.js?v=2';
 
 import { normAr } from './food-utils.js';
 
@@ -629,7 +629,7 @@ async function loadIOB() {
 
   try {
 
-    const snap = await getDocs(query(measColl(), where('when', '>=', since), where('when', '<', at)));
+    const snap = await getDocs(query(measColl(), where('when', '>=', new Date(since.getTime() - 6 * 3600e3)), where('when', '<', new Date(at.getTime() + 6 * 3600e3))));
 
     let docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
@@ -1182,7 +1182,7 @@ async function autoFetchPreMeasurement() {
 
     const snap = await getDocs(query(measColl(), where('date', '==', state.date)));
 
-    const found = latestByWhen(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.slotKey === state.slot));
+    const found = latestByWhen(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.slotKey === state.slot && !d.doseOnly));
 
     if (found) {
 
@@ -1568,7 +1568,7 @@ els.btnSaveMeal.onclick = async () => {
 
     const snap = await getDocs(query(measColl(), where("date", "==", state.date)));
 
-    const target = latestByWhen(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.slotKey === state.slot));
+    const target = latestByWhen(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.slotKey === state.slot && !d.doseOnly));
 
     // تصحيح أُعطي مسبقاً من صفحة القياس (لم يكن وجبة) → يُحفظ ويُحسب ضمن إجمالي الجرعات
 
