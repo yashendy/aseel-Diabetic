@@ -360,7 +360,8 @@ async function fetchRange(fromISO, toISO) {
     arr.push({
       date: x.date || isoLocal(mWhen),
       when: mWhen,
-      slot: x.slotKey || x.slot || 'OTHER',
+      slot: x.doseOnly ? (x.reportSlot || x.slotKey || 'OTHER') : (x.slotKey || x.slot || 'OTHER'),
+      doseOnly: !!x.doseOnly,
       val: Number.isFinite(+v) ? round1(+v) : null,
       carbs: Number(x.carbs) || 0,
       ins: Number(x.totalInsulin || x.correctionDose || x.totalDose || x.dose) || 0,
@@ -369,14 +370,6 @@ async function fetchRange(fromISO, toISO) {
       raw: x
     });
   });
-  try {
-    const ds = await getDocs(query(collection(childRef, 'doseLogs'), where('date', '>=', fromISO), where('date', '<=', toISO)));
-    ds.forEach(s => {
-      const x = s.data();
-      const w = x.when?.toDate ? x.when.toDate() : new Date((x.date || isoLocal(new Date())) + (x.time ? 'T' + x.time : 'T00:00:00'));
-      arr.push({ date: x.date, when: w, slot: x.slotKey || 'OTHER', val: null, carbs: 0, ins: Number(x.totalDose) || 0, notes: x.notes || '', id: s.id, doseOnly: true, raw: { ...x, doseOnly: true } });
-    });
-  } catch (e) { console.warn('doseLogs read failed', e); }
   return arr.sort((a, b) => a.when - b.when);
 }
 
@@ -481,8 +474,9 @@ function cellWrap(d, k, unit) {
 async function fetchDayNotes(fromISO, toISO) {
   const out = {};
   try {
-    const sn = await getDocs(query(collection(childRef, 'dayNotes'), where('date', '>=', fromISO), where('date', '<=', toISO)));
-    sn.forEach(s => { const x = s.data(); if (x.date && x.text) out[x.date] = x.text; });
+    const sn = await getDoc(childRef);
+    const all = (sn.exists() && sn.data().dayNotes) || {};
+    Object.keys(all).forEach(k => { if (k >= fromISO && k <= toISO && all[k]) out[k] = all[k]; });
   } catch (e) { console.warn('dayNotes read failed', e); }
   return out;
 }
