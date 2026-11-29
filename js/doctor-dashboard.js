@@ -294,14 +294,14 @@ async function loadPatients() {
       const p = { ...data, id: snap.id, parentId, weekReadings: [] };
 
       const [measRes, labRes, weekRes] = await Promise.allSettled([
-        getDocs(query(collection(db, `parents/${p.parentId}/children/${p.id}/measurements`), orderBy('when', 'desc'), limit(10))),
+        getDocs(query(collection(db, `parents/${p.parentId}/children/${p.id}/measurements`), orderBy('when', 'desc'), limit(40))),
         getDocs(query(collection(db, `parents/${p.parentId}/children/${p.id}/labs`), orderBy('when', 'desc'), limit(1))),
         getDocs(query(collection(db, `parents/${p.parentId}/children/${p.id}/measurements`), where('date', '>=', d7Str)))
       ]);
 
       // أ) آخر قياس جلوكوز
       if (measRes.status === 'fulfilled' && !measRes.value.empty) {
-        p.lastMeasurement = (measRes.value.docs.map(d => d.data()).find(z => !z.doseOnly) || measRes.value.docs[0].data());
+        p.lastMeasurement = (measRes.value.docs.map(d => d.data()).find(z => !z.doseOnly) || null);
       } else {
         try {
           const mSnap2 = await getDocs(query(collection(db, `parents/${p.parentId}/children/${p.id}/measurements`), orderBy('date', 'desc'), limit(1)));
