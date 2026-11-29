@@ -37,7 +37,8 @@ const SLOT_LABEL = {
 function clockOf(v){
   const t = v.raw && v.raw.time;
   if (t && /^\d{1,2}:\d{2}/.test(t)) return t.slice(0,5).padStart(5,'0');
-  const w = v.when instanceof Date ? v.when : (v.when ? new Date(v.when) : null);
+  const rw = v.raw && (v.raw.when || v.raw.timestamp);
+  const w = rw && rw.toDate ? rw.toDate() : (rw ? new Date(rw) : null);
   return (w && !isNaN(w)) ? String(w.getHours()).padStart(2,'0') + ':' + String(w.getMinutes()).padStart(2,'0') : '';
 }
 // قياسات النوم بعد منتصف الليل (00:00 إلى 05:59) تُعرض في عمود أول الصف، التاريخ الفعلي لا يتغير
