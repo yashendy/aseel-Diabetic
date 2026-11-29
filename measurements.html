@@ -146,13 +146,12 @@
       <h3 style="margin-top:0; color: var(--primary); margin-bottom: 6px;">💉 جرعة بدون قياس سكر</h3>
       <div style="font-size:12.5px; color:#64748b; margin-bottom:12px;">تُسجَّل في التاريخ المختار في أعلى الصفحة. سجّل فقط الجرعة التي أُخذت فعلاً ووقتها.</div>
       <div class="toolbar" style="box-shadow:none; padding:0; margin-bottom:12px;">
-        <label class="field"><span>الوقت</span><input type="time" id="doTime"></label>
+        <label class="field"><span>وقت الجرعة (مطلوب)</span><input type="time" id="doTime"></label>
         <label class="field"><span>الوحدات (U)</span><input type="number" id="doUnits" step="0.5" min="0" placeholder="مثال: 2"></label>
         <label class="field" style="grid-column: span 2;"><span>الفترة</span><select id="doSlot"></select></label>
         <label class="field" style="grid-column: 1 / -1;"><span>ملاحظة (اختياري)</span><input type="text" id="doNotes" placeholder="مثال: جرعة أكل بدون قياس"></label>
       </div>
       <button id="doSaveBtn" class="btn" style="width:100%;">💾 حفظ الجرعة</button>
-      <div id="doseOnlyList" style="margin-top:12px;"></div>
 
       <h3 style="margin:22px 0 6px; color: var(--primary);">📝 ملاحظة اليوم (تظهر في تقرير الدكتور)</h3>
       <div style="font-size:12.5px; color:#64748b; margin-bottom:8px;">مثل: مرض، مجهود، مناسبة، تأخير وجبة. ملاحظة واحدة لكل يوم، واتركها فاضية لحذفها.</div>
