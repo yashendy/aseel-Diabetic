@@ -243,13 +243,9 @@ onAuthStateChanged(auth, async (user) => {
 
     let data = [];
     const basalMap = {};
-    const noteMap = {};
+    const noteMap = Object.assign({}, (childData && childData.dayNotes) || {});
 
     if (!isBlank) {
-      const [doseSnap, noteSnap] = await Promise.all([
-        getDocs(query(collection(childRef, 'doseLogs'), where('date', '>=', fromDate), where('date', '<=', toDate))).catch(() => null),
-        getDocs(query(collection(childRef, 'dayNotes'), where('date', '>=', fromDate), where('date', '<=', toDate))).catch(() => null)
-      ]);
       const [measSnap, basalSnap] = await Promise.all([
         getDocs(query(collection(childRef, 'measurements'), where('date', '>=', fromDate), where('date', '<=', toDate), orderBy('date', 'asc'))),
         getDocs(collection(db, `parents/${parentId}/children/${childId}/basalLogs`)).catch(() => null)
@@ -261,18 +257,9 @@ onAuthStateChanged(auth, async (user) => {
           ? (x.value_mmol ?? (x.unit === 'mg/dL' ? mgdl2mmol(x.value) : x.value))
           : (x.value_mgdl ?? (x.unit === 'mmol/L' ? mmol2mgdl(x.value) : x.value));
         x.displayValue = Number.isFinite(+v) ? round1(+v) : null;
-        x.normalizedSlot = (x.slotKey === 'WAKE' || x.slot === 'WAKE') ? 'FASTING' : (x.slotKey || x.slot || 'OTHER');
+        x.normalizedSlot = x.doseOnly ? (x.reportSlot || x.slotKey || 'OTHER') : ((x.slotKey === 'WAKE' || x.slot === 'WAKE') ? 'FASTING' : (x.slotKey || x.slot || 'OTHER'));
         data.push(x);
       });
-
-      if (doseSnap) {
-        doseSnap.forEach(d => {
-          const x = d.data();
-          x.doseOnly = true; x.displayValue = null; x.normalizedSlot = x.slotKey || 'OTHER';
-          data.push(x);
-        });
-      }
-      if (noteSnap) noteSnap.forEach(d => { const x = d.data(); if (x.date && x.text) noteMap[x.date] = x.text; });
 
       if (basalSnap) {
         basalSnap.forEach(d => {
@@ -296,7 +283,7 @@ onAuthStateChanged(auth, async (user) => {
       weekDays.forEach(dateStr => {
         const dayData = data.filter(d => d.date === dateStr);
         grid.appendChild(createDayRow(dateStr, dayData, childData, displayUnit, basalMap));
-        if (noteMap[dateStr]) {
+        if (!isBlank && noteMap[dateStr]) {
           const nr = document.createElement('div');
           nr.style.cssText = 'padding:3px 8px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#78350f;font-size:10px;font-weight:700;line-height:1.3;white-space:pre-wrap;';
           nr.textContent = '📝 ملاحظة ' + dateStr + ': ' + noteMap[dateStr];
