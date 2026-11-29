@@ -1208,7 +1208,7 @@ async function autoFetchPreMeasurement() {
 
       if (els.hypoTreatment) els.hypoTreatment.value = found.hypoTreatment || "";
 
-      if (els.mealNotes) els.mealNotes.value = found.notes || "";
+      if (els.mealNotes) els.mealNotes.value = found.notes || ""; if (isMealDoc(found) && found.time) { els.timeInput.value = found.time; state.time = found.time; }
       { const dtm = document.getElementById("doseTimeMeal"); if (dtm) dtm.value = found.doseTime || ""; const btm = document.getElementById("bgTimeMeal"); if (btm) btm.value = found.bgTime || ""; }
 
       calculateBolus();
