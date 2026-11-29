@@ -118,7 +118,7 @@ async function loadKids() {
             const tb = b.when?.toDate ? b.when.toDate() : new Date(b.when || b.date || 0);
             return tb - ta;
           });
-          const latest = sorted[0];
+          const latest = sorted.find(z => !z.doseOnly) || sorted[0];
           const valInUnit = readingInChildUnit(latest, k._unit);
           if (valInUnit !== null) {
             k._lastGlucoseNorm = valInUnit;
