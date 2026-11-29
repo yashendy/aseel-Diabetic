@@ -1209,6 +1209,7 @@ async function autoFetchPreMeasurement() {
       if (els.hypoTreatment) els.hypoTreatment.value = found.hypoTreatment || "";
 
       if (els.mealNotes) els.mealNotes.value = found.notes || "";
+      { const dtm = document.getElementById("doseTimeMeal"); if (dtm) dtm.value = found.doseTime || ""; const btm = document.getElementById("bgTimeMeal"); if (btm) btm.value = found.bgTime || ""; }
 
       calculateBolus();
 
@@ -1221,6 +1222,7 @@ async function autoFetchPreMeasurement() {
       if (els.hypoTreatment) els.hypoTreatment.value = "";
 
       if (els.mealNotes) els.mealNotes.value = "";
+      { const dtm = document.getElementById("doseTimeMeal"); if (dtm) dtm.value = ""; const btm = document.getElementById("bgTimeMeal"); if (btm) btm.value = ""; }
 
       resetManualDose();
 
@@ -1610,7 +1612,9 @@ els.btnSaveMeal.onclick = async () => {
 
       hypoTreatment: els.hypoTreatment?.value || "",
 
-      notes: els.mealNotes?.value || ""
+      notes: els.mealNotes?.value || "",
+      doseTime: (document.getElementById("doseTimeMeal")?.value) || null,
+      bgTime: (document.getElementById("bgTimeMeal")?.value) || null
 
     };
 
