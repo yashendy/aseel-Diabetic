@@ -414,7 +414,7 @@ async function initBasalTracker(uid, child) {
       const now = new Date();
       $('basalTimeInput').value = mode === 'today' ? `${pad(now.getHours())}:${pad(now.getMinutes())}` : '';
     }
-    if ($('basalDoseInput')) $('basalDoseInput').value = mode === 'today' ? (basalDose ?? '') : '';
+    if ($('basalDoseInput')) $('basalDoseInput').value = (basalDose ?? '');
     refreshSelectedDate();
     (mode === 'today' ? $('basalDoseInput') : dateInput)?.focus();
   }
@@ -447,12 +447,20 @@ async function initBasalTracker(uid, child) {
 
   // زر حفظ وتأكيد الجرعة
   $('btnSaveBasalDose')?.addEventListener('click', async () => {
+    if (dateInput && !dateInput.value) {
+      alert('اختر تاريخ الجرعة ثم الوقت قبل الحفظ.');
+      return;
+    }
     const selDate = dateInput?.value || todayStr();
     const isToday = selDate === todayStr();
     const doseVal = parseFloat($('basalDoseInput')?.value);
     const timeVal = $('basalTimeInput')?.value || (isToday ? `${pad(new Date().getHours())}:${pad(new Date().getMinutes())}` : '');
     if (!validDate(selDate)) {
       alert('اختر تاريخ صحيح (اليوم أو يوم سابق).');
+      return;
+    }
+    if (!isToday && !$('basalTimeInput')?.value) {
+      alert('اختر وقت أخذ الجرعة قبل الحفظ.');
       return;
     }
     if (!doseVal || doseVal <= 0) {
