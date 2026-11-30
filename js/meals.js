@@ -2513,7 +2513,7 @@ function applyAiOptionToMealTable(option, replaceExisting = false) {
 
 function buildMealChefSystemPrompt(userText) {
   const ctx = getActiveMealSlotContext();
-  const childName = state.child?.name || 'الطفل';
+  const childName = 'الطفل'; // لا يُرسل اسم الطفل ولا بياناته السريرية للخدمة السحابية
 
   const currentTrayList = state.mealItems.map(it => {
     const u = it.availableUnits?.[it.selectedUnitIndex || 0] || { label: '100 جرام', grams: 100 };
@@ -2545,12 +2545,8 @@ function buildMealChefSystemPrompt(userText) {
   return `أنت "مساعد مطبخ أسيل التفاعلي" داخل حاسبة الوجبات للطفلة/الطفل "${childName}".
 مهمتك الأساسية أن تتحاور وتتناقش أولاً مع ولي الأمر حول رغبة الطفل وتفضيلاته وما هو متاح في البيت قبل تقديم جدول المقادير النهائي!
 
-بيانات الوجبة الحالية:
+بيانات الوجبة الحالية (لا تتوفر لك أي بيانات سريرية عن الطفل؛ لا تذكر ولا تحسب أي جرعة أنسولين أو وحدات، الجرعة تُحسب في حاسبة المنصة بتعليمات الطبيب):
 - الوجبة المطلوبة الآن: **${ctx.slotLabel}** (التزم تماماً بنوع هذه الوجبة: إذا كانت غداء تحدث عن الغداء فقط، وإذا كانت فطار تحدث عن الفطار، ولا تخلط بينها وبين السناك أبداً).
-- معامل الكارب المعتمد لوجبة ${ctx.slotLabel} (CR): 1 وحدة أنسولين لكل ${ctx.activeCR} جرام كارب.
-- معامل التصحيح (CF): ${ctx.cf} ${ctx.unit}، والهدف: ${ctx.target} ${ctx.unit}.
-- قراءة السكر قبل الوجبة: ${ctx.preBg ? ctx.preBg + ' ' + ctx.unit : 'غير مدخلة بعد'}.
-- الأنسولين النشط (IOB): ${ctx.iob} وحدة.
 - الأصناف الموجودة حالياً في جدول الوجبة: ${currentTrayList}.
 - الأصناف المفضلة والأكثر تكراراً في سجلات ${childName}: ${favAndPopular.join('، ') || 'أرز مسلوق، يخنة بامية، خبز مصري، فطيرة بطاطس، مكرونة، دجاج، طعمية، تفاح'}.
 - الوجبات الجاهزة المحفوظة: ${presetList.join('، ') || 'لا يوجد'}.
@@ -2588,6 +2584,16 @@ ${matchedFoods.join('\n')}
 \`\`\``;
 }
 
+function mealGuardDose(t) {
+  const i = t.indexOf('```json');
+  let head = i >= 0 ? t.slice(0, i) : t, tail = i >= 0 ? t.slice(i) : '';
+  const x = head.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  if (/\d+(?:[.,]\d+)?\s*(?:وحدات|وحده|وحدة|units?|u\b|iu\b)/i.test(x) && /(انسولين|أنسولين|جرعة|جرعه|حقن|insulin|dose)/i.test(x)) {
+    head = 'الجرعة تُحسب في حاسبة المنصة بتعليمات الطبيب، ولا أذكرها أنا. دي المقادير المقترحة للوجبة:\n\n';
+  }
+  return head + tail;
+}
+
 async function callMealGeminiCloud(userText) {
   const sysInstruction = buildMealChefSystemPrompt(userText);
   const contents = [];
@@ -2610,7 +2616,7 @@ async function callMealGeminiCloud(userText) {
       maxOutputTokens: 1000
     });
     const reply = out?.data?.text;
-    if (reply && reply.trim()) return reply.trim();
+    if (reply && reply.trim()) return mealGuardDose(reply.trim());
   } catch (e) {
     console.info('Meal AI via askGemini failed:', e?.code || e);   // نستخدم المحرك المحلي
   }
@@ -2649,7 +2655,7 @@ function buildLocalMealChefFallback(userText) {
   if (isGeneralStart && !mentionedSpecificFood) {
     if (ctx.slot === 'PRE_LUNCH') {
       return {
-        cleanText: `أهلاً بك! يلا نرتب **وجبة الغداء** لـ **${childName}** مع بعض 🍲 (تم ضبط الحاسبة على الغداء — معامل الكارب 1:${ctx.activeCR}).${favHint}\n\nقل لي الأول: **إيه اللي ${childName} نفسها تاكله النهاردة على الغداء أو إيه اللي طابخينه في البيت؟**\nاختر الفكرة الأقرب أو اكتب لي الأصناف المتاحة عندك:`,
+        cleanText: `أهلاً بك! يلا نرتب **وجبة الغداء** لـ **${childName}** مع بعض 🍲 (تم ضبط الحاسبة على الغداء).${favHint}\n\nقل لي الأول: **إيه اللي ${childName} نفسها تاكله النهاردة على الغداء أو إيه اللي طابخينه في البيت؟**\nاختر الفكرة الأقرب أو اكتب لي الأصناف المتاحة عندك:`,
         actionData: {
           autoApply: false,
           replies: [
@@ -2665,7 +2671,7 @@ function buildLocalMealChefFallback(userText) {
 
     if (ctx.slot === 'PRE_BREAKFAST' || ctx.slot === 'FASTING') {
       return {
-        cleanText: `صباح النشاط! ☀️ يلا نجهز **وجبة الفطار** لـ **${childName}** (معامل الكارب للفطار 1:${ctx.activeCR}).${favHint}\n\n**تحب فطار ${childName} النهاردة يكون إيه؟**\nاختر من التفضيلات دي أو اكتب لي اللي تحبه:`,
+        cleanText: `صباح النشاط! ☀️ يلا نجهز **وجبة الفطار** لـ **${childName}**.${favHint}\n\n**تحب فطار ${childName} النهاردة يكون إيه؟**\nاختر من التفضيلات دي أو اكتب لي اللي تحبه:`,
         actionData: {
           autoApply: false,
           replies: [
@@ -2681,7 +2687,7 @@ function buildLocalMealChefFallback(userText) {
 
     if (ctx.slot === 'PRE_DINNER') {
       return {
-        cleanText: `مساء الخير! 🌙 في **وجبة العشاء** لـ **${childName}** (معامل الكارب 1:${ctx.activeCR}) بنحب دايماً نختار أصناف مريحة وتثبت السكر طول الليل.${favHint}\n\n**إيه اللي ${childName} حابة تتعشى بيه الليلة؟**`,
+        cleanText: `مساء الخير! 🌙 في **وجبة العشاء** لـ **${childName}** بنحب دايماً نختار أصناف مريحة وتثبت السكر طول الليل.${favHint}\n\n**إيه اللي ${childName} حابة تتعشى بيه الليلة؟**`,
         actionData: {
           autoApply: false,
           replies: [
@@ -2697,7 +2703,7 @@ function buildLocalMealChefFallback(userText) {
 
     // SNACK
     return {
-      cleanText: `يلا نختار **سناك لذيذ ومحسوب** لـ **${childName}**! 🍎 (معامل الكارب للسناك 1:${ctx.activeCR}).\n\n**نفسها في سناك إيه دلوقتي؟** (فاكهة، ولا حاجة مقرمشة مالحة، ولا زبادي؟)`,
+      cleanText: `يلا نختار **سناك لذيذ ومحسوب** لـ **${childName}**! 🍎.\n\n**نفسها في سناك إيه دلوقتي؟** (فاكهة، ولا حاجة مقرمشة مالحة، ولا زبادي؟)`,
       actionData: {
         autoApply: false,
         replies: [
@@ -2727,7 +2733,7 @@ function buildLocalMealChefFallback(userText) {
     const dose = round(netC / ctx.activeCR, 1);
 
     return {
-      cleanText: `اختيار رائع ومن الأكلات المفضلة لـ **${childName}**! 🍲👌\nالبامية مع البروتين هتبطئ امتصاص الأرز وتمنع ارتفاع السكر بعد الغداء.\n\nجهزت لك مقادير متوازنة (**${riceSpooons} ملاعق أرز + كوب بامية + قطعة بروتين** = **${netC} جم كارب** ⬅️ **${dose} وحدة**).\n\nإيه رأيك في الكمية دي لشهيتها النهاردة؟ تحب نعدل عدد ملاعق الأرز ولا نضيفها للجدول؟`,
+      cleanText: `اختيار رائع ومن الأكلات المفضلة لـ **${childName}**! 🍲👌\nالبامية مع البروتين هتبطئ امتصاص الأرز وتمنع ارتفاع السكر بعد الغداء.\n\nجهزت لك مقادير متوازنة (**${riceSpooons} ملاعق أرز + كوب بامية + قطعة بروتين** = **${netC} جم كارب**).\n\nإيه رأيك في الكمية دي لشهيتها النهاردة؟ تحب نعدل عدد ملاعق الأرز ولا نضيفها للجدول؟`,
       actionData: {
         autoApply: false,
         replaceExisting: true,
@@ -2751,7 +2757,7 @@ function buildLocalMealChefFallback(userText) {
     const netC = 44;
     const dose = round(netC / ctx.activeCR, 1);
     return {
-      cleanText: `وجبة مكرونة لذيذة لـ **${childName}**! 🍝\nنصيحة سريعة: ابدأ بطبق السلطة والبروتين الأول قبل المكرونة عشان السكر يفضل مستقر.\n\nالمقادير المقترحة بالأسفل (**${netC} جم كارب** ⬅️ **${dose} وحدة**). هل الكمية مناسبة ولا تحب نقلل المكرونة لنصف كوب؟`,
+      cleanText: `وجبة مكرونة لذيذة لـ **${childName}**! 🍝\nنصيحة سريعة: ابدأ بطبق السلطة والبروتين الأول قبل المكرونة عشان السكر يفضل مستقر.\n\nالمقادير المقترحة بالأسفل (**${netC} جم كارب**). هل الكمية مناسبة ولا تحب نقلل المكرونة لنصف كوب؟`,
       actionData: {
         autoApply: false,
         replaceExisting: true,
@@ -2774,7 +2780,7 @@ function buildLocalMealChefFallback(userText) {
     const netC = 42.6;
     const dose = round(netC / ctx.activeCR, 1);
     return {
-      cleanText: `يا سلام على الفطار المصري المشبع لـ **${childName}**! 🥙\nالفول والطعمية مع نصف رغيف بلدي بيدوا شبع طويل الأمد.\n\nإليك المقادير المقترحة (**${netC} جم كارب** ⬅️ **${dose} وحدة**). لو حابب تضيفها للجدول اضغط على الزر الأخضر، أو قل لي لو حابب نبدل الطعمية ببيضة مسلوقة:`,
+      cleanText: `يا سلام على الفطار المصري المشبع لـ **${childName}**! 🥙\nالفول والطعمية مع نصف رغيف بلدي بيدوا شبع طويل الأمد.\n\nإليك المقادير المقترحة (**${netC} جم كارب**). لو حابب تضيفها للجدول اضغط على الزر الأخضر، أو قل لي لو حابب نبدل الطعمية ببيضة مسلوقة:`,
       actionData: {
         autoApply: false,
         replaceExisting: true,
@@ -2797,7 +2803,7 @@ function buildLocalMealChefFallback(userText) {
     const netC = 37.5;
     const dose = round(netC / ctx.activeCR, 1);
     return {
-      cleanText: `فطيرة البطاطس من الأكلات المفضلة جداً لـ **${childName}**! 🥔⭐\nنسقتها لك مع ربع رغيف وجبنة بالخيار عشان تكون وجبة متكاملة (**${netC} جم كارب** ⬅️ **${dose} وحدة**).\n\nتحب نعتمدها في الجدول ولا بدون عيش؟`,
+      cleanText: `فطيرة البطاطس من الأكلات المفضلة جداً لـ **${childName}**! 🥔⭐\nنسقتها لك مع ربع رغيف وجبنة بالخيار عشان تكون وجبة متكاملة (**${netC} جم كارب**).\n\nتحب نعتمدها في الجدول ولا بدون عيش؟`,
       actionData: {
         autoApply: false,
         replaceExisting: true,
@@ -2841,7 +2847,7 @@ function buildLocalMealChefFallback(userText) {
     const dose = round(totalCarbs / ctx.activeCR, 1);
 
     return {
-      cleanText: `تمام جداً! جهزت لك الأصناف دي لوجبة **${ctx.slotLabel}** لـ **${childName}** من المكتبة:\nإجمالي الكارب الصافي: **${round(totalCarbs, 1)} جم** ⬅️ الجرعة المقدرة: **${dose} وحدة**.\n\nتحب نضيفهم للجدول بالمقادير دي ولا نعدل فيهم حاجة؟`,
+      cleanText: `تمام جداً! جهزت لك الأصناف دي لوجبة **${ctx.slotLabel}** لـ **${childName}** من المكتبة:\nإجمالي الكارب الصافي: **${round(totalCarbs, 1)} جم** \n\nتحب نضيفهم للجدول بالمقادير دي ولا نعدل فيهم حاجة؟`,
       actionData: {
         autoApply: false,
         replaceExisting: true,
@@ -2857,7 +2863,7 @@ function buildLocalMealChefFallback(userText) {
 
   // إذا كان السؤال عاماً، نفتح النقاش التفاعلي حسب الوجبة الحالية بدون فرض كارت
   return {
-    cleanText: `أنا معك لتحضير وجبة **${ctx.slotLabel}** لـ **${childName}** (معامل الكارب 1:${ctx.activeCR})! 👩‍🍳${favHint}\n\nقل لي: إيه الأصناف اللي ${childName} نفسها فيها دلوقتي أو المتوفرة عندك في المطبخ عشان نظبط مقاديرها سوا؟`,
+    cleanText: `أنا معك لتحضير وجبة **${ctx.slotLabel}** لـ **${childName}**! 👩‍🍳${favHint}\n\nقل لي: إيه الأصناف اللي ${childName} نفسها فيها دلوقتي أو المتوفرة عندك في المطبخ عشان نظبط مقاديرها سوا؟`,
     actionData: {
       autoApply: false,
       replies: [
@@ -2920,7 +2926,7 @@ function appendMealAiMessage(role, text, actionData = null) {
 
       card.innerHTML = `
         <div class="ai-meal-option-title">
-          <span>🍽️ ${esc(opt.title || `وجبة مقترحة (${totalNetCarbs}g كارب ⬅️ ${estDose}U)`)}</span>
+          <span>🍽️ ${esc(opt.title || `وجبة مقترحة (${totalNetCarbs}g كارب)`)}</span>
         </div>
         <ul class="ai-meal-option-list">${itemsListHtml}</ul>
         <div class="ai-meal-option-actions">
