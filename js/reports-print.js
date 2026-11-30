@@ -363,6 +363,7 @@ onAuthStateChanged(auth, async (user) => {
       renderSmartChildReport(summaryPage, data, displayUnit, childData, basalMap, allDates);
     }
 
+    sanitizeGlyphs(container);
     document.getElementById('appLoader').style.display = 'none';
     setTimeout(() => window.print(), 450);
   } catch (e) {
@@ -845,6 +846,28 @@ ${cmpHtml}
     <div class="footer">صفحة ${totalPages} من ${totalPages} (نهاية التقرير الطبي المعتمد) — منصة أسيل لرعاية أطفال السكري</div>
   `;
   return div;
+}
+
+// يستبدل رموز الإيموجي (تظهر مربعات في بعض ملفات PDF) بنقاط ملونة أو نص بسيط، بدون تغيير أي رقم أو قيمة
+function sanitizeGlyphs(root) {
+  const RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+  const DOT = { '\u{1F7E2}': '#16a34a', '\u{1F7E0}': '#f59e0b', '\u{1F535}': '#2563eb', '\u{1F534}': '#dc2626', '\u{1F7E1}': '#eab308' };
+  const nodes = [];
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { if (RE.test(w.currentNode.nodeValue)) nodes.push(w.currentNode); RE.lastIndex = 0; }
+  nodes.forEach(n => {
+    const frag = document.createDocumentFragment();
+    let buf = '';
+    const flush = () => { if (buf) { frag.appendChild(document.createTextNode(buf)); buf = ''; } };
+    for (const ch of n.nodeValue) {
+      if (DOT[ch]) { flush(); const d = document.createElement('span'); d.style.cssText = `display:inline-block;width:7px;height:7px;border-radius:50%;background:${DOT[ch]};margin:0 2px;vertical-align:middle;`; frag.appendChild(d); }
+      else if (ch === '\u26A1') { buf += 'Σ'; }
+      else if (RE.test(ch)) { RE.lastIndex = 0; }
+      else { RE.lastIndex = 0; buf += ch; }
+    }
+    flush();
+    n.parentNode.replaceChild(frag, n);
+  });
 }
 
 function renderModalDayPrint(summaryPage, allData, displayUnit) {
