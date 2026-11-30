@@ -112,17 +112,18 @@ import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit } from './ch
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
     /* صفحة الغلاف: بطاقة تعريف الطفل */
-    .cover-title { text-align: center; margin: 4px 0 10px 0; }
-    .cover-title h1 { margin: 0; font-size: 24px; font-weight: 800; color: var(--brand-dark); }
+    .cover-title { text-align: center; margin: 0 0 6px 0; }
+    .chart-card { break-inside: avoid; page-break-inside: avoid; }
+    .cover-title h1 { margin: 0; font-size: 21px; font-weight: 800; color: var(--brand-dark); }
     .cover-title .sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
-    .cover-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .cover-card { border: 1.5px solid var(--brand-border); border-radius: 10px; padding: 8px 14px 6px; background: #ffffff; }
+    .cover-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cover-card { border: 1.5px solid var(--brand-border); border-radius: 10px; padding: 5px 12px 3px; background: #ffffff; }
     .cover-card h3 { margin: 0 0 4px 0; font-size: 13.5px; font-weight: 800; color: var(--brand-dark); border-bottom: 2px solid var(--brand-light); padding-bottom: 3px; }
-    .cover-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dashed #e2e8f0; font-size: 12px; }
+    .cover-row { display: flex; justify-content: space-between; gap: 12px; padding: 1.5px 0; border-bottom: 1px dashed #e2e8f0; font-size: 11.5px; }
     .cover-row:last-child { border-bottom: none; }
     .cover-row span { color: var(--text-muted); }
     .cover-row b { text-align: left; color: var(--text-main); }
-    .cover-note { margin-top: 8px; padding: 6px 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-right: 4px solid var(--brand-primary); border-radius: 8px; font-size: 10.5px; line-height: 1.7; color: var(--text-muted); }
+    .cover-note { margin-top: 6px; padding: 4px 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-right: 4px solid var(--brand-primary); border-radius: 8px; font-size: 10.5px; line-height: 1.7; color: var(--text-muted); }
 
     @media print {
       body { background: #ffffff !important; }
