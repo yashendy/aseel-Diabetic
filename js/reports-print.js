@@ -409,7 +409,7 @@ function createPageStructure(child, start, end, pageNum, totalPages, displayUnit
     : '—';
   const fmtClock = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); if (!m) return String(t || '').trim(); const h = +m[1]; const h12 = h % 12 === 0 ? 12 : h % 12; return `${h12}:${m[2]} ${h >= 12 ? 'مساءً' : 'صباحاً'}`; };
   const basalTimeTxt = fmtClock(child.basalTime || child.insulin?.basalTime);
-  const basalDose = p.insulin.basalDose != null ? `${p.insulin.basalDose} وحدة${basalTimeTxt ? ' • ' + basalTimeTxt : ''}` : '—';
+  const basalDose = p.insulin.basalDose != null ? `${p.insulin.basalDose} وحدة${basalTimeTxt ? ' • ' + basalTimeTxt : ''}`.replace(/ /g, '\u00A0') : '—';
   const docName = child.assignedDoctorInfo?.name || '—';
   const childName = child.identity?.name || child.name || '—';
   const dob = child.identity?.dob || child.birthDate;
