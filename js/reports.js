@@ -552,8 +552,28 @@ async function renderReport() {
   showLoader(false);
 }
 
+function updateDataSummary(validList) {
+  const n = validList.length;
+  const dayKeys = new Set(validList.map(x => x.date));
+  let range = '—';
+  try {
+    const a = new Date(fromDate.value + 'T00:00:00'), b = new Date(toDate.value + 'T00:00:00');
+    range = String(Math.round((b - a) / 86400000) + 1);
+  } catch (e) {}
+  setText($('dsReadings'), String(n));
+  setText($('dsDays'), String(dayKeys.size));
+  setText($('dsRange'), range);
+  let last = '—';
+  if (n) {
+    const lastDate = [...dayKeys].sort().pop();
+    last = formatDate(new Date(lastDate + 'T00:00:00'));
+  }
+  setText($('dsLast'), last);
+}
+
 function updateStats(list, days = []) {
   const validList = list.filter(x => x.val !== null && Number.isFinite(+x.val));
+  updateDataSummary(validList);
   const unit = unitSel.value, L = limitsInUnit(unit);
   if (!validList.length) {
     setText($('statTIR'), '0%');
@@ -703,7 +723,7 @@ function drawPie({ TIR, TBR, TAR }) {
   pie = new Chart(ctx, {
     type: 'doughnut',
     data: {
-      labels: ['داخل النطاق (TIR)', 'انخفـــــاض (TBR)', 'ارتـــــــفاع (TAR)'],
+      labels: ['قراءات داخل النطاق', 'قراءات منخفضة', 'قراءات مرتفعة'],
       datasets: [{
         data: [TIR, TBR, TAR],
         backgroundColor: ['#16a34a', '#ef4444', '#f59e0b'],
