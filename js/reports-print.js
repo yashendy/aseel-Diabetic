@@ -407,7 +407,7 @@ function createPageStructure(child, start, end, pageNum, totalPages, displayUnit
   const crStr = (crObj.breakfast || crObj.lunch || crObj.dinner || crObj.snack)
     ? `فطار: ${crObj.breakfast || '-'} / غداء: ${crObj.lunch || '-'} / عشاء: ${crObj.dinner || '-'}${crObj.snack ? ` / سناك: ${crObj.snack}` : ''}`
     : '—';
-  const basalDose = p.insulin.basalDose != null ? `${p.insulin.basalDose} وحدة (U)` : '—';
+  const basalDose = p.insulin.basalDose != null ? `${p.insulin.basalDose} وحدة` : '—';
   const docName = child.assignedDoctorInfo?.name || '—';
   const childName = child.identity?.name || child.name || '—';
   const dob = child.identity?.dob || child.birthDate;
@@ -474,7 +474,7 @@ function createPageStructure(child, start, end, pageNum, totalPages, displayUnit
           <div class="muted">الفترة: من <b>${esc(start)}</b> إلى <b>${esc(end)}</b> • الطبيب المتابع: <b>${esc(docName)}</b></div>
         </div>
         <div class="header-left">
-          <b>اسم الطفل:</b> ${esc(childName)} (${calcAge(dob)} سنة) | <b>وحدة القياس:</b> ${esc(displayUnit)} | <b>القاعدي (إعداد الطفل، ليس جرعة مسجلة):</b> ${esc(basalDose)}<br>
+          <b>اسم الطفل:</b> ${esc(childName)} (${calcAge(dob)} سنة) | <b>وحدة القياس:</b> ${esc(displayUnit)} | <b>القاعدي:</b> ${esc(basalDose)}<br>
           <b>معامل الكارب (CR):</b> ${esc(crStr)} | <b>معامل التصحيح (CF):</b> ${esc(cf)}
         </div>
       </header>
@@ -602,7 +602,7 @@ function createCoverPage(child, allData, displayUnit, fromDate, toDate, totalPag
   const crLine = [cr('breakfast','فطار'), cr('lunch','غداء'), cr('dinner','عشاء'), cr('snack','سناك')].filter(Boolean).join(' | ');
   const basalName = p.insulin.basal || '';
   const basalVal = (basalName || p.insulin.basalDose != null)
-    ? [basalName, p.insulin.basalDose != null ? `${p.insulin.basalDose} وحدة يومياً (إعداد)` : ''].filter(Boolean).join(' • ') : '';
+    ? [basalName, p.insulin.basalDose != null ? `${p.insulin.basalDose} وحدة` : ''].filter(Boolean).join(' • ') : '';
   const div = document.createElement('div');
   div.className = 'print-page';
   div.innerHTML = `
