@@ -1,6 +1,6 @@
 import { app, auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-import { collection, collectionGroup, query, where, getDocs, getDoc, doc, setDoc, updateDoc, deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { collection, collectionGroup, query, where, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, deleteField, serverTimestamp, orderBy, limit } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
 
 const $ = id => document.getElementById(id);
@@ -103,12 +103,53 @@ function wireEvents() {
 async function loadLists() {
   $('loader').classList.remove('hidden');
   await Promise.all([loadDoctors(), loadChildren(), loadFoodStats()]);
+  loadSuggestions();
   
   if ($('doctorsApproved')) $('doctorsApproved').textContent = ALL_DOCTORS_APPROVED.length;
   if ($('doctorsPending')) $('doctorsPending').textContent = ALL_DOCTORS_PENDING.length;
   if ($('childrenCount')) $('childrenCount').textContent = ALL_CHILDREN.length;
   
   $('loader').classList.add('hidden');
+}
+
+/* اقتراحات المساعد (تُكتب من المستخدمين وتُقرأ هنا فقط؛ لا يُرسل شيء خارج المنصة) */
+async function loadSuggestions() {
+  const list = $('sugList'); const cnt = $('sugCount');
+  if (!list) return;
+  try {
+    const snap = await getDocs(query(collection(db, 'admin', 'global', 'featureSuggestions'), orderBy('createdAt', 'desc'), limit(50)));
+    list.innerHTML = '';
+    let pending = 0;
+    if (snap.empty) {
+      const e = document.createElement('div'); e.style.cssText = 'color:var(--muted);font-size:13px;padding:8px;';
+      e.textContent = 'لا توجد اقتراحات حتى الآن.'; list.appendChild(e);
+    }
+    snap.forEach(d => {
+      const x = d.data();
+      if (x.status === 'pending') pending++;
+      const row = document.createElement('div');
+      row.style.cssText = 'padding:12px;border:1px solid rgba(148,163,184,.3);border-radius:12px;';
+      const t = document.createElement('div'); t.style.cssText = 'font-size:14px;line-height:1.7;white-space:pre-wrap;';
+      t.textContent = x.text || '';
+      const meta = document.createElement('div'); meta.style.cssText = 'font-size:12px;color:var(--muted);margin-top:6px;';
+      const when = x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleString('ar-EG') : '';
+      meta.textContent = `${x.status === 'pending' ? 'جديد' : 'تمت المراجعة'} • ${x.page || ''} • ${when}`;
+      const acts = document.createElement('div'); acts.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
+      if (x.status === 'pending') {
+        const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn ghost'; ok.textContent = 'تمت المراجعة';
+        ok.onclick = async () => { ok.disabled = true; await updateDoc(d.ref, { status: 'reviewed', reviewedAt: serverTimestamp() }); loadSuggestions(); };
+        acts.appendChild(ok);
+      }
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'btn ghost'; del.textContent = 'حذف';
+      del.onclick = async () => { if (!confirm('حذف هذا الاقتراح؟')) return; await deleteDoc(d.ref); loadSuggestions(); };
+      acts.appendChild(del);
+      row.append(t, meta, acts); list.appendChild(row);
+    });
+    if (cnt) cnt.textContent = pending ? `${pending} جديد` : '0 جديد';
+  } catch (err) {
+    console.warn('suggestions load failed:', err?.code || err);
+    if (cnt) cnt.textContent = 'تعذر التحميل';
+  }
 }
 
 /* إحصائيات مكتبة الأطعمة والطلبات المعلقة */
