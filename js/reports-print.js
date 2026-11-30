@@ -508,6 +508,9 @@ function createDayRow(dateStr, dayData, child, displayUnit, basalMap = {}) {
   return row;
 }
 
+// لا يوجد حقل زمن تشغيل/تغطية للحساس، فلا يمكن التحقق من بيانات مستمرة. علامة المصدر وحدها لا تكفي.
+function coverageVerified(list) { return false; }
+
 function createSummaryPage(child, allData, displayUnit, basalMap, allDates, totalPages, fromDate, toDate) {
   const p = childProto || getProtocol(child);
   const defaultBasal = p.insulin.basalDose || 0;
@@ -562,7 +565,7 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
   const gmi = totalCount ? (3.31 + (0.02392 * meanMgdl)).toFixed(1) : '—';
 
   const dataDays = new Set(valid.map(x => x.date)).size;
-  const spotOnly = !valid.some(x => x.measureMethod === 'sensor');
+  const spotOnly = !coverageVerified(valid);
   const NE = 'غير قابل للتقييم كبيانات حساس مستمر';
   const docName = child.assignedDoctorInfo?.name || '';
 
@@ -734,7 +737,7 @@ function renderSmartChildReport(summaryPage, list, displayUnit, child, basalMap,
     return;
   }
 
-  if (!valid.some(x => x.measureMethod === 'sensor')) {
+  if (!coverageVerified(valid)) {
     const lowsN = valid.filter(x => x.displayValue < L.low).length;
     const highsN = valid.filter(x => x.displayValue > L.high).length;
     aiContainer.innerHTML = `<div class="ai-pattern-row warn" style="grid-column:1/-1;"><b>ℹ️ التقييم الذكي غير معروض لهذه الفترة</b><div style="font-size:11.5px; color:#475569;">القراءات الحالية متفرقة وليست بيانات حساس مستمر، فلا تكفي لاستخراج أنماط أو تقييمات. عدد القراءات: ${valid.length} • تحت ${L.low} ${displayUnit}: ${lowsN} • فوق ${L.high} ${displayUnit}: ${highsN}. القرار العلاجي للطبيب.</div></div>`;
