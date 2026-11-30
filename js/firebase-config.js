@@ -52,4 +52,4 @@ export const db = firestoreInstance;
 export const storage = getStorage(app);
 
 // PWA: install prompt + service worker (static files only)
-import './pwa.js?v=3';
+import './pwa.js?v=4';
