@@ -552,54 +552,38 @@ function createCoverPage(child, allData, displayUnit, fromDate, toDate, totalPag
   const days = new Set(valid.map(x => x.date)).size;
   const today = localDateISO();
 
+  const cr = (k, lbl) => crObj[k] ? `${lbl}: 1 وحدة لكل ${crObj[k]} جم` : null;
+  const crLine = [cr('breakfast','فطار'), cr('lunch','غداء'), cr('dinner','عشاء'), cr('snack','سناك')].filter(Boolean).join(' | ');
+  const basalName = p.insulin.basal || '';
+  const basalVal = (basalName || p.insulin.basalDose != null)
+    ? [basalName, p.insulin.basalDose != null ? `${p.insulin.basalDose} وحدة يومياً (إعداد)` : ''].filter(Boolean).join(' • ') : '';
   const div = document.createElement('div');
   div.className = 'print-page';
   div.innerHTML = `
     <div>
       <div class="cover-title">
-        <h1>بطاقة تعريف الطفل — تقرير متابعة السكري</h1>
-        <div class="sub">منصة أسيل • فترة التقرير: من <b>${esc(fromDate)}</b> إلى <b>${esc(toDate)}</b> • تاريخ الإنشاء: ${esc(today)}</div>
+        <h1>بطاقة تعريف الطفل</h1>
+        <div class="sub">تقرير متابعة السكري • منصة أسيل • الفترة: من <b>${esc(fromDate)}</b> إلى <b>${esc(toDate)}</b></div>
       </div>
       <div class="cover-grid">
         <div class="cover-card">
           <h3>بيانات الطفل</h3>
           ${coverRow('الاسم', name)}
-          ${coverRow('الجنس', genderStr)}
           ${coverRow('العمر', age)}
-          ${coverRow('تاريخ الميلاد', dob)}
-          ${coverRow('الوزن', p.weightKg ? p.weightKg + ' كجم' : '')}
-          ${coverRow('الطول', p.heightCm ? p.heightCm + ' سم' : '')}
-        </div>
-        <div class="cover-card">
-          <h3>الطبيب والتواصل</h3>
           ${coverRow('الطبيب المتابع', docName)}
-          ${coverRow('هاتف الطبيب', docPhone)}
-          ${coverRow('ولي الأمر', parentName)}
-          ${coverRow('هاتف ولي الأمر', parentPhone)}
+          ${coverRow('وزن مسجل', p.weightKg ? p.weightKg + ' كجم' : '')}
+          ${coverRow('القراءات في التقرير', valid.length ? `${valid.length} قراءة في ${days} يوم` : 'لا توجد قراءات')}
         </div>
         <div class="cover-card">
           <h3>إعدادات العلاج المسجلة في المنصة</h3>
-          ${coverRow('النظام العلاجي', child.regimen === 'pump' ? 'مضخة إنسولين' : (child.regimen ? 'حقن يومية (MDI)' : ''))}
-          ${coverRow('الإنسولين القاعدي', p.insulin.basal)}
-          ${coverRow('جرعة القاعدي (إعداد الطفل)', p.insulin.basalDose != null ? p.insulin.basalDose + ' وحدة' : '')}
+          ${coverRow('الإنسولين القاعدي', basalVal)}
           ${coverRow('الإنسولين السريع', p.insulin.bolus)}
-          ${coverRow('معامل الكارب CR (فطار / غداء / عشاء / سناك)', [crObj.breakfast, crObj.lunch, crObj.dinner, crObj.snack].map(v => v || '-').join(' / '))}
-          ${coverRow('معامل التصحيح CF', p.CF != null ? p.CF + ' ' + displayUnit : '')}
-          ${coverRow('هدف التصحيح', p.target != null ? p.target + ' ' + displayUnit : '')}
-          ${coverRow('الحد الأقصى للجرعة', p.safety.maxDose != null ? p.safety.maxDose + ' وحدة' : '')}
-        </div>
-        <div class="cover-card">
-          <h3>حدود السكر والهبوط</h3>
-          ${coverRow('وحدة القياس', displayUnit)}
-          ${coverRow('النطاق المسجل', `${L.low} – ${L.high} ${displayUnit}`)}
-          ${coverRow('هبوط حرج / ارتفاع حرج', `< ${L.critLow} / > ${L.critHigh} ${displayUnit}`)}
-          ${coverRow('كارب علاج الهبوط (إعداد)', p.safety.hypoCarbs ? p.safety.hypoCarbs + ' جرام' : '')}
-          ${coverRow('مدة مفعول الأنسولين (إعداد)', p.safety.diaHours ? p.safety.diaHours + ' ساعات' : '')}
-          <h3 style="margin-top:6px;">حجم بيانات هذا التقرير</h3>
-          ${coverRow('القراءات المسجلة', valid.length ? `${valid.length} قراءة في ${days} يوم` : 'لا توجد قراءات')}
+          ${coverRow('معامل الكارب (CR)', crLine)}
+          ${coverRow('معامل التصحيح (CF)', p.CF != null ? `1 وحدة تخفض ${p.CF} ${displayUnit}` : '')}
+          ${coverRow('هدف السكر المسجل / الوحدة', p.target != null ? `${p.target} ${displayUnit}` : `غير مسجل (الوحدة ${displayUnit})`)}
         </div>
       </div>
-      <div class="cover-note">هذه القيم هي إعدادات مسجلة في المنصة كما أدخلتها الأسرة أو الطبيب، وليست توصية علاجية. القراءات في التقرير قراءات متفرقة مسجلة، وليست بيانات حساس مستمر. أي تعديل في الجرعات أو المعاملات قرار الطبيب المعالج. الصفحات التالية: جدول كل أسبوع في صفحة، ثم صفحة الملخص والتحليلات.</div>
+      <div class="cover-note">هذه إعدادات مسجلة في المنصة وليست توصية علاجية، والقراءات متفرقة وليست حساساً مستمراً. تعديل الجرعات قرار الطبيب المعالج. بعد الغلاف: كل أسبوع في صفحة، ثم صفحة التحليلات والملخص.</div>
     </div>
     <div class="footer">صفحة 1 من ${totalPages} — بطاقة تعريف الطفل — منصة أسيل لمتابعة سكري الأطفال</div>
   `;
