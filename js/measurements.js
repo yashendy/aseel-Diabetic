@@ -2,7 +2,7 @@
 
 import { auth, db } from './firebase-config.js';
 
-import { collection, doc, getDoc, getDocs, addDoc, setDoc, deleteField, deleteDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, addDoc, setDoc, deleteField, deleteDoc, arrayUnion, arrayRemove, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 
@@ -756,10 +756,64 @@ async function saveDayNote() {
   } catch (e) { console.error(e); alert('حدث خطأ أثناء حفظ ملاحظة اليوم'); }
 }
 
+
+// ===== النشاط البدني (اختياري): سياق لمراجعة القراءات فقط =====
+// يُحفظ في dayActivity داخل وثيقة الطفل (تاريخ -> قائمة). لا يدخل في حساب الجرعات أو التنبيهات.
+const ACT_INTENSITY = { light: 'خفيف', moderate: 'متوسط', vigorous: 'شديد' };
+
+async function loadDayActivity() {
+  const list = $('actList');
+  const day = $('dayPicker') && $('dayPicker').value;
+  if (!list || !day) return;
+  try {
+    const s = await getDoc(childDocRef());
+    const all = (s.exists() && s.data().dayActivity) || {};
+    const items = Array.isArray(all[day]) ? all[day] : [];
+    list.textContent = '';
+    if (!items.length) { list.textContent = 'لا يوجد نشاط مسجل لهذا اليوم.'; return; }
+    items.forEach(it => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #e2e8f0;';
+      const txt = document.createElement('span');
+      txt.textContent = `🏃 ${it.type} • ${it.minutes} دقيقة • ${ACT_INTENSITY[it.intensity] || '—'}${it.time ? ' • ' + it.time : ''}`;
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'btn'; del.textContent = 'حذف';
+      del.addEventListener('click', async () => {
+        if (!confirm('حذف هذا النشاط؟')) return;
+        try { await setDoc(childDocRef(), { dayActivity: { [day]: arrayRemove(it) } }, { merge: true }); toast('تم حذف النشاط'); loadDayActivity(); }
+        catch (e) { console.error(e); alert('حدث خطأ أثناء الحذف'); }
+      });
+      row.append(txt, del);
+      list.appendChild(row);
+    });
+  } catch (e) { console.warn('loadDayActivity', e); }
+}
+
+async function saveActivity() {
+  const day = $('dayPicker').value || localDateStr(new Date());
+  const type = $('actType').value;
+  const minutes = parseInt($('actMinutes').value, 10);
+  const intensity = $('actIntensity').value;
+  const time = $('actTime').value || '';
+  if (!type) { toast('اختر نوع النشاط'); return; }
+  if (!(minutes >= 1 && minutes <= 600)) { toast('اكتب مدة النشاط بالدقائق (من 1 إلى 600)'); return; }
+  if (!ACT_INTENSITY[intensity]) { toast('اختر شدة النشاط'); return; }
+  const entry = { type, minutes, intensity };
+  if (time) entry.time = time;
+  try {
+    await setDoc(childDocRef(), { dayActivity: { [day]: arrayUnion(entry) } }, { merge: true });
+    $('actType').value = ''; $('actMinutes').value = ''; $('actIntensity').value = ''; $('actTime').value = '';
+    toast('تم حفظ النشاط ✔️');
+    loadDayActivity();
+  } catch (e) { console.error(e); alert('حدث خطأ أثناء حفظ النشاط'); }
+}
+
 function setupEventListeners() {
   if ($('doSlot')) $('doSlot').innerHTML = $('slotKey').innerHTML;
   if ($('doSaveBtn')) $('doSaveBtn').addEventListener('click', saveDoseOnly);
   if ($('dayNoteSaveBtn')) $('dayNoteSaveBtn').addEventListener('click', saveDayNote);
+  if ($('actSaveBtn')) $('actSaveBtn').addEventListener('click', saveActivity);
+  loadDayActivity();
   loadDayNote();
 
   $('reading').addEventListener('input', calculateSmartAlert);
@@ -774,7 +828,7 @@ function setupEventListeners() {
 
   document.querySelectorAll('.chip-btn').forEach(btn => btn.addEventListener('click', () => $('hypoTreatment').value = btn.dataset.val));
 
-  $('dayPicker').addEventListener('change', () => { listenToDayMeasurements(); refreshIOB(); loadDayNote(); });
+  $('dayPicker').addEventListener('change', () => { listenToDayMeasurements(); refreshIOB(); loadDayNote(); loadDayActivity(); });
 
   $('timePicker').addEventListener('change', refreshIOB);
 
