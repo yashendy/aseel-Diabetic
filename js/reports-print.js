@@ -779,8 +779,8 @@ function renderModalDayPrint(summaryPage, allData, displayUnit) {
   wrap.className = 'chart-card';
   wrap.style.cssText = 'margin-top:8px;';
   wrap.innerHTML = `<h4 style="margin:0 0 4px 0; color:#0f172a; font-size:13px;">📈 منحنى الـ 24 ساعة الموحد: توزيع قراءات الفترة على ساعات اليوم (قراءات متفرقة، وليست قياساً مستمراً)</h4><div style="position:relative; height:150px; width:100%;"><canvas></canvas></div>`;
-  const footer = summaryPage.querySelector('.footer');
-  summaryPage.insertBefore(wrap, footer);
+  const anchor = summaryPage.querySelector('.doctor-sign-row') || summaryPage.querySelector('.footer');
+  anchor.parentNode.insertBefore(wrap, anchor);
   if (!pts.length) { wrap.querySelector('div').innerHTML = '<div style="text-align:center;padding:40px 0;color:#64748b;font-size:12px;">لا توجد قراءات بوقت مسجل لعرض المنحنى</div>'; return; }
   const col = v => (v < L.critLow || v > L.critHigh) ? '#dc2626' : (v < L.low ? '#3b82f6' : (v > L.high ? '#f59e0b' : '#10b981'));
   const trend = [];
