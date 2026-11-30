@@ -6,7 +6,7 @@
   const authPages = ['index', 'register', 'forgot', 'pending'];
   const css = document.createElement('style');
   css.textContent =
-    '#appFooter{direction:rtl;text-align:center;font:12px/1.8 Segoe UI,Tahoma,Arial;color:#64748b;padding:14px 12px;margin-top:24px;border-top:1px solid #e2e8f0;background:transparent}' +
+    '#appFooter{direction:rtl;text-align:center;font:12px/1.8 Segoe UI,Tahoma,Arial;color:inherit;opacity:.75;padding:14px 12px;margin-top:24px;border-top:1px solid rgba(128,128,128,.3);background:transparent}' +
     '#appFooter a{color:#2563eb;text-decoration:none}' +
     '#appFooter .ft-em{color:#b91c1c;font-weight:700}' +
     '#appFooter.ft-fixed{position:fixed;left:0;right:0;bottom:0;margin:0;padding:6px 12px;background:rgba(247,248,250,.92);z-index:50}' +
