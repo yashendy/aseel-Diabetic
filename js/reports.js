@@ -574,6 +574,7 @@ function updateDataSummary(validList) {
 function updateStats(list, days = []) {
   const validList = list.filter(x => x.val !== null && Number.isFinite(+x.val));
   updateDataSummary(validList);
+  const spotOnly = !validList.some(x => x.raw && x.raw.measureMethod === 'sensor');
   const unit = unitSel.value, L = limitsInUnit(unit);
   if (!validList.length) {
     setText($('statTIR'), '0%');
@@ -645,6 +646,15 @@ function updateStats(list, days = []) {
   }
 
   setText($('statGMI'), `${gmi.toFixed(1)}%`);
+  if (spotOnly) {
+    ['statTIRBadge', 'statTBRBadge', 'statTARBadge', 'statCVBadge'].forEach(id => {
+      const b = $(id);
+      if (b) { b.className = 'target-badge info'; b.textContent = 'غير قابل للتقييم كبيانات حساس مستمر'; }
+    });
+    setText($('statGMI'), 'غير قابل للتقدير');
+    const gb = $('gmiBadge');
+    if (gb) gb.textContent = 'غير قابل للتقدير من قراءات متفرقة';
+  }
   setText($('statCV'), `${round1(cv)}%`);
   const cvBadge = $('statCVBadge');
   if (cvBadge) {
@@ -931,14 +941,24 @@ async function runCompare() {
 
   $('cmpTable').innerHTML = `
     <div>المؤشر</div><div>الحالية</div><div>السابقة</div><div>الفرق</div>
-    ${rowCmp('داخل النطاق', pa.TIR, pb.TIR, '%')}
-    ${rowCmp('انخفاض', pa.TBR, pb.TBR, '%')}
-    ${rowCmp('ارتفاع', pa.TAR, pb.TAR, '%')}
+    ${rowCmp('قراءات داخل النطاق', pa.TIR, pb.TIR, '%')}
+    ${rowCmp('قراءات منخفضة', pa.TBR, pb.TBR, '%')}
+    ${rowCmp('قراءات مرتفعة', pa.TAR, pb.TAR, '%')}
     ${rowCmp('المتوسط', meanA, meanB, 'num')}
     ${rowCmp('SD الانحراف', sdA, sdB, 'num')}
     ${rowCmp('عدد القياسات', nA, nB, 'num')}
   `;
   showLoader(false);
+}
+
+
+function spotOnlyInsufficiency(valid, L, unit) {
+  const lows = valid.filter(x => x.val < L.low).length;
+  const highs = valid.filter(x => x.val > L.high).length;
+  return `<div style="grid-column:1/-1; padding:14px; color:#334155; line-height:1.9;">
+    <b>التحليل الذكي غير معروض لهذه الفترة.</b> القراءات الحالية متفرقة وليست بيانات حساس مستمر، فلا تكفي لاستخراج أنماط أو تقييمات.<br>
+    <span class="muted">عدد القراءات: ${valid.length} • تحت ${L.low} ${unit}: ${lows} • فوق ${L.high} ${unit}: ${highs}. التفاصيل في سجل القياسات، والقرار العلاجي للطبيب.</span>
+  </div>`;
 }
 
 function buildAI(list, unit, days = []) {
@@ -947,6 +967,10 @@ function buildAI(list, unit, days = []) {
   const valid = list.filter(x => x.val !== null);
   if (valid.length === 0) {
     $('aiTable').innerHTML = `<div style="grid-column:1/-1; padding:15px; text-align:center; color:#64748b;">لا توجد بيانات كافية للتحليل الذكي</div>`;
+    return;
+  }
+  if (!valid.some(x => x.raw && x.raw.measureMethod === 'sensor')) {
+    $('aiTable').innerHTML = spotOnlyInsufficiency(valid, L, unit);
     return;
   }
 
