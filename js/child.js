@@ -7,6 +7,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
 import { MGDL_PER_MMOL, getProtocol, labelOf } from './child-protocol.js';
+import { looksLikeFeatureRequest, openSuggestionBox, offerSuggestion } from './suggest.js?v=1';
 
 /* ---- childId ---- */
 const params  = new URLSearchParams(location.search);
@@ -1497,6 +1498,7 @@ async function handleAiUserSubmit(rawText) {
     _aiChatHistory.push({ role: 'assistant', text: replyText });
     showAiTyping(false);
     appendAiMessage('bot', formatAiMarkdown(replyText), true);
+    if (looksLikeFeatureRequest(text)) offerSuggestion($('aiChatMessages'), text, 'child');
   } catch (err) {
     console.error('AI Chat Error:', err);
     showAiTyping(false);
@@ -1591,6 +1593,10 @@ async function initAiAssistant(parentId, child) {
       const promptText = btn.getAttribute('data-prompt');
       if (promptText) handleAiUserSubmit(promptText);
     });
+  });
+
+  quickChips?.querySelectorAll('.ai-chip[data-suggest]').forEach(btn => {
+    btn.addEventListener('click', () => openSuggestionBox($('aiChatMessages'), '', 'child'));
   });
 
   form?.addEventListener('submit', (e) => {
