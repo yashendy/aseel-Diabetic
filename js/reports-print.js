@@ -111,6 +111,19 @@ import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit } from './ch
     .spinner { width: 34px; height: 34px; border: 3.5px solid #dbeafe; border-top: 3.5px solid var(--brand-primary); border-radius: 50%; animation: spin 0.9s linear infinite; margin-bottom: 10px; }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
+    /* صفحة الغلاف: بطاقة تعريف الطفل */
+    .cover-title { text-align: center; margin: 4px 0 10px 0; }
+    .cover-title h1 { margin: 0; font-size: 24px; font-weight: 800; color: var(--brand-dark); }
+    .cover-title .sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
+    .cover-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cover-card { border: 1.5px solid var(--brand-border); border-radius: 10px; padding: 8px 14px 6px; background: #ffffff; }
+    .cover-card h3 { margin: 0 0 4px 0; font-size: 13.5px; font-weight: 800; color: var(--brand-dark); border-bottom: 2px solid var(--brand-light); padding-bottom: 3px; }
+    .cover-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dashed #e2e8f0; font-size: 12px; }
+    .cover-row:last-child { border-bottom: none; }
+    .cover-row span { color: var(--text-muted); }
+    .cover-row b { text-align: left; color: var(--text-main); }
+    .cover-note { margin-top: 8px; padding: 6px 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-right: 4px solid var(--brand-primary); border-radius: 8px; font-size: 10.5px; line-height: 1.7; color: var(--text-muted); }
+
     @media print {
       body { background: #ffffff !important; }
       .no-print, .screen-toolbar, .print-loader { display: none !important; }
@@ -274,10 +287,12 @@ onAuthStateChanged(auth, async (user) => {
 
     const weeks = isBlank ? [buildBlankSevenDays()] : chunkIntoWeeks(fromDate, toDate);
     const allDates = weeks.flat();
-    const totalPagesCount = isBlank ? weeks.length : (weeks.length + 1);
+    const totalPagesCount = isBlank ? weeks.length : (weeks.length + 2);
+
+    if (!isBlank) container.appendChild(createCoverPage(childData, data, displayUnit, fromDate, toDate, totalPagesCount));
 
     weeks.forEach((weekDays, index) => {
-      const page = createPageStructure(childData, weekDays[0], weekDays[weekDays.length - 1], index + 1, totalPagesCount, displayUnit);
+      const page = createPageStructure(childData, weekDays[0], weekDays[weekDays.length - 1], index + (isBlank ? 1 : 2), totalPagesCount, displayUnit);
       const grid = page.querySelector('.grid-body');
 
       weekDays.forEach(dateStr => {
@@ -298,6 +313,7 @@ onAuthStateChanged(auth, async (user) => {
       const summaryPage = createSummaryPage(childData, data, displayUnit, basalMap, allDates, totalPagesCount, fromDate, toDate);
       container.appendChild(summaryPage);
       renderSummaryPieChart(summaryPage, data, displayUnit);
+      renderModalDayPrint(summaryPage, data, displayUnit);
       renderSmartChildReport(summaryPage, data, displayUnit, childData, basalMap, allDates);
     }
 
@@ -511,6 +527,84 @@ function createDayRow(dateStr, dayData, child, displayUnit, basalMap = {}) {
 // لا يوجد حقل زمن تشغيل/تغطية للحساس، فلا يمكن التحقق من بيانات مستمرة. علامة المصدر وحدها لا تكفي.
 function coverageVerified(list) { return false; }
 
+function coverRow(label, value) {
+  const v = (value === null || value === undefined || value === '' || value === '—') ? 'غير مسجل' : value;
+  return `<div class="cover-row"><span>${esc(label)}</span><b>${esc(v)}</b></div>`;
+}
+
+function createCoverPage(child, allData, displayUnit, fromDate, toDate, totalPages) {
+  const p = childProto || getProtocol(child);
+  const L = limitsInUnit(displayUnit);
+  const name = child.identity?.name || child.name || '';
+  const gender = child.identity?.gender || child.gender || '';
+  const genderStr = gender === 'female' ? 'أنثى' : (gender === 'male' ? 'ذكر' : gender);
+  const dob = child.identity?.dob || child.birthDate || '';
+  const age = dob ? `${calcAge(dob)} سنة` : '';
+  const ec = child.emergencyContact || {};
+  const docInfo = child.assignedDoctorInfo || {};
+  const docName = docInfo.name || child.assignedDoctorName || '';
+  const docPhone = docInfo.phone || child.doctorPhone || '';
+  const parentName = ec.name || child.parentName || '';
+  const parentPhone = ec.phone || child.parentPhone || '';
+  const crObj = p.CR || {};
+  const valid = allData.filter(x => typeof x.displayValue === 'number' && !isNaN(x.displayValue));
+  const days = new Set(valid.map(x => x.date)).size;
+  const today = localDateISO();
+
+  const div = document.createElement('div');
+  div.className = 'print-page';
+  div.innerHTML = `
+    <div>
+      <div class="cover-title">
+        <h1>بطاقة تعريف الطفل — تقرير متابعة السكري</h1>
+        <div class="sub">منصة أسيل • فترة التقرير: من <b>${esc(fromDate)}</b> إلى <b>${esc(toDate)}</b> • تاريخ الإنشاء: ${esc(today)}</div>
+      </div>
+      <div class="cover-grid">
+        <div class="cover-card">
+          <h3>بيانات الطفل</h3>
+          ${coverRow('الاسم', name)}
+          ${coverRow('الجنس', genderStr)}
+          ${coverRow('العمر', age)}
+          ${coverRow('تاريخ الميلاد', dob)}
+          ${coverRow('الوزن', p.weightKg ? p.weightKg + ' كجم' : '')}
+          ${coverRow('الطول', p.heightCm ? p.heightCm + ' سم' : '')}
+        </div>
+        <div class="cover-card">
+          <h3>الطبيب والتواصل</h3>
+          ${coverRow('الطبيب المتابع', docName)}
+          ${coverRow('هاتف الطبيب', docPhone)}
+          ${coverRow('ولي الأمر', parentName)}
+          ${coverRow('هاتف ولي الأمر', parentPhone)}
+        </div>
+        <div class="cover-card">
+          <h3>إعدادات العلاج المسجلة في المنصة</h3>
+          ${coverRow('النظام العلاجي', child.regimen === 'pump' ? 'مضخة إنسولين' : (child.regimen ? 'حقن يومية (MDI)' : ''))}
+          ${coverRow('الإنسولين القاعدي', p.insulin.basal)}
+          ${coverRow('جرعة القاعدي (إعداد الطفل)', p.insulin.basalDose != null ? p.insulin.basalDose + ' وحدة' : '')}
+          ${coverRow('الإنسولين السريع', p.insulin.bolus)}
+          ${coverRow('معامل الكارب CR (فطار / غداء / عشاء / سناك)', [crObj.breakfast, crObj.lunch, crObj.dinner, crObj.snack].map(v => v || '-').join(' / '))}
+          ${coverRow('معامل التصحيح CF', p.CF != null ? p.CF + ' ' + displayUnit : '')}
+          ${coverRow('هدف التصحيح', p.target != null ? p.target + ' ' + displayUnit : '')}
+          ${coverRow('الحد الأقصى للجرعة', p.safety.maxDose != null ? p.safety.maxDose + ' وحدة' : '')}
+        </div>
+        <div class="cover-card">
+          <h3>حدود السكر والهبوط</h3>
+          ${coverRow('وحدة القياس', displayUnit)}
+          ${coverRow('النطاق المسجل', `${L.low} – ${L.high} ${displayUnit}`)}
+          ${coverRow('هبوط حرج / ارتفاع حرج', `< ${L.critLow} / > ${L.critHigh} ${displayUnit}`)}
+          ${coverRow('كارب علاج الهبوط (إعداد)', p.safety.hypoCarbs ? p.safety.hypoCarbs + ' جرام' : '')}
+          ${coverRow('مدة مفعول الأنسولين (إعداد)', p.safety.diaHours ? p.safety.diaHours + ' ساعات' : '')}
+          <h3 style="margin-top:6px;">حجم بيانات هذا التقرير</h3>
+          ${coverRow('القراءات المسجلة', valid.length ? `${valid.length} قراءة في ${days} يوم` : 'لا توجد قراءات')}
+        </div>
+      </div>
+      <div class="cover-note">هذه القيم هي إعدادات مسجلة في المنصة كما أدخلتها الأسرة أو الطبيب، وليست توصية علاجية. القراءات في التقرير قراءات متفرقة مسجلة، وليست بيانات حساس مستمر. أي تعديل في الجرعات أو المعاملات قرار الطبيب المعالج. الصفحات التالية: جدول كل أسبوع في صفحة، ثم صفحة الملخص والتحليلات.</div>
+    </div>
+    <div class="footer">صفحة 1 من ${totalPages} — بطاقة تعريف الطفل — منصة أسيل لمتابعة سكري الأطفال</div>
+  `;
+  return div;
+}
+
 function createSummaryPage(child, allData, displayUnit, basalMap, allDates, totalPages, fromDate, toDate) {
   const p = childProto || getProtocol(child);
   const defaultBasal = p.insulin.basalDose || 0;
@@ -685,6 +779,43 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
     <div class="footer">صفحة ${totalPages} من ${totalPages} (نهاية التقرير الطبي المعتمد) — منصة أسيل لرعاية أطفال السكري</div>
   `;
   return div;
+}
+
+function renderModalDayPrint(summaryPage, allData, displayUnit) {
+  const L = limitsInUnit(displayUnit);
+  const pts = [];
+  allData.forEach(x => {
+    if (typeof x.displayValue !== 'number' || isNaN(x.displayValue)) return;
+    const c = clockOf(x);
+    if (!c || !/^\d{2}:\d{2}$/.test(c)) return;
+    pts.push({ x: round1(+c.slice(0, 2) + (+c.slice(3, 5)) / 60), y: x.displayValue });
+  });
+  const wrap = document.createElement('div');
+  wrap.className = 'chart-card';
+  wrap.style.cssText = 'margin-top:8px;';
+  wrap.innerHTML = `<h4 style="margin:0 0 4px 0; color:#0f172a; font-size:13px;">📈 منحنى الـ 24 ساعة الموحد: توزيع قراءات الفترة على ساعات اليوم (قراءات متفرقة، وليست قياساً مستمراً)</h4><div style="position:relative; height:150px; width:100%;"><canvas></canvas></div>`;
+  const footer = summaryPage.querySelector('.footer');
+  summaryPage.insertBefore(wrap, footer);
+  if (!pts.length) { wrap.querySelector('div').innerHTML = '<div style="text-align:center;padding:40px 0;color:#64748b;font-size:12px;">لا توجد قراءات بوقت مسجل لعرض المنحنى</div>'; return; }
+  const col = v => (v < L.critLow || v > L.critHigh) ? '#dc2626' : (v < L.low ? '#3b82f6' : (v > L.high ? '#f59e0b' : '#10b981'));
+  const trend = [];
+  for (let h = 0; h <= 24; h += 0.5) {
+    const nb = pts.filter(p => Math.abs(p.x - h) <= 1.5);
+    if (nb.length) trend.push({ x: h, y: round1(nb.reduce((t, p) => t + p.y, 0) / nb.length) });
+  }
+  const ds = [
+    { label: 'low', type: 'line', data: [{ x: 0, y: L.low }, { x: 24, y: L.low }], borderColor: '#10b981', borderWidth: 1.2, borderDash: [5, 5], pointRadius: 0 },
+    { label: 'high', type: 'line', data: [{ x: 0, y: L.high }, { x: 24, y: L.high }], borderColor: '#10b981', borderWidth: 1.2, borderDash: [5, 5], pointRadius: 0, fill: '-1', backgroundColor: 'rgba(16,185,129,0.08)' }
+  ];
+  if (trend.length >= 2) ds.push({ label: 'trend', type: 'line', data: trend, borderColor: '#2563eb', borderWidth: 2, pointRadius: 0, tension: 0.35 });
+  ds.push({ label: 'pts', data: pts, pointBackgroundColor: pts.map(p => col(p.y)), pointBorderColor: '#fff', pointBorderWidth: 1, pointRadius: 3.5 });
+  new Chart(wrap.querySelector('canvas').getContext('2d'), {
+    type: 'scatter', data: { datasets: ds },
+    options: { animation: false, responsive: true, maintainAspectRatio: false,
+      scales: { x: { type: 'linear', min: 0, max: 24, ticks: { stepSize: 3, callback: v => String(Math.floor(v)).padStart(2, '0') + ':00' } },
+                y: { min: 0, suggestedMax: displayUnit === 'mmol/L' ? 18 : 300, title: { display: true, text: displayUnit } } },
+      plugins: { legend: { display: false } } }
+  });
 }
 
 function renderSummaryPieChart(summaryPage, allData, displayUnit) {
