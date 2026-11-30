@@ -7,6 +7,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
 import { MGDL_PER_MMOL, getProtocol } from './child-protocol.js';
+import { looksLikeFeatureRequest, openSuggestionBox, offerSuggestion } from './suggest.js?v=1';
 
 const $ = id => document.getElementById(id);
 
@@ -283,7 +284,10 @@ const askGemini = httpsCallable(getFunctions(app, 'europe-west1'), 'askGemini', 
 $('aiFab').onclick = () => openAIForChild(kids.length ? kids[0] : null);
 $('aiClose').onclick = () => $('aiWidget').classList.add('hidden');
 $('aiMin').onclick = () => $('aiWidget').classList.toggle('minimized'); 
-document.querySelectorAll('.ai-chip').forEach(c => c.onclick = () => { $('aiInput').value = c.dataset.q; sendAI(); });
+document.querySelectorAll('.ai-chip').forEach(c => c.onclick = () => {
+  if (c.dataset.suggest) { openSuggestionBox($('aiMessages'), '', 'parent'); return; }
+  $('aiInput').value = c.dataset.q; sendAI();
+});
 $('aiSend').onclick = sendAI;
 $('aiInput')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAI(); }
@@ -402,6 +406,7 @@ async function sendAI() {
 
     waitEl.remove();
     appendMsg('assistant', reply);
+    if (looksLikeFeatureRequest(text)) offerSuggestion($('aiMessages'), text, 'parent');
   } catch(e) {
     console.warn('AI parent fallback:', e);
     waitEl.remove();
