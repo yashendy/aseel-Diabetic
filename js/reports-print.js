@@ -285,6 +285,7 @@ onAuthStateChanged(auth, async (user) => {
     let data = [];
     const basalMap = {};
     const noteMap = Object.assign({}, (childData && childData.dayNotes) || {});
+    const actMap = (childData && childData.dayActivity) || {};
 
     if (!isBlank) {
       const [measSnap, basalSnap] = await Promise.all([
@@ -349,6 +350,13 @@ onAuthStateChanged(auth, async (user) => {
           nr.style.cssText = 'padding:3px 8px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#78350f;font-size:10px;font-weight:700;line-height:1.3;white-space:pre-wrap;';
           nr.textContent = '📝 ملاحظة ' + dateStr + ': ' + noteMap[dateStr];
           grid.appendChild(nr);
+        }
+        if (!isBlank && Array.isArray(actMap[dateStr]) && actMap[dateStr].length) {
+          const ar = document.createElement('div');
+          ar.style.cssText = 'padding:3px 8px;background:#f0f9ff;border-bottom:1px solid #bae6fd;color:#0c4a6e;font-size:10px;font-weight:700;line-height:1.3;';
+          const AI = { light: 'خفيف', moderate: 'متوسط', vigorous: 'شديد' };
+          ar.textContent = 'نشاط بدني ' + dateStr + ': ' + actMap[dateStr].map(it => `${it.type} ${it.minutes} د (${AI[it.intensity] || '—'})${it.time ? ' ' + it.time : ''}`).join('، ');
+          grid.appendChild(ar);
         }
       });
 
