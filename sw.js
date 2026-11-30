@@ -3,7 +3,7 @@
 // To ship an update, bump VERSION: old caches are deleted on activate.
 const VERSION = 'aseel-static-v1';
 const OFFLINE_URL = 'offline.html';
-const PRECACHE = ['offline.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const PRECACHE = ['offline.html', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
