@@ -169,6 +169,15 @@ async function loadChildData() {
       } catch (err) { /* نتجاهل */ }
     }
     $('#f_em_phone').value = ph;
+    // معلومات الجلوكاجون (للبطاقة)
+    const gl = (d.emergencyCard && d.emergencyCard.glucagon) || {};
+    $('#f_gl_prescribed').value = gl.prescribed || '';
+    $('#f_gl_product').value = gl.product || '';
+    $('#f_gl_location').value = gl.location || '';
+    $('#f_gl_expiry').value = gl.expiry || '';
+    $('#f_gl_trained').value = gl.trained || '';
+    $('#f_gl_review').value = gl.lastReview || '';
+    $('#f_gl_doctor_text').value = gl.doctorText || '';
     $('#f_dob').value = d.identity?.dob || d.birthDate || '';
     $('#f_gender').value = d.identity?.gender || d.gender || 'female';
     $('#f_diagnosis_date').value = d.medical_history?.diagnosisDate || '';
@@ -312,6 +321,18 @@ async function saveChildData() {
         name: ($('#f_em_name').value || '').trim(),
         phone: emPhone,
         relation: $('#f_em_rel').value
+      },
+      // 1-ج. معلومات الجلوكاجون (معلومات فقط)
+      emergencyCard: {
+        glucagon: {
+          prescribed: $('#f_gl_prescribed').value,
+          product: ($('#f_gl_product').value || '').trim(),
+          location: ($('#f_gl_location').value || '').trim(),
+          expiry: $('#f_gl_expiry').value,
+          trained: ($('#f_gl_trained').value || '').trim(),
+          lastReview: $('#f_gl_review').value,
+          doctorText: ($('#f_gl_doctor_text').value || '').trim()
+        }
       },
       civilId: deleteField(),
       nationalId: deleteField(),
