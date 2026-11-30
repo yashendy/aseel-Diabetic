@@ -543,7 +543,7 @@ function glucagonRows(g, todayIso) {
     ['المدرّبون على استخدامه', v(g.trained)],
     ['تاريخ آخر مراجعة مع الطبيب', v(g.lastReview)],
     ['تعليمات الطبيب (نص منقول)', v(g.doctorText)]
-  ].map(([l, t]) => [l, t || 'غير مسجل']);
+  ].map(([l, t]) => [l, t || '—']);
 }
 
 function renderGlucagonInfo(g) {
@@ -660,7 +660,7 @@ function initEmergencyCard(user, child, ctx = {}) {
   setText($('emCFText'), String(cf));
   setText($('emHypoCarbsText'), hypoText);
 
-  // الجلوكاجون: معلومات مسجلة فقط، والناقص يظهر "غير مسجل"
+  // الجلوكاجون: معلومات مسجلة فقط، والناقص يظهر شرطة
   renderGlucagonInfo(child.emergencyCard && child.emergencyCard.glucagon);
 
   btnOpen?.addEventListener('click', () => dialog.showModal());
