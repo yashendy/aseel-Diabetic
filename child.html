@@ -266,8 +266,8 @@
               </div>
               <div class="em-contact-card em-ambulance">
                 <span class="c-title">🚑 إسعاف الطوارئ</span>
-                <strong>123</strong>
-                <a href="tel:123" class="em-call-btn danger">📞 اتصال 123</a>
+                <strong>112</strong>
+                <a href="tel:112" class="em-call-btn danger">📞 اتصال 112</a>
               </div>
             </div>
           </div>
@@ -278,7 +278,7 @@
               <div class="em-rchip"><span>القاعدي (طويل المفعول):</span> <strong id="emBasalText">—</strong></div>
               <div class="em-rchip"><span>السريع (للوجبات):</span> <strong id="emBolusText">—</strong></div>
               <div class="em-rchip"><span>معامل التصحيح (CF):</span> <strong id="emCFText">—</strong></div>
-              <div class="em-rchip"><span>كارب علاج الهبوط:</span> <strong id="emHypoCarbsText">15 جرام</strong></div>
+              <div class="em-rchip"><span>كارب علاج الهبوط:</span> <strong id="emHypoCarbsText">—</strong></div>
             </div>
           </div>
 
@@ -288,19 +288,11 @@
             <p class="em-note" style="margin:8px 0 0;font-size:12px;color:#64748b;">معلومات أدخلتها الأسرة أو منقولة عن الطبيب. المنصة لا تضيف جرعة أو تعليمات استخدام من عندها.</p>
           </div>
 
-          <!-- بروتوكول إسعاف هبوط السكر المدرسي (يتغير ديناميكياً حسب وحدة الطفل وإعداداته) -->
-          <div class="em-section em-protocol-box">
-            <h4 class="em-section-title em-pulse">🚨 بروتوكول التعامل الفوري مع هبوط السكر (أقل من <span id="emLowLimit1">70 mg/dL</span>):</h4>
-            <ol class="em-steps-list">
-              <li><b>الأعراض:</b> عرق بارد، رجفة بالأيدي، دوخة، زغللة، شحوب، جوع شديد مفاجئ، أو نوبات بكاء وتشتت.</li>
-              <li><b>الإسعاف الفوري (قاعدة 15):</b> إعطاء <b id="emHypoGrams1">15 جرام</b> سكريات سريعة فوراً:
-                <span>(نصف كوب عصير محلى 125 مل، أو 3 أقراص سكر/جلوكوز، أو ملعقة كبيرة عسل/سكر).</span>
-              </li>
-              <li><b>الانتظار 15 دقيقة:</b> اترك الطفل يرتاح مع إعادة قياس السكر بعد 15 دقيقة بالضبط.</li>
-              <li><b>إذا ظل السكر أقل من <span id="emLowLimit2">70 mg/dL</span>:</b> تُكرر نفس كمية العصير السريع (<span id="emHypoGrams2">15 جرام</span>) مرة ثانية فوراً.</li>
-              <li><b>عند استقرار السكر ووصوله لأكثر من <span id="emLowLimit3">70 mg/dL</span>:</b> يُعطى الطفل وجبة خفيفة نشوية (سندوتش أو بسكويت) لحمايته.</li>
-              <li class="em-danger-rule">⛔ <b>تحذير عاجل لإدارة المدرسة والمشرفين:</b> في حالة فقدان الوعي أو التشنجات، يُمنع منعاً باتاً إعطاء أي طعام أو شراب بالفم! يُحقن الجلوكاجون فوراً في العضل ويتم الاتصال بالإسعاف (123) وولي الأمر فوراً.</li>
-            </ol>
+          <!-- تعليمات الطبيب للهبوط والجلوكاجون: نص الطبيب المسجّل فقط، بدون نص علاجي ثابت من المنصة -->
+          <div class="em-section em-protocol-box" id="emDoctorTextBox">
+            <h4 class="em-section-title">👨‍⚕️ تعليمات الطبيب للهبوط والجلوكاجون:</h4>
+            <p id="emDoctorText" style="margin:0 0 8px;white-space:pre-wrap;font-weight:700;">—</p>
+            <p style="margin:0;font-size:13px;">في الطوارئ اتصل بولي الأمر والطبيب والإسعاف <b>112</b>.</p>
           </div>
         </div>
       </div>
@@ -375,7 +367,7 @@
 
   <div id="loader" class="loader hidden"><div class="spinner"></div></div>
 
-  <script type="module" src="js/child.js?v=20"></script>
+  <script type="module" src="js/child.js?v=21"></script>
   
 </body>
 </html>
