@@ -2,6 +2,7 @@
 const root = new URL('../', import.meta.url);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
+const APPLE_ICON = 'data:image/png;base64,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';
 function addHead(tag, attrs) {
   if (document.querySelector(`${tag}[rel="${attrs.rel}"]`) && tag === 'link') return;
   const el = document.createElement(tag);
@@ -9,7 +10,7 @@ function addHead(tag, attrs) {
   document.head.appendChild(el);
 }
 addHead('link', { rel: 'manifest', href: new URL('manifest.webmanifest', root).href });
-addHead('link', { rel: 'apple-touch-icon', href: new URL('icons/icon-192.png', root).href });
+addHead('link', { rel: 'apple-touch-icon', href: APPLE_ICON });
 if (!document.querySelector('meta[name="theme-color"]')) addHead('meta', { name: 'theme-color', content: '#2563eb' });
 if (!document.querySelector('meta[name="apple-mobile-web-app-capable"]')) addHead('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
 
