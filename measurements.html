@@ -157,6 +157,17 @@
       <div style="font-size:12.5px; color:#64748b; margin-bottom:8px;">مثل: مرض، مجهود، مناسبة، تأخير وجبة. ملاحظة واحدة لكل يوم، واتركها فاضية لحذفها.</div>
       <textarea id="dayNoteText" rows="3" style="width:100%; box-sizing:border-box; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font:inherit;" placeholder="اكتب ملاحظة اليوم..."></textarea>
       <button id="dayNoteSaveBtn" class="btn" style="width:100%; margin-top:8px;">💾 حفظ ملاحظة اليوم</button>
+
+      <h3 style="margin:22px 0 6px; color: var(--primary);">🏃 النشاط البدني (اختياري)</h3>
+      <div style="font-size:12.5px; color:#64748b; margin-bottom:8px;">سياق لمراجعة القراءات فقط. لا يؤثر على حساب الجرعات أو التنبيهات. يُسجَّل في التاريخ المختار في أعلى الصفحة.</div>
+      <div class="toolbar" style="box-shadow:none; padding:0; margin-bottom:12px;">
+        <label class="field"><span>نوع النشاط</span><select id="actType"><option value=""></option><option>مشي</option><option>جري</option><option>سباحة</option><option>كرة قدم</option><option>دراجة</option><option>رياضة مدرسية</option><option>لعب نشط</option><option>أخرى</option></select></label>
+        <label class="field"><span>المدة (دقيقة)</span><input type="number" id="actMinutes" min="1" max="600" step="1" placeholder="مثال: 30"></label>
+        <label class="field"><span>الشدة</span><select id="actIntensity"><option value=""></option><option value="light">خفيف</option><option value="moderate">متوسط</option><option value="vigorous">شديد</option></select></label>
+        <label class="field"><span>الوقت (اختياري)</span><input type="time" id="actTime"></label>
+      </div>
+      <button id="actSaveBtn" class="btn" style="width:100%;">💾 حفظ النشاط</button>
+      <div id="actList" style="margin-top:10px;font-size:13.5px;color:#334155;"></div>
     </section>
 
     <!-- شريط أدوات السجل (بحث + تصدير) -->
@@ -180,6 +191,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script type="module" src="js/measurements.js?v=11"></script>
+  <script type="module" src="js/measurements.js?v=12"></script>
 </body>
 </html>
