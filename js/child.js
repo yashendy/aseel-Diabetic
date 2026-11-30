@@ -825,6 +825,7 @@ onAuthStateChanged(auth, async (user)=>{
     setText(chipRangeEl, `النطاق الطبيعي: ${min}–${max} ${unit}`);
     setText(chipCREl,    `CR (${meal.label}): ${crNow}`);
     setText(chipCFEl,    `CF: ${cf != null ? cf : '—'}`);
+    { const rd = c && c.settingsReviewDate; const el = $('chipReview'); if (el) el.textContent = /^\d{4}-\d{2}-\d{2}$/.test(rd || '') ? rd : '—'; }
 
     setHref(goMeasurements,`measurements.html${qDocParams}`);
     setHref(goMeals,       `meals.html${qDocParams}`);
