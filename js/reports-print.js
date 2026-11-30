@@ -561,6 +561,7 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
   const meanMgdl = displayUnit === 'mmol/L' ? mmol2mgdl(mean) : mean;
   const gmi = totalCount ? (3.31 + (0.02392 * meanMgdl)).toFixed(1) : '—';
 
+  const dataDays = new Set(valid.map(x => x.date)).size;
   const docName = child.assignedDoctorInfo?.name || '';
 
   const div = document.createElement('div');
@@ -571,6 +572,7 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
         <div class="header-right">
           <h2>منصة أسيل — الملخص السريري المعياري والتقرير الذكي لحالة الطفل (AGP)</h2>
           <div class="muted">تحليل الفترة من <b>${esc(fromDate)}</b> إلى <b>${esc(toDate)}</b> • وفق معايير (ADA / ISPAD)</div>
+          <div class="muted">حجم البيانات: <b>${totalCount}</b> قراءة في <b>${dataDays}</b> يوم. النسب محسوبة من قراءات مسجلة متفرقة، وليست نسبة وقت متصل من حساس مستمر.</div>
         </div>
         <div class="header-left">
           <b>اسم الطفل:</b> ${esc(childName)} (${calcAge(dob)} سنة)<br>
@@ -589,19 +591,19 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
         </thead>
         <tbody>
           <tr>
-            <td><b>الوقت في النطاق الطبيعي (العادي TIR: ${L.low}–${L.high} ${displayUnit})</b></td>
+            <td><b>القراءات داخل النطاق الطبيعي (${L.low}–${L.high} ${displayUnit})</b></td>
             <td>أكثر من 70% (&gt; 70%)</td>
             <td class="${tirPct >= 70 ? 'highlight-green' : (tirPct >= 50 ? 'highlight-amber' : 'highlight-red')}"><b>${tirPct}%</b> (${inRange} قراءة)</td>
             <td>${tirPct >= 70 ? 'ممتاز، ضمن الهدف الدولي ✅' : 'يحتاج لتحسين ضبط النطاق ⚠️'}</td>
           </tr>
           <tr>
-            <td><b>نسبة الهبوط الإجمالية (TBR &lt; ${L.low} ${displayUnit})</b></td>
+            <td><b>نسبة القراءات المنخفضة (&lt; ${L.low} ${displayUnit})</b></td>
             <td>أقل من 4% (&lt; 4%)</td>
             <td class="${tbrPct < 4 ? 'highlight-green' : 'highlight-red'}"><b>${tbrPct}%</b> (خفيف: ${tbrL1Pct}% | حرج: ${tbrL2Pct}%)</td>
             <td>${tbrPct < 4 ? 'آمن وضمن المعدل الطبيعي 🟢' : 'مرتفع، أولوية قصوى لمنع الهبوط 🚨'}</td>
           </tr>
           <tr>
-            <td><b>نسبة الارتفاعات الإجمالية (TAR &gt; ${L.high} ${displayUnit})</b></td>
+            <td><b>نسبة القراءات المرتفعة (&gt; ${L.high} ${displayUnit})</b></td>
             <td>أقل من 25% (&lt; 25%)</td>
             <td class="${tarPct < 25 ? 'highlight-green' : 'highlight-amber'}"><b>${tarPct}%</b> (مرتفع: ${tarL1Pct}% | حرج: ${tarL2Pct}%)</td>
             <td>${tarPct < 25 ? 'ممتاز 🟢' : 'مرتفع، مراجعة معاملات الكارب والتصحيح ⚠️'}</td>
@@ -632,15 +634,15 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
           </div>
           <div class="range-pills">
             <div class="rp-item ok">
-              <span>🟢 النطاق العادي (TIR)</span>
+              <span>🟢 قراءات داخل النطاق</span>
               <span>${tirPct}% (${inRange})</span>
             </div>
             <div class="rp-item high">
-              <span>🟠 الارتفاعات (TAR)</span>
+              <span>🟠 قراءات مرتفعة</span>
               <span>${tarPct}% (${totalHighs})</span>
             </div>
             <div class="rp-item low">
-              <span>🔴 الهبوط (TBR)</span>
+              <span>🔴 قراءات منخفضة</span>
               <span>${tbrPct}% (${totalLows})</span>
             </div>
           </div>
