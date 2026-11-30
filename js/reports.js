@@ -552,6 +552,9 @@ async function renderReport() {
   showLoader(false);
 }
 
+// لا يوجد حقل زمن تشغيل/تغطية للحساس، فلا يمكن التحقق من بيانات مستمرة. علامة المصدر وحدها لا تكفي.
+function coverageVerified(list) { return false; }
+
 function updateDataSummary(validList) {
   const n = validList.length;
   const dayKeys = new Set(validList.map(x => x.date));
@@ -574,7 +577,7 @@ function updateDataSummary(validList) {
 function updateStats(list, days = []) {
   const validList = list.filter(x => x.val !== null && Number.isFinite(+x.val));
   updateDataSummary(validList);
-  const spotOnly = !validList.some(x => x.raw && x.raw.measureMethod === 'sensor');
+  const spotOnly = !coverageVerified(validList);
   const unit = unitSel.value, L = limitsInUnit(unit);
   if (!validList.length) {
     setText($('statTIR'), '0%');
@@ -970,7 +973,7 @@ function buildAI(list, unit, days = []) {
     $('aiTable').innerHTML = `<div style="grid-column:1/-1; padding:15px; text-align:center; color:#64748b;">لا توجد بيانات كافية للتحليل الذكي</div>`;
     return;
   }
-  if (!valid.some(x => x.raw && x.raw.measureMethod === 'sensor')) {
+  if (!coverageVerified(valid)) {
     $('aiTable').innerHTML = spotOnlyInsufficiency(valid, L, unit);
     return;
   }
