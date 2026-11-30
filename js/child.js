@@ -412,7 +412,10 @@ async function initBasalTracker(uid, child) {
     }
     if ($('basalTimeInput')) {
       const now = new Date();
-      $('basalTimeInput').value = mode === 'today' ? `${pad(now.getHours())}:${pad(now.getMinutes())}` : '';
+      const cfgM = /^(\d{1,2}):(\d{2})$/.exec(String(child.basalTime || child.insulin?.basalTime || '').trim());
+      const cfgTime = cfgM ? `${pad(+cfgM[1])}:${cfgM[2]}` : '';
+      // الوقت المبدئي من الإعدادات (قابل للتعديل)، وإن لم يكن مسجلاً: الوقت الحالي لليوم وفارغ ليوم آخر
+      $('basalTimeInput').value = cfgTime || (mode === 'today' ? `${pad(now.getHours())}:${pad(now.getMinutes())}` : '');
     }
     if ($('basalDoseInput')) $('basalDoseInput').value = (basalDose ?? '');
     refreshSelectedDate();
