@@ -618,7 +618,7 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
           </tr>
           <tr>
             <td><b>معامل التذبذب السكري (CV%) وإجمالي الإنسولين (TDD)</b></td>
-            <td>CV ≤ 36% | TDD: 0.6–1.0 U/kg</td>
+            <td>${spotOnly ? 'CV: هدف الحساس لا ينطبق' : 'CV ≤ 36%'} | TDD: 0.6–1.0 U/kg</td>
             <td class="${spotOnly ? '' : (cv <= 36 ? 'highlight-green' : 'highlight-amber')}">
               <b>CV: ${totalCount ? round1(cv) + '%' : '—'}</b> |
               <b>TDD: ${avgTDD > 0 ? avgTDD + ' U/يوم' : '—'}</b> ${tddPerKg ? `(${tddPerKg} U/kg)` : ''}
