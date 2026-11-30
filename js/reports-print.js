@@ -562,6 +562,8 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
   const gmi = totalCount ? (3.31 + (0.02392 * meanMgdl)).toFixed(1) : '—';
 
   const dataDays = new Set(valid.map(x => x.date)).size;
+  const spotOnly = !valid.some(x => x.measureMethod === 'sensor');
+  const NE = 'غير قابل للتقييم كبيانات حساس مستمر';
   const docName = child.assignedDoctorInfo?.name || '';
 
   const div = document.createElement('div');
@@ -592,36 +594,36 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
         <tbody>
           <tr>
             <td><b>القراءات داخل النطاق الطبيعي (${L.low}–${L.high} ${displayUnit})</b></td>
-            <td>أكثر من 70% (&gt; 70%)</td>
-            <td class="${tirPct >= 70 ? 'highlight-green' : (tirPct >= 50 ? 'highlight-amber' : 'highlight-red')}"><b>${tirPct}%</b> (${inRange} قراءة)</td>
-            <td>${tirPct >= 70 ? 'ممتاز، ضمن الهدف الدولي ✅' : 'يحتاج لتحسين ضبط النطاق ⚠️'}</td>
+            <td>${spotOnly ? 'هدف الحساس المستمر لا ينطبق' : 'أكثر من 70% (&gt; 70%)'}</td>
+            <td class="${spotOnly ? '' : (tirPct >= 70 ? 'highlight-green' : (tirPct >= 50 ? 'highlight-amber' : 'highlight-red'))}"><b>${tirPct}%</b> (${inRange} قراءة)</td>
+            <td>${spotOnly ? NE : (tirPct >= 70 ? 'ممتاز، ضمن الهدف الدولي ✅' : 'يحتاج لتحسين ضبط النطاق ⚠️')}</td>
           </tr>
           <tr>
             <td><b>نسبة القراءات المنخفضة (&lt; ${L.low} ${displayUnit})</b></td>
-            <td>أقل من 4% (&lt; 4%)</td>
-            <td class="${tbrPct < 4 ? 'highlight-green' : 'highlight-red'}"><b>${tbrPct}%</b> (خفيف: ${tbrL1Pct}% | حرج: ${tbrL2Pct}%)</td>
-            <td>${tbrPct < 4 ? 'آمن وضمن المعدل الطبيعي 🟢' : 'مرتفع، أولوية قصوى لمنع الهبوط 🚨'}</td>
+            <td>${spotOnly ? 'هدف الحساس المستمر لا ينطبق' : 'أقل من 4% (&lt; 4%)'}</td>
+            <td class="${spotOnly ? '' : (tbrPct < 4 ? 'highlight-green' : 'highlight-red')}"><b>${tbrPct}%</b> (خفيف: ${tbrL1Pct}% | حرج: ${tbrL2Pct}%)</td>
+            <td>${spotOnly ? NE : (tbrPct < 4 ? 'آمن وضمن المعدل الطبيعي 🟢' : 'مرتفع، أولوية قصوى لمنع الهبوط 🚨')}</td>
           </tr>
           <tr>
             <td><b>نسبة القراءات المرتفعة (&gt; ${L.high} ${displayUnit})</b></td>
-            <td>أقل من 25% (&lt; 25%)</td>
-            <td class="${tarPct < 25 ? 'highlight-green' : 'highlight-amber'}"><b>${tarPct}%</b> (مرتفع: ${tarL1Pct}% | حرج: ${tarL2Pct}%)</td>
-            <td>${tarPct < 25 ? 'ممتاز 🟢' : 'مرتفع، مراجعة معاملات الكارب والتصحيح ⚠️'}</td>
+            <td>${spotOnly ? 'هدف الحساس المستمر لا ينطبق' : 'أقل من 25% (&lt; 25%)'}</td>
+            <td class="${spotOnly ? '' : (tarPct < 25 ? 'highlight-green' : 'highlight-amber')}"><b>${tarPct}%</b> (مرتفع: ${tarL1Pct}% | حرج: ${tarL2Pct}%)</td>
+            <td>${spotOnly ? NE : (tarPct < 25 ? 'ممتاز 🟢' : 'مرتفع، مراجعة معاملات الكارب والتصحيح ⚠️')}</td>
           </tr>
           <tr>
             <td><b>التراكمي التقديري (GMI) ومتوسط السكر</b></td>
-            <td>GMI أقل من 7.0%</td>
-            <td class="highlight-blue"><b>GMI: ${gmi}%</b> | المتوسط: <b>${totalCount ? round1(mean) + ' ' + displayUnit : '—'}</b></td>
+            <td>${spotOnly ? '—' : 'GMI أقل من 7.0%'}</td>
+            <td class="highlight-blue"><b>${spotOnly ? 'GMI: غير قابل للتقدير من قراءات متفرقة' : 'GMI: ' + gmi + '%'}</b> | المتوسط: <b>${totalCount ? round1(mean) + ' ' + displayUnit : '—'}</b></td>
             <td>إجمالي القراءات المحللة: <b>${totalCount} قراءة</b></td>
           </tr>
           <tr>
             <td><b>معامل التذبذب السكري (CV%) وإجمالي الإنسولين (TDD)</b></td>
             <td>CV ≤ 36% | TDD: 0.6–1.0 U/kg</td>
-            <td class="${cv <= 36 ? 'highlight-green' : 'highlight-amber'}">
+            <td class="${spotOnly ? '' : (cv <= 36 ? 'highlight-green' : 'highlight-amber')}">
               <b>CV: ${totalCount ? round1(cv) + '%' : '—'}</b> |
               <b>TDD: ${avgTDD > 0 ? avgTDD + ' U/يوم' : '—'}</b> ${tddPerKg ? `(${tddPerKg} U/kg)` : ''}
             </td>
-            <td>${avgTDD > 0 ? `توزيع الإنسولين: قاعدي ${basalRatio}% / سريع ${bolusRatio}%` : (cv <= 36 ? 'سكر مستقر 🟢' : 'تذبذب مرتفع ⚠️')}</td>
+            <td>${avgTDD > 0 ? `توزيع الإنسولين: قاعدي ${basalRatio}% / سريع ${bolusRatio}%` : (spotOnly ? NE : (cv <= 36 ? 'سكر مستقر 🟢' : 'تذبذب مرتفع ⚠️'))}</td>
           </tr>
         </tbody>
       </table>
@@ -732,6 +734,12 @@ function renderSmartChildReport(summaryPage, list, displayUnit, child, basalMap,
     return;
   }
 
+  if (!valid.some(x => x.measureMethod === 'sensor')) {
+    const lowsN = valid.filter(x => x.displayValue < L.low).length;
+    const highsN = valid.filter(x => x.displayValue > L.high).length;
+    aiContainer.innerHTML = `<div class="ai-pattern-row warn" style="grid-column:1/-1;"><b>ℹ️ التقييم الذكي غير معروض لهذه الفترة</b><div style="font-size:11.5px; color:#475569;">القراءات الحالية متفرقة وليست بيانات حساس مستمر، فلا تكفي لاستخراج أنماط أو تقييمات. عدد القراءات: ${valid.length} • تحت ${L.low} ${displayUnit}: ${lowsN} • فوق ${L.high} ${displayUnit}: ${highsN}. القرار العلاجي للطبيب.</div></div>`;
+    return;
+  }
   const p = childProto || getProtocol(child);
   const hypoGrams = p.safety.hypoCarbs || 15;
   const patterns = [];
