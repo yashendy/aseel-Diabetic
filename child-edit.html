@@ -185,6 +185,7 @@
               <select id="f_step"><option value="0.1">0.1</option><option value="0.5" selected>0.5</option><option value="1">1</option></select></div>
             <div class="field"><label>الحد الأقصى لجرعة واحدة (وحدة)</label><input id="f_maxdose" type="number" step="0.5" min="0" placeholder="اختياري — مثال: 8" /></div>
             <div class="field"><label>مدة مفعول الأنسولين DIA (ساعة)</label><input id="f_dia" type="number" step="0.5" min="2" max="8" placeholder="الافتراضي 4" /></div>
+            <div class="field"><label>تاريخ آخر مراجعة للطبيب لإعدادات الجرعات</label><input id="f_review_date" type="date" /><small style="color:#64748b">يُسجَّل يدويًا من تقرير الطبيب. للتذكير فقط ولا يغيّر أي حساب.</small></div>
             <div class="field"><label>كارب علاج الهبوط (جرام)</label><input id="f_hypocarbs" type="number" step="1" min="5" placeholder="الافتراضي 15" /></div>
             <div class="field"><label>طريقة حساب الكارب الصافي</label>
               <select id="f_netrule"><option value="fullFiber" selected>خصم كل الألياف</option><option value="halfFiber">خصم نصف الألياف</option><option value="none">بدون خصم</option></select></div>
@@ -225,7 +226,7 @@
  
   <div id="loader" class="loader hidden"><div class="spinner"></div></div>
  
-  <script type="module" src="js/child-edit.js?v=8"></script>
+  <script type="module" src="js/child-edit.js?v=9"></script>
   <script type="module" src="js/header.js"></script>
 </body>
 </html>
