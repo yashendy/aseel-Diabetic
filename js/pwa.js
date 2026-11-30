@@ -1,6 +1,6 @@
 // js/pwa.js — install prompt + service worker registration (static files only).
 import './footer.js?v=1';
-if (/\/(child|measurements)\.html$/.test(location.pathname)) import('./alerts.js?v=1').catch(() => {});
+if (/\/(child|measurements)\.html$/.test(location.pathname)) import('./alerts.js?v=2').catch(() => {});
 const root = new URL('../', import.meta.url);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
