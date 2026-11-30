@@ -111,6 +111,32 @@ import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit } from './ch
     .spinner { width: 34px; height: 34px; border: 3.5px solid #dbeafe; border-top: 3.5px solid var(--brand-primary); border-radius: 50%; animation: spin 0.9s linear infinite; margin-bottom: 10px; }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
+    /* صفحة التحليلات النهائية: تنسيق مضغوط ليتسع في صفحة A4 أفقية واحدة */
+    .final-page .header { padding: 4px 10px; margin-bottom: 4px; }
+    .final-page .header h2 { font-size: 13.5px; margin: 0 0 1px 0; }
+    .final-page .header .muted { font-size: 9.5px; line-height: 1.35; }
+    .final-page .header-left { font-size: 10px; line-height: 1.4; }
+    .final-page .agp-metrics-table { margin-bottom: 5px; font-size: 9.5px; }
+    .final-page .agp-metrics-table th, .final-page .agp-metrics-table td { padding: 2px 6px; line-height: 1.3; }
+    .final-page .summary-grid-layout { grid-template-columns: 150px 1fr 1.05fr; gap: 6px; margin-bottom: 0; }
+    .final-page .chart-card { padding: 5px 7px; }
+    .final-page .range-pills { gap: 2px; margin-top: 3px; }
+    .final-page .rp-item { padding: 1px 5px; font-size: 9px; }
+    .final-page .ai-box { padding: 5px 8px; justify-content: flex-start; }
+    .final-page .ai-box h3 { font-size: 11.5px !important; margin: 0 0 4px 0 !important; padding-bottom: 3px !important; }
+    .final-page .ai-smart-report-content { gap: 4px; font-size: 10px; }
+    .final-page .ai-pattern-row { padding: 4px 7px; font-size: 10px; line-height: 1.5; }
+    .final-page .ai-pattern-row b { font-size: 10.5px !important; }
+    .final-page .doctor-sign-row { margin-top: 5px; padding: 4px 10px; font-size: 10px; line-height: 1.3; }
+    .final-page .doctor-sign-row div { line-height: 1.3; }
+    .final-page .footer { margin-top: 3px; padding-top: 3px; }
+    .cmp-card { align-items: stretch !important; justify-content: flex-start !important; text-align: right !important; }
+    .cmp-sub { font-size: 8.5px; color: #64748b; margin-bottom: 2px; }
+    .cmp-mini { width: 100%; border-collapse: collapse; font-size: 9.5px; }
+    .cmp-mini th, .cmp-mini td { border: 1px solid #cbd5e1; padding: 1.5px 4px; text-align: center; }
+    .cmp-mini td:first-child { text-align: right; }
+    .cmp-mini th { background: #e0e7ff; color: #1e3a8a; }
+
     /* صفحة الغلاف: بطاقة تعريف الطفل */
     .cover-title { text-align: center; margin: 0 0 6px 0; }
     .chart-card { break-inside: avoid; page-break-inside: avoid; }
@@ -172,6 +198,7 @@ function calcAge(bd) {
 let sysLimits = { critLow: 54, low: 70, high: 180, critHigh: 250 };
 let sysUnit = 'mg/dL';
 let childProto = null;
+let cmpPrev = null;
 
 function limitsInUnit(targetUnit) {
   if (targetUnit === sysUnit) return { ...sysLimits };
@@ -274,6 +301,24 @@ onAuthStateChanged(auth, async (user) => {
         x.normalizedSlot = x.doseOnly ? (x.reportSlot || x.slotKey || 'OTHER') : ((x.slotKey === 'WAKE' || x.slot === 'WAKE') ? 'FASTING' : (x.slotKey || x.slot || 'OTHER'));
         data.push(x);
       });
+
+      try {
+        const dayMs = 86400000;
+        const toMs = Date.parse(toDate + 'T00:00:00Z'), fromMs = Date.parse(fromDate + 'T00:00:00Z');
+        const pTo = new Date(fromMs - dayMs), pFrom = new Date(pTo.getTime() - (toMs - fromMs));
+        const pFromISO = pFrom.toISOString().slice(0, 10), pToISO = pTo.toISOString().slice(0, 10);
+        const prevSnap = await getDocs(query(collection(childRef, 'measurements'), where('date', '>=', pFromISO), where('date', '<=', pToISO)));
+        const pl = [];
+        prevSnap.forEach(d => {
+          const x = d.data();
+          const v = displayUnit.includes('mmol')
+            ? (x.value_mmol ?? (x.unit === 'mg/dL' ? mgdl2mmol(x.value) : x.value))
+            : (x.value_mgdl ?? (x.unit === 'mmol/L' ? mmol2mgdl(x.value) : x.value));
+          const dv = Number.isFinite(+v) ? round1(+v) : null;
+          if (dv !== null) pl.push(dv);
+        });
+        cmpPrev = { from: pFromISO, to: pToISO, values: pl, ok: true };
+      } catch (e) { console.warn('prev period', e); cmpPrev = { ok: false }; }
 
       if (basalSnap) {
         basalSnap.forEach(d => {
@@ -648,8 +693,43 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
   const NE = 'غير قابل للتقييم كبيانات حساس مستمر';
   const docName = child.assignedDoctorInfo?.name || '';
 
+  const curVals = valid.map(x => +x.displayValue);
+  const stat = arr => {
+    const k = arr.length;
+    if (!k) return null;
+    const m = arr.reduce((a, v) => a + v, 0) / k;
+    const sdv = Math.sqrt(arr.reduce((a, v) => a + (v - m) * (v - m), 0) / k);
+    return {
+      n: k, mean: m, sd: sdv,
+      tir: Math.round(arr.filter(v => v >= L.low && v <= L.high).length / k * 100),
+      tbr: Math.round(arr.filter(v => v < L.low).length / k * 100),
+      tar: Math.round(arr.filter(v => v > L.high).length / k * 100)
+    };
+  };
+  const sa = stat(curVals), sb = cmpPrev && cmpPrev.ok ? stat(cmpPrev.values) : null;
+  const f1 = (v, pct) => v === null || v === undefined ? '—' : (pct ? Math.round(v) + '%' : round1(v));
+  const fd = (a, b, pct) => (a === null || b === null || a === undefined || b === undefined) ? '—' : ((a - b) > 0 ? '+' : '') + (pct ? Math.round(a - b) + '%' : round1(a - b));
+  const cmpRow = (lbl, k, pct) => `<tr><td>${lbl}</td><td>${f1(sa ? sa[k] : null, pct)}</td><td>${f1(sb ? sb[k] : null, pct)}</td><td>${fd(sa ? sa[k] : null, sb ? sb[k] : null, pct)}</td></tr>`;
+  const cmpHtml = `
+        <div class="chart-card cmp-card">
+          <h4 style="margin:0 0 2px 0; color:#0f172a; font-size:11.5px;">🔄 مقارنة الفترة الحالية بالسابقة</h4>
+          <div class="cmp-sub">الحالية: ${esc(fromDate)} إلى ${esc(toDate)} • السابقة: ${cmpPrev && cmpPrev.ok ? esc(cmpPrev.from) + ' إلى ' + esc(cmpPrev.to) : 'تعذر الجلب'}</div>
+          <table class="cmp-mini">
+            <thead><tr><th>المؤشر</th><th>الحالية</th><th>السابقة</th><th>الفرق</th></tr></thead>
+            <tbody>
+              ${cmpRow('قراءات داخل النطاق', 'tir', true)}
+              ${cmpRow('قراءات منخفضة', 'tbr', true)}
+              ${cmpRow('قراءات مرتفعة', 'tar', true)}
+              ${cmpRow('المتوسط (' + esc(displayUnit) + ')', 'mean', false)}
+              ${cmpRow('SD الانحراف', 'sd', false)}
+              ${cmpRow('عدد القراءات', 'n', false)}
+            </tbody>
+          </table>
+          ${sb ? '' : '<div class="cmp-sub">لا توجد قراءات مسجلة في الفترة السابقة.</div>'}
+        </div>`;
+
   const div = document.createElement('div');
-  div.className = 'print-page';
+  div.className = 'print-page final-page';
   div.innerHTML = `
     <div>
       <header class="header">
@@ -660,7 +740,7 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
         </div>
         <div class="header-left">
           <b>اسم الطفل:</b> ${esc(childName)} (${calcAge(dob)} سنة)<br>
-          <b>النظام العلاجي:</b> ${child.regimen === 'pump' ? 'مضخة إنسولين' : 'حقن يومية (MDI)'} | <b>الوزن:</b> ${childWeight ? childWeight + ' كجم' : '—'}
+          <b>الوزن:</b> ${childWeight ? childWeight + ' كجم' : '—'}
         </div>
       </header>
 
@@ -712,8 +792,8 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
 
       <div class="summary-grid-layout">
         <div class="chart-card">
-          <h4 style="margin:0 0 6px 0; color:#0f172a; font-size:13px;">📊 دائرة توزيع القراءات (العادي / الهبوط / الارتفاع)</h4>
-          <div style="width:145px; height:145px; position:relative;">
+          <h4 style="margin:0 0 3px 0; color:#0f172a; font-size:11.5px;">📊 توزيع القراءات</h4>
+          <div style="width:100px; height:100px; position:relative;">
             <canvas class="print-pie-canvas"></canvas>
           </div>
           <div class="range-pills">
@@ -745,18 +825,19 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
             </div>
           ` : ''}
         </div>
+${cmpHtml}
       </div>
 
       <div class="doctor-sign-row">
         <div style="flex:1;">
           <b>توصيات الطبيب المعالج وخطة التعديل بعد مراجعة التقرير:</b>
-          <div style="border-bottom: 1px dotted #94a3b8; height: 18px; margin-top:2px;"></div>
-          <div style="border-bottom: 1px dotted #94a3b8; height: 18px; margin-top:2px;"></div>
+          <div style="border-bottom: 1px dotted #94a3b8; height: 13px; margin-top:1px;"></div>
+          <div style="border-bottom: 1px dotted #94a3b8; height: 13px; margin-top:1px;"></div>
         </div>
         <div style="width:230px; text-align:left; padding-inline-start:20px;">
           <div><b>الطبيب المعالج:</b> ${docName ? esc(docName) : '....................................'}</div>
-          <div style="margin-top:6px;"><b>التاريخ:</b> ${localDateISO()}</div>
-          <div style="margin-top:6px;"><b>التوقيع / الختم:</b> ....................................</div>
+          <div style="margin-top:2px;"><b>التاريخ:</b> ${localDateISO()}</div>
+          <div style="margin-top:2px;"><b>التوقيع / الختم:</b> ....................................</div>
         </div>
       </div>
     </div>
@@ -777,8 +858,8 @@ function renderModalDayPrint(summaryPage, allData, displayUnit) {
   });
   const wrap = document.createElement('div');
   wrap.className = 'chart-card';
-  wrap.style.cssText = 'margin-top:8px;';
-  wrap.innerHTML = `<h4 style="margin:0 0 4px 0; color:#0f172a; font-size:13px;">📈 منحنى الـ 24 ساعة الموحد: توزيع قراءات الفترة على ساعات اليوم (قراءات متفرقة، وليست قياساً مستمراً)</h4><div style="position:relative; height:150px; width:100%;"><canvas></canvas></div>`;
+  wrap.style.cssText = 'margin-top:5px; padding:6px 10px;';
+  wrap.innerHTML = `<h4 style="margin:0 0 4px 0; color:#0f172a; font-size:11.5px;">📈 منحنى الـ 24 ساعة الموحد: توزيع قراءات الفترة على ساعات اليوم (قراءات متفرقة، وليست قياساً مستمراً)</h4><div style="position:relative; height:112px; width:100%;"><canvas></canvas></div>`;
   const anchor = summaryPage.querySelector('.doctor-sign-row') || summaryPage.querySelector('.footer');
   anchor.parentNode.insertBefore(wrap, anchor);
   if (!pts.length) { wrap.querySelector('div').innerHTML = '<div style="text-align:center;padding:40px 0;color:#64748b;font-size:12px;">لا توجد قراءات بوقت مسجل لعرض المنحنى</div>'; return; }
