@@ -1,4 +1,4 @@
-// js/alerts.js v1 - parent reminders (option c: no server, runs only while the app/page is open).
+// js/alerts.js v2 - parent reminders (option c: no server, runs only while the app/page is open).
 // Notification texts carry no glucose values, no dose, no child details. Opt-in per device, per child.
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
@@ -11,15 +11,17 @@ if (!childId) { /* not a child page */ } else {
   const TEXT = {
     late: 'تذكير من أسيل: مر وقت من آخر قياس مسجل. سجّل القياس لما تقيسه. للطوارئ 112.',
     out: 'تنبيه من أسيل: في قراءة جديدة خارج المدى. افتح المنصة للتفاصيل. للطوارئ 112.',
+    meal: 'تذكير من أسيل: موعد الوجبة قرب. راجع خطة الأنسولين حسب تعليمات الدكتور. للطوارئ 112.',
     review: 'تذكير من أسيل: موعد مراجعة إعدادات الجرعات مع الدكتور قرب. ما تغيّرش أي إعداد من غير الدكتور. للطوارئ 112.'
   };
   const LATE_MS = 4 * 3600e3, CAP_MS = 2 * 3600e3, OUT_FRESH_MS = 3600e3;
   const CK = 'aseelAlerts:' + childId, SK = 'aseelAlertsState:' + childId;
   const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (e) { return Object.assign({}, d); } };
-  const cfgDef = { on: false, late: true, out: true, review: true, quietFrom: '23:00', quietTo: '07:00' };
+  const MEALS = [['breakfast', 'الفطار'], ['lunch', 'الغدا'], ['dinner', 'العشا'], ['snack', 'سناك']];
+  const cfgDef = { on: false, late: true, out: true, review: true, meal: false, mealBefore: 15, meals: { breakfast: '', lunch: '', dinner: '', snack: '' }, quietFrom: '23:00', quietTo: '07:00' };
   const cfg = () => load(CK, cfgDef);
   const saveCfg = c => localStorage.setItem(CK, JSON.stringify(c));
-  const st = () => load(SK, { late: 0, out: 0, outId: '', review: {} });
+  const st = () => load(SK, { late: 0, out: 0, outId: '', review: {}, meal: 0, mealDone: {} });
   const saveSt = s => localStorage.setItem(SK, JSON.stringify(s));
 
   function kw(now) { // Kuwait wall clock
@@ -83,6 +85,22 @@ if (!childId) { /* not a child page */ } else {
         }
       }
     }
+    // 4) pre-meal reminder (reminder only: no dose, nothing logged). Meal times are set on this device.
+    if (c.meal && !quiet && (nowMs - (s.meal || 0)) >= CAP_MS) {
+      const before = Math.min(120, Math.max(1, Number(c.mealBefore) || 15));
+      for (const [key] of MEALS) {
+        const mm = toMin((c.meals || {})[key]);
+        const dk = k.date + ':' + key;
+        if (mm === null || (s.mealDone || {})[dk]) continue;
+        if (k.min >= mm - before && k.min < mm) {
+          if (await notify('meal')) {
+            const keep = {}; Object.keys(s.mealDone || {}).filter(x => x.slice(0, 10) === k.date).forEach(x => keep[x] = 1);
+            keep[dk] = 1; s.mealDone = keep; s.meal = nowMs; fired.push('meal');
+          }
+          break;
+        }
+      }
+    }
     if (fired.length) saveSt(s);
     return fired;
   }
@@ -110,6 +128,8 @@ ${row('alOn', 'تفعيل التذكيرات على هذا الجهاز', c.on &
 ${row('alLate', 'قياس متأخر (4 ساعات)', c.late)}
 ${row('alOut', 'قراءة خارج المدى (بعد تسجيلها)', c.out)}
 ${row('alRev', 'موعد مراجعة إعدادات الجرعات', c.review)}
+${row('alMeal', 'تذكير قبل الوجبة (اختياري)', c.meal)}
+<div id="alMealBox" style="font-size:13px;margin:2px 0 4px;${c.meal ? '' : 'opacity:.5'}">قبل الموعد بـ <input type="number" id="alMb" min="1" max="120" value="${c.mealBefore}" style="width:56px"> دقيقة<br>${MEALS.map(([k, n]) => `${n}: <input type="time" data-meal="${k}" value="${(c.meals || {})[k] || ''}">`).join(' ')}<div style="font-size:11px;color:#475569">اترك الموعد فاضي لو مش عايز تذكير للوجبة دي. تذكير بس، من غير أي جرعة.</div></div>
 <div style="margin-top:6px">ساعات الهدوء: من <input type="time" id="alQf" value="${c.quietFrom}"> إلى <input type="time" id="alQt" value="${c.quietTo}"></div>
 <div style="font-size:12px;color:#475569">لا تظهر أرقام السكر أو الجرعات في نص التنبيه. بحد أقصى تنبيه من كل نوع كل ساعتين.</div>`;
       const $ = id => panel.querySelector('#' + id);
@@ -124,6 +144,9 @@ ${row('alRev', 'موعد مراجعة إعدادات الجرعات', c.review)}
         saveCfg(n); render();
         if (n.on) { tick(); }
       };
+      $('alMeal').onchange = e => { const n = cfg(); n.meal = e.target.checked; saveCfg(n); render(); };
+      $('alMb').onchange = e => { const n = cfg(); n.mealBefore = Math.min(120, Math.max(1, Number(e.target.value) || 15)); saveCfg(n); };
+      panel.querySelectorAll('[data-meal]').forEach(i => { i.onchange = e => { const n = cfg(); n.meals = Object.assign({}, n.meals, { [i.dataset.meal]: e.target.value || '' }); saveCfg(n); }; });
       [['alLate', 'late'], ['alOut', 'out'], ['alRev', 'review']].forEach(([id, key]) => { $(id).onchange = e => { const n = cfg(); n[key] = e.target.checked; saveCfg(n); }; });
       [['alQf', 'quietFrom'], ['alQt', 'quietTo']].forEach(([id, key]) => { $(id).onchange = e => { const n = cfg(); if (e.target.value) n[key] = e.target.value; saveCfg(n); }; });
     };
