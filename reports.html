@@ -107,11 +107,15 @@
  
     <!-- 3. لوحة المؤشرات السريرية المعيارية (ADA / ISPAD Standards) -->
     <section class="clinical-summary">
+      <div id="dataSummary" class="data-summary" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:13px;line-height:1.9;color:#334155;">
+        <div><b>حجم البيانات:</b> <span id="dsReadings">—</span> قراءة، في <span id="dsDays">—</span> يوم من <span id="dsRange">—</span> يوم في الفترة. آخر قراءة: <span id="dsLast">—</span></div>
+        <div class="muted tiny" style="color:#64748b;">النسب في هذه الصفحة محسوبة من القراءات المسجلة المتفرقة، وليست نسبة وقت متصل من حساس مستمر.</div>
+      </div>
       <div class="clinical-grid">
         <!-- TIR داخل النطاق -->
         <div class="metric-card tir-card">
           <div class="mc-head">
-            <span class="mc-title">🎯 داخل النطاق (TIR)</span>
+            <span class="mc-title">🎯 قراءات داخل النطاق</span>
             <span id="statTIRBadge" class="target-badge ok">الهدف: &gt; 70%</span>
           </div>
           <div class="mc-val"><b id="statTIR">—</b></div>
@@ -121,7 +125,7 @@
         <!-- TBR الهبوط بمستويين -->
         <div class="metric-card tbr-card">
           <div class="mc-head">
-            <span class="mc-title">⬇️ انخفاض (TBR)</span>
+            <span class="mc-title">⬇️ قراءات منخفضة</span>
             <span id="statTBRBadge" class="target-badge warn">الهدف: &lt; 4%</span>
           </div>
           <div class="mc-val"><b id="statLow">—</b></div>
@@ -134,7 +138,7 @@
         <!-- TAR الارتفاع بمستويين -->
         <div class="metric-card tar-card">
           <div class="mc-head">
-            <span class="mc-title">⬆️ ارتفاع (TAR)</span>
+            <span class="mc-title">⬆️ قراءات مرتفعة</span>
             <span id="statTARBadge" class="target-badge warn">الهدف: &lt; 25%</span>
           </div>
           <div class="mc-val"><b id="statHigh">—</b></div>
@@ -265,6 +269,6 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   
-  <script type="module" src="js/reports.js?v=18"></script>
+  <script type="module" src="js/reports.js?v=19"></script>
 </body>
 </html>
