@@ -527,6 +527,40 @@ function normalizePhone(v) {
   return String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s\-().]/g, '').replace(/^00/, '+');
 }
 
+// ---- بطاقة الجلوكاجون (معلومات مسجلة فقط، بدون جرعات أو تعليمات من المنصة) ----
+function glucagonRows(g, todayIso) {
+  g = g || {};
+  const v = x => (x == null ? '' : String(x)).trim();
+  const exp = v(g.expiry);
+  let expTxt = exp;
+  if (exp && todayIso && exp < todayIso) expTxt = `${exp} (منتهي الصلاحية)`;
+  const presc = g.prescribed === 'yes' ? 'نعم' : (g.prescribed === 'no' ? 'لا' : '');
+  return [
+    ['موصوف من الطبيب', presc],
+    ['النوع / اسم المنتج', v(g.product)],
+    ['مكان الحفظ', v(g.location)],
+    ['تاريخ الانتهاء', expTxt],
+    ['المدرّبون على استخدامه', v(g.trained)],
+    ['تاريخ آخر مراجعة مع الطبيب', v(g.lastReview)],
+    ['تعليمات الطبيب (نص منقول)', v(g.doctorText)]
+  ].map(([l, t]) => [l, t || 'غير مسجل']);
+}
+
+function renderGlucagonInfo(g) {
+  const box = $('emGlucagonRows');
+  if (!box) return;
+  box.textContent = '';
+  const today = new Date().toISOString().slice(0, 10);
+  glucagonRows(g, today).forEach(([l, t]) => {
+    const row = document.createElement('div');
+    row.className = 'em-rchip';
+    const s = document.createElement('span'); s.textContent = l + ':';
+    const st = document.createElement('strong'); st.textContent = t;
+    row.append(s, document.createTextNode(' '), st);
+    box.appendChild(row);
+  });
+}
+
 function initEmergencyCard(user, child, ctx = {}) {
   const dialog = $('emergencyCardDialog');
   const btnOpen = $('btnEmergencyCard');
@@ -625,6 +659,9 @@ function initEmergencyCard(user, child, ctx = {}) {
   setText($('emBolusText'), bolus);
   setText($('emCFText'), String(cf));
   setText($('emHypoCarbsText'), hypoText);
+
+  // الجلوكاجون: معلومات مسجلة فقط، والناقص يظهر "غير مسجل"
+  renderGlucagonInfo(child.emergencyCard && child.emergencyCard.glucagon);
 
   btnOpen?.addEventListener('click', () => dialog.showModal());
   btnClose?.addEventListener('click', () => dialog.close());
