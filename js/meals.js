@@ -2743,7 +2743,7 @@ function buildLocalMealChefFallback(userText) {
           '🥖 ضيف معاها ربع رغيف خبز مصري',
           '🔄 غير الأصناف لحاجة تانية'
         ],
-        options: [{ title: `غداء أرز وبامية وبروتين (${netC}g كارب ⬅️ ${dose}U)`, items }]
+        options: [{ title: `غداء أرز وبامية وبروتين (${netC}g كارب)`, items }]
       }
     };
   }
@@ -2766,7 +2766,7 @@ function buildLocalMealChefFallback(userText) {
           '➕ زود المكرونة شوية',
           '🔄 نرجع نختار غداء تاني'
         ],
-        options: [{ title: `غداء مكرونة وبروتين وسلطة (${netC}g كارب ⬅️ ${dose}U)`, items }]
+        options: [{ title: `غداء مكرونة وبروتين وسلطة (${netC}g كارب)`, items }]
       }
     };
   }
@@ -2789,7 +2789,7 @@ function buildLocalMealChefFallback(userText) {
           '🤏 خلي العيش ربع رغيف بس',
           '🔄 شوف خيارات فطار تانية'
         ],
-        options: [{ title: `وجبة فول وطعمية ونصف رغيف (${netC}g كارب ⬅️ ${dose}U)`, items }]
+        options: [{ title: `وجبة فول وطعمية ونصف رغيف (${netC}g كارب)`, items }]
       }
     };
   }
@@ -2812,7 +2812,7 @@ function buildLocalMealChefFallback(userText) {
           '➕ زود قطعة فطيرة بطاطس كمان',
           '🔄 نختار أصناف تانية'
         ],
-        options: [{ title: `وجبة فطيرة البطاطس المفضلة (${netC}g كارب ⬅️ ${dose}U)`, items }]
+        options: [{ title: `وجبة فطيرة البطاطس المفضلة (${netC}g كارب)`, items }]
       }
     };
   }
@@ -2856,7 +2856,7 @@ function buildLocalMealChefFallback(userText) {
           '➖ قلل الكمية شوية',
           '🔄 نختار أصناف تانية'
         ],
-        options: [{ title: `وجبة ${ctx.slotLabel} (${round(totalCarbs, 1)}g كارب ⬅️ ${dose}U)`, items }]
+        options: [{ title: `وجبة ${ctx.slotLabel} (${round(totalCarbs, 1)}g كارب)`, items }]
       }
     };
   }
@@ -2926,7 +2926,7 @@ function appendMealAiMessage(role, text, actionData = null) {
 
       card.innerHTML = `
         <div class="ai-meal-option-title">
-          <span>🍽️ ${esc(opt.title || `وجبة مقترحة (${totalNetCarbs}g كارب)`)}</span>
+          <span>🍽️ ${esc(String(opt.title || '').replace(/\s*[⬅️←→-]*\s*[\d.,٠-٩]+\s*(?:U|وحدات|وحدة|units?)(?![A-Za-z\u0600-\u06FF])/gi, '').trim() || `وجبة مقترحة (${totalNetCarbs}g كارب)`)}</span>
         </div>
         <ul class="ai-meal-option-list">${itemsListHtml}</ul>
         <div class="ai-meal-option-actions">
