@@ -541,8 +541,7 @@ function glucagonRows(g, todayIso) {
     ['مكان الحفظ', v(g.location)],
     ['تاريخ الانتهاء', expTxt],
     ['المدرّبون على استخدامه', v(g.trained)],
-    ['تاريخ آخر مراجعة مع الطبيب', v(g.lastReview)],
-    ['تعليمات الطبيب (نص منقول)', v(g.doctorText)]
+    ['تاريخ آخر مراجعة مع الطبيب', v(g.lastReview)]
   ].map(([l, t]) => [l, t || '—']);
 }
 
@@ -658,10 +657,13 @@ function initEmergencyCard(user, child, ctx = {}) {
   setText($('emBasalText'), basal);
   setText($('emBolusText'), bolus);
   setText($('emCFText'), String(cf));
-  setText($('emHypoCarbsText'), hypoText);
+  // كارب علاج الهبوط: يظهر فقط إن كان مسجلاً في إعدادات الطفل، وإلا شرطة (القيمة 15 افتراضية للحاسبة وليست تعليمة مسجلة)
+  setText($('emHypoCarbsText'), Number(child.hypoCarbs) > 0 ? `${Number(child.hypoCarbs)} جرام` : '—');
 
   // الجلوكاجون: معلومات مسجلة فقط، والناقص يظهر شرطة
   renderGlucagonInfo(child.emergencyCard && child.emergencyCard.glucagon);
+  const dt = ((child.emergencyCard && child.emergencyCard.glucagon && child.emergencyCard.glucagon.doctorText) || '').trim();
+  setText($('emDoctorText'), dt);
 
   btnOpen?.addEventListener('click', () => dialog.showModal());
   btnClose?.addEventListener('click', () => dialog.close());
