@@ -1137,9 +1137,8 @@ async function exportXLSX() {
 }
 
 function exportPdf() {
-  const node = document.querySelector('.container');
-  const opt = { margin: 10, filename: `report-${fromDate.value}_${toDate.value}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' } };
-  window.html2pdf().from(node).set(opt).save();
+  // نفس تقرير الطباعة المنظم: غلاف الطفل، أسبوع في كل صفحة، ثم صفحة الملخص والتحليلات. اختر «حفظ كـ PDF» من نافذة الطباعة.
+  window.open(`reports-print.html?child=${encodeURIComponent(childId)}&parentId=${encodeURIComponent(parentIdForQuery)}&from=${fromDate.value}&to=${toDate.value}&unit=${encodeURIComponent(unitSel.value)}`, '_blank');
 }
 
 // ============================================================
