@@ -1,0 +1,14 @@
+/* css/topbar.css — shared topbar (same look as the main-topbar on child/measurements/meals pages) */
+.main-topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;padding:12px 24px;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.02);direction:rtl;font-family:system-ui,-apple-system,Segoe UI,Tahoma,Arial,sans-serif}
+.main-topbar .topbar-right{display:flex;align-items:center;gap:12px}
+.main-topbar .top-avatar{width:42px;height:42px;background:#8b5cf6;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;box-shadow:0 4px 8px rgba(139,92,246,.3)}
+.main-topbar .top-info h3{margin:0;font-size:16px;color:#0f172a}
+.main-topbar .top-info span{font-size:11px;color:#64748b}
+.main-topbar .topbar-nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.main-topbar .nav-pill{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:12px;font-size:14px;font-weight:600;text-decoration:none;color:#64748b;border:1px solid transparent;transition:.2s;background:#f8fafc}
+.main-topbar .nav-pill:hover{background:#f1f5f9;color:#2563eb;border-color:#e2e8f0}
+.main-topbar .nav-pill.active{background:#eff6ff;color:#2563eb;border-color:#bfdbfe}
+.main-topbar .topbar-left{display:flex;align-items:center}
+.main-topbar .btn-logout-outline{background:transparent;color:#dc2626;border:1px solid #fca5a5;padding:8px 16px;border-radius:10px;cursor:pointer;font-weight:bold;transition:.2s}
+.main-topbar .btn-logout-outline:hover{background:#fef2f2}
+@media print{.main-topbar{display:none}}
