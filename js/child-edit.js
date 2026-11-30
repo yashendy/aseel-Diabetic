@@ -203,6 +203,7 @@ async function loadChildData() {
     if ($('#f_maxdose')) $('#f_maxdose').value = p.safety.maxDose ?? '';
     if ($('#f_dia')) $('#f_dia').value = d.diaHours ?? '';
     if ($('#f_hypocarbs')) $('#f_hypocarbs').value = d.hypoCarbs ?? '';
+    if ($('#f_review_date')) $('#f_review_date').value = /^\d{4}-\d{2}-\d{2}$/.test(d.settingsReviewDate || '') ? d.settingsReviewDate : '';
     if ($('#f_netrule')) $('#f_netrule').value = p.safety.netCarbRule || 'fullFiber';
     
     $('#cr_b').value = p.CR.breakfast ?? '';
@@ -308,6 +309,7 @@ async function saveChildData() {
 
     const payload = {
       ...protocolPayload,
+      settingsReviewDate: ($('#f_review_date')?.value || '') || deleteField(),
       // 1. الهوية
       identity: {
         name: $('#f_name').value,
