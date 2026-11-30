@@ -1171,15 +1171,11 @@ function buildGeminiSystemPrompt(p) {
 - وحدة القياس المختارة في إعدادات هذا الطفل هي: **${p.unit}** فقط.
 - النطاق المستهدف لهذا الطفل هو: **${p.low} إلى ${p.high} ${p.unit}**، والهدف التصحيحي: **${p.target ? p.target + ' ' + p.unit : 'غير محدد بعد في الإعدادات'}**.
 - معاملات ناقصة في ملف الطفل حالياً: ${p.missingLabels.length ? p.missingLabels.join('، ') : 'لا يوجد (جميع المعاملات مكتملة)'}.
-- تحذير حاسم: إذا كان معامل الكارب للوجبة أو معامل التصحيح (CF) أو هدف السكر (target) "غير محدد"، لا تخمّن أي رقم افتراضي ولا تحسب جرعة افتراضية أبداً، بل أخبر ولي الأمر بلطف بضرورة تحديده في صفحة إعدادات الطفل أو مع الطبيب المعالج أولاً.
+- قاعدة السلامة الأولى: لا تذكر ولا تحسب ولا تقترح أي رقم جرعة أنسولين (وجبة أو تصحيح أو قاعدي أو إجمالي) ولا عدد وحدات، ولا تعدّل أي جرعة، ولا تستنتج جرعة فائتة، حتى لو طُلب منك صراحة. الجرعات تُحسب في حاسبة المنصة بتعليمات الطبيب فقط؛ وجّه ولي الأمر للحاسبة وللطبيب المعالج. اشرح المفاهيم بشكل عام فقط.
+- لا تعطِ أرقام جرامات لعلاج الهبوط من عندك؛ وجّه لبطاقة الطوارئ وخطة الطبيب، وفي الخطر اطلب الإسعاف 112.
 
 [ملف الطفل الطبي الحالي]:
 - الاسم: ${p.name} | العمر: ${p.age} سنة | النوع: ${p.gender} | الوزن: ${p.weight ? p.weight + ' كجم' : 'غير مسجل'}
-- الأنسولين القاعدي: ${p.basalType} | الجرعة اليومية: ${p.basalDose ? p.basalDose + ' وحدة' : 'غير محددة'}
-- الأنسولين السريع: ${p.bolusType} | متوسط جرعات الوجبات اليومي: ${p.bolusAvg ? p.bolusAvg + ' وحدة' : 'غير محدد'}
-- معامل الكارب (CR): الفطور=${p.crBreakfast || 'غير محدد'}، الغداء=${p.crLunch || 'غير محدد'}، العشاء=${p.crDinner || 'غير محدد'}، السناك=${p.crSnack || 'غير محدد'} (المعامل النشط الآن لوجبة ${p.mealNowLabel}: ${p.activeCR ? '1 وحدة لكل ' + p.activeCR + ' جرام كارب' : 'غير محدد'})
-- معامل التصحيح (CF): ${p.cf ? '1 وحدة تخفض السكر بمقدار ' + p.cf + ' ' + p.unit : 'غير محدد'}
-- كارب علاج الهبوط المعتمد للطفل: ${p.hypoCarbs} جرام سكريات سريعة
 - آخر تحليل تراكمي (HbA1c): ${p.hba1c ? `${p.hba1c.value}% (بتاريخ ${p.hba1c.date})` : 'غير مسجل'}
 - ملاحظة الطبيب المعالج المباشرة: ${p.doctorNote || 'لا توجد'}
 
@@ -1191,6 +1187,13 @@ ${statsSummary}
 - إن كانت معلومة أساسية ناقصة لا يمكن الإجابة بدونها، اسأل سؤالاً واحداً قصيراً أو وجّه لاستكمال الإعداد الناقص بدل التخمين.
 - الرقم المقترن بـ(جرام/جم/غ) بجوار اسم صنف أو عبوة هو **وزن الصنف** وليس كمية الكارب.
 - لا تكتب نص التحذير الطبي في ردك لأن النظام يضيفه تلقائياً.`;
+}
+
+const AI_DOSE_SAFE_TEXT = 'لا أذكر ولا أحسب جرعات الأنسولين. جرعات الوجبة والتصحيح تُحسب في حاسبة المنصة بتعليمات الطبيب المعالج. اسألني عن الفهم والشرح العام وأنا معاك.';
+function aiGuardDoseText(t) {
+  const x = aiNormalizeDigits(t);
+  if (/\d+(?:[.,]\d+)?\s*(?:وحدات|وحده|وحدة|units?|u\b|iu\b)/i.test(x) || /(?:وحدات|وحده|وحدة|units?)\s*[:=]?\s*\d/i.test(x)) return AI_DOSE_SAFE_TEXT;
+  return t;
 }
 
 async function callGeminiCloudApi(userText, profile) {
@@ -1219,7 +1222,7 @@ async function callGeminiCloudApi(userText, profile) {
       maxOutputTokens: 1200
     });
     const reply = out?.data?.text;
-    if (reply && reply.trim()) return reply.trim();
+    if (reply && reply.trim()) return aiGuardDoseText(reply.trim());
   } catch (e) {
     console.warn('askGemini:', e?.code || e);
   }
@@ -1248,7 +1251,7 @@ function generateSmartMealSuggestions(qLower, p) {
     activeRatio = p.crSnack;
   }
 
-  const doseLabel = (carbs) => activeRatio ? ` ⬅️ جرعة ${+(carbs / activeRatio).toFixed(1)} وحدة ${bolusType}` : ' (حدد معامل الكارب CR في الإعدادات لحساب الجرعة)';
+  const doseLabel = () => '';
 
   let suggestionsBody = '';
   if (slotTitle === 'الفطور') {
@@ -1280,10 +1283,10 @@ function generateSmartMealSuggestions(qLower, p) {
   }
 
   return `### 🥗 مقترحات وجبات متوازنة لـ ${p.name} (${slotTitle})\n` +
-    `**معامل الكارب المعتمد لهذه الوجبة:** ${activeRatio ? `1 وحدة أنسولين (${bolusType}) لكل **${activeRatio} جرام كارب**` : '⚠️ غير محدد بعد في إعدادات الطفل'}.\n\n` +
+    `_الجرعة تُحسب في حاسبة المنصة بتعليمات الطبيب فقط._\n\n` +
     suggestionsBody +
     `\n\n### 🩺 إرشادات ذهبية لحماية سكر ${p.name} بعد الوجبة:\n` +
-    `1. **القياس قبل الأكل:** قِس السكر بوحدة **${u}**؛ إذا كان في النطاق (${p.low}–${p.high} ${u}) احقن جرعة الوجبة فقط قبل الأكل بـ 10–15 دقيقة.\n` +
+    `1. **القياس قبل الأكل:** قِس السكر بوحدة **${u}**؛ إذا كان في النطاق (${p.low}–${p.high} ${u}) وقت الجرعة وقدرها حسب حاسبة المنصة وتعليمات الطبيب.\n` +
     `2. **ترتيب الأكل:** ابدأ بالخضار والسلطة والبروتين، ثم النشويات.`;
 }
 
@@ -1409,7 +1412,7 @@ function generateSmartClinicalReply(userText, p) {
     }
 
     if (weightOnly && carbVal === null && bgVal === null) {
-      return `الرقم **${weightOnly.grams} جرام** ده وزن الصنف مش كمية الكارب. 🙂\nقل لي اسم الصنف وأقدّر الكارب، أو اكتب الكارب صراحةً (مثال: \`كارب 15\`) وأحسبلك الجرعة.`;
+      return `الرقم **${weightOnly.grams} جرام** ده وزن الصنف مش كمية الكارب. 🙂\nقل لي اسم الصنف وأقدّر الكارب، أو اكتب الكارب صراحةً (مثال: \`كارب 15\`) وأقدّر لك الكارب فقط. الجرعة تُحسب في حاسبة المنصة.`;
     }
 
     if (bgVal !== null) {
@@ -1427,48 +1430,21 @@ function generateSmartClinicalReply(userText, p) {
       if (bgVal < p.low) {
         const isCrit = bgVal <= p.critLow;
         resp += `- **الحالة:** ${isCrit ? '🚨 **هبوط حرج في السكر!**' : '⚠️ **هبوط في السكر (أقل من ' + p.low + ' ' + u + ')**'}\n`;
-        resp += `- **يُمنع إعطاء أنسولين الآن منعاً باتاً.**\n`;
-        resp += `- **الخطوة 1 (قاعدة 15-15):** أعطِ الطفل فوراً **${p.hypoCarbs} جرام سكريات سريعة الامتصاص**.\n`;
-        resp += `- **الخطوة 2:** انتظر **15 دقيقة** ثم أعد القياس؛ إذا ظل السكر أقل من **${p.low} ${u}** كرر إعطاء **${p.hypoCarbs} جرام**.\n`;
+        resp += `- لا تُعطِ أي أنسولين الآن.\n`;
+        resp += `- اتبع خطة علاج الهبوط المسجلة من الطبيب في **بطاقة الطوارئ**، وأعد القياس بعد المدة التي حددها الطبيب.\n`;
+        resp += `- لو الطفل مش واعي أو مش قادر يبلع أو بيتشنج: اطلب الإسعاف **112** فوراً.\n`;
         return resp;
       }
 
       if (bgVal > p.high) {
         resp += `- **الحالة:** ${bgVal >= p.critHigh ? '🚨 **ارتفاع شديد يحتاج متابعة الكيتون**' : '⬆️ **ارتفاع فوق النطاق المستهدف (' + p.low + '–' + p.high + ' ' + u + ')**'}\n`;
-        if (!p.cf || !p.target) {
-          const miss = [!p.cf ? 'معامل التصحيح (CF)' : null, !p.target ? 'هدف السكر' : null].filter(Boolean).join(' و');
-          resp += `- ⚠️ **لا يمكن حساب جرعة التصحيح تلقائياً:** ينقص تحديد **${miss}** في إعدادات ملف الطفل. يرجى استكماله من إعدادات الطفل أو مراجعة الطبيب.\n`;
-          return resp;
-        }
-        const diff = Math.max(0, bgVal - p.target);
-        const rawCorr = diff / p.cf;
-        const corrRounded = Math.round(rawCorr * 2) / 2;
-        const mealDose = (carbVal && p.activeCR) ? +(carbVal / p.activeCR).toFixed(1) : 0;
-        const totalSuggested = +(rawCorr + mealDose).toFixed(1);
-
-        resp += `- **الهدف التصحيحي في ملف الطفل:** ${p.target} ${u} | **معامل التصحيح (CF):** 1 وحدة لكل ${p.cf} ${u}\n`;
-        resp += `- **جرعة التصحيح الحسابية:** \`(${bgVal} - ${p.target}) ÷ ${p.cf}\` = **${rawCorr.toFixed(1)} وحدة** (تُقرّب إلى **${corrRounded} وحدة** من ${p.bolusType}).\n`;
-        if (carbVal) {
-          if (p.activeCR) {
-            resp += `- **جرعة الوجبة (${carbVal} جرام كارب على معامل ${p.activeCR}):** **${mealDose} وحدة**.\n`;
-            resp += `- **إجمالي الجرعة المقترحة (وجبة + تصحيح):** **${totalSuggested} وحدة** تقريباً.\n`;
-          } else {
-            resp += `- ⚠️ نسبة الكارب لوجبة ${p.mealNowLabel} غير محددة في الإعدادات لحساب جرعة الأكل.\n`;
-          }
-        }
+        resp += `- الجرعة (لو لزم تصحيح) تُحسب في **حاسبة المنصة** بتعليمات الطبيب، ولا أحسبها أنا.\n`;
+        resp += `- راجع خطة الطبيب بخصوص الكيتون والسوائل لو الارتفاع مستمر.\n`;
         return resp;
       }
 
-      resp += `- **الحالة:** ✅ **ممتاز! القراءة داخل النطاق المستهدف (${p.low}–${p.high} ${u}).**\n`;
-      resp += `- **جرعة التصحيح:** **0 وحدة** (لا يحتاج لتصحيح).\n`;
-      if (carbVal) {
-        if (p.activeCR) {
-          const mealDose = +(carbVal / p.activeCR).toFixed(1);
-          resp += `- **جرعة الوجبة (${carbVal} جرام كارب ÷ معامل ${p.mealNowLabel} ${p.activeCR}):** **${mealDose} وحدة** من ${p.bolusType}.`;
-        } else {
-          resp += `- ⚠️ يرجى تحديد نسبة الكارب (CR) لوجبة ${p.mealNowLabel} في إعدادات الطفل لحساب جرعة الوجبة.`;
-        }
-      }
+      resp += `- **الحالة:** ✅ **القراءة داخل النطاق المستهدف (${p.low}–${p.high} ${u}).**\n`;
+      if (carbVal) resp += `- الكارب المذكور: **${carbVal} جم**. جرعة الوجبة تُحسب في **حاسبة المنصة** بتعليمات الطبيب.`;
       return resp;
     }
 
@@ -1476,31 +1452,15 @@ function generateSmartClinicalReply(userText, p) {
       const head = foodInfo
         ? `**${foodInfo.grams} جم ${foodInfo.name} ≈ ${carbVal} جم كارب** _(تقدير، راجع الملصق الغذائي)_`
         : `**${carbVal} جم كارب**`;
-
-      if (!p.activeCR) {
-        return `${head}\n⚠️ لم يتم تحديد **نسبة الكارب (CR) لوجبة ${p.mealNowLabel}** في إعدادات ${p.name} بعد؛ أكملها من إعدادات الطفل لأحسب لك الجرعة بدقة.`;
+      if (carbVal > 150) {
+        return `⚠️ **${carbVal} جرام كارب** رقم كبير جداً لوجبة واحدة.\nتأكد أن الرقم **كارب فعلاً** وليس وزن الصنف.`;
       }
-
-      const mealDose = +(carbVal / p.activeCR).toFixed(1);
-      const mealRounded = Math.round(mealDose * 2) / 2;
-      if (carbVal > 150 || mealDose > 15) {
-        return `⚠️ **${carbVal} جرام كارب** (جرعة ≈ ${mealDose} وحدة) رقم كبير جداً لوجبة واحدة.\nتأكد أن الرقم **كارب فعلاً** وليس وزن الصنف، وراجع الطبيب قبل أي جرعة.`;
-      }
-
-      return `${head}\nالجرعة لـ ${p.name}: ${carbVal} ÷ ${p.activeCR} = **${mealDose} وحدة** (≈ ${mealRounded}) ${p.bolusType}.\n💡 قِس السكر قبل الأكل بـ ${u}؛ لو فوق **${p.high} ${u}** تُضاف جرعة تصحيح.`;
+      return `${head}\nالجرعة تُحسب في **حاسبة المنصة** بتعليمات الطبيب، ولا أحسبها أنا.`;
     }
   }
 
-  if (/(قاعدي|ترسيبا|لانتوس|توجيو|وزن|كجم|تراكم|tdd|طويل المفعول)/.test(qLower)) {
-    let resp = `### ⚖️ تقييم الأنسولين القاعدي ومقارنته بوزن ${p.name}\n`;
-    resp += `- **نوع القاعدي المسجل:** ${p.basalType}\n`;
-    resp += `- **جرعة القاعدي اليومية:** ${p.basalDose ? `**${p.basalDose} وحدة/يوم**` : 'غير مسجلة بعد في الإعدادات'}\n`;
-    resp += `- **وزن الطفل:** ${p.weight ? `**${p.weight} كجم**` : 'غير مسجل بعد في الإعدادات'}\n`;
-    if (p.basalDose && p.weight) {
-      const basalPerKg = +(p.basalDose / p.weight).toFixed(2);
-      resp += `- **نسبة القاعدي للوزن:** **${basalPerKg} وحدة/كجم/يوم**.\n`;
-    }
-    return resp;
+  if (/(قاعدي|ترسيبا|لانتوس|توجيو|tdd|طويل المفعول)/.test(qLower)) {
+    return `### ⚖️ الأنسولين القاعدي\nتقييم مناسبة جرعة القاعدي أو تعديلها قرار الطبيب المعالج فقط، ولا أقيّمها ولا أقترح رقماً. جهّز للطبيب قراءات ${p.name} الأخيرة ووزنه الحالي.`;
   }
 
   if (/(وجب|اقترح|فطور|غداء|عشاء|سناك|طعام|أكل|اكل|تغذية)/.test(qLower)) {
@@ -1511,11 +1471,10 @@ function generateSmartClinicalReply(userText, p) {
   if (s.hasData && s.lastVal != null) {
     reply += `- آخر قراءة مسجلة: **${s.lastVal} ${u}** (${s.lastLabel} • ${s.lastTimeAgo}).\n`;
   }
-  reply += `- **معامل الكارب الحالي (${p.mealNowLabel}):** ${p.activeCR ? `1 وحدة لكل **${p.activeCR}g كارب**` : 'غير محدد'} | **التصحيح:** ${p.cf ? `1 وحدة لكل **${p.cf} ${u}**` : 'غير محدد'}.\n`;
   if (p.missingLabels.length) {
     reply += `- ⚠️ **إعدادات تحتاج استكمالاً في ملف الطفل:** (${p.missingLabels.join('، ')}).\n`;
   }
-  reply += `- لحساب أي وجبة أو تصحيح: اكتب الصنف والكمية أو قراءة السكر وسأحسب لك الجرعة فوراً!`;
+  reply += `- أقدر أشرح معلومة عامة أو أقدّر كارب صنف. الجرعات تُحسب في حاسبة المنصة بتعليمات الطبيب فقط.`;
   return reply;
 }
 
@@ -1525,16 +1484,16 @@ function buildWelcomeMessage(p) {
   if (s.hasData) {
     statusLine = `📊 **ملخص سريع الآن:** آخر قراءة لـ **${p.name}** هي **${s.lastVal} ${p.unit}** (${s.lastLabel} • ${s.lastTimeAgo})، ونسبة البقاء في النطاق المستهدف (**${p.low}–${p.high} ${p.unit}**) هي **${s.tir}%** بمتوسط **${s.allMean} ${p.unit}**.`;
   } else {
-    statusLine = `📊 النطاق المستهدف المضبوط لـ **${p.name}** هو **${p.low}–${p.high} ${p.unit}**${p.activeCR ? `، ومعامل الكارب الحالي لوجبة ${p.mealNowLabel} هو **1:${p.activeCR}**` : ''}.`;
+    statusLine = `📊 النطاق المستهدف المضبوط لـ **${p.name}** هو **${p.low}–${p.high} ${p.unit}**${p.activeCR ? `` : ''}.`;
   }
 
   const missingNote = p.missingLabels.length
-    ? `\n\n⚠️ *ملاحظة:* ينقص في إعدادات ${p.name} تحديد (**${p.missingLabels.join('، ')}**) لتفعيل حسابات الجرعات والتصحيح كاملة.`
+    ? `\n\n⚠️ *ملاحظة:* ينقص في إعدادات ${p.name} تحديد (**${p.missingLabels.join('، ')}**) لحاسبة الجرعات.`
     : '';
 
   return `أهلاً بك! أنا **مساعد أسيل الطبي الذكي** 🤖، متصل الآن بملف **${p.name}** الطبي وأتحدث معك بوحدة القياس المختارة لديكم (**\`${p.unit}\`**).\n\n` +
     `${statusLine}${missingNote}\n\n` +
-    `يمكنك سؤالي عن أي استفسار طبي، أو الضغط على أحد الأزرار بالأسفل، أو كتابة قراءة السكر/جرامات الكارب مباشرة لحساب الجرعة والتصحيح!`;
+    `يمكنك سؤالي عن أي استفسار عام، أو الضغط على أحد الأزرار بالأسفل، أو كتابة سؤالك. أنا للشرح والفهم فقط: الجرعات تُحسب في حاسبة المنصة بتعليمات الطبيب.`;
 }
 
 async function handleAiUserSubmit(rawText) {
