@@ -1,4 +1,5 @@
 // js/pwa.js — install prompt + service worker registration (static files only).
+import './footer.js?v=1';
 const root = new URL('../', import.meta.url);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
