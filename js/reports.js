@@ -646,20 +646,21 @@ function updateStats(list, days = []) {
   }
 
   setText($('statGMI'), `${gmi.toFixed(1)}%`);
-  if (spotOnly) {
-    ['statTIRBadge', 'statTBRBadge', 'statTARBadge', 'statCVBadge'].forEach(id => {
-      const b = $(id);
-      if (b) { b.className = 'target-badge info'; b.textContent = 'غير قابل للتقييم كبيانات حساس مستمر'; }
-    });
-    setText($('statGMI'), 'غير قابل للتقدير');
-    const gb = $('gmiBadge');
-    if (gb) gb.textContent = 'غير قابل للتقدير من قراءات متفرقة';
-  }
   setText($('statCV'), `${round1(cv)}%`);
   const cvBadge = $('statCVBadge');
   if (cvBadge) {
     cvBadge.className = `target-badge ${cv <= 36 ? 'ok' : 'warn'}`;
     cvBadge.textContent = `الهدف: ≤ 36% (${cv <= 36 ? 'مستقر 🟢' : 'تذبذب عالي ⚠️'})`;
+  }
+
+  if (spotOnly) {
+    ['statTIRBadge', 'statTBRBadge', 'statTARBadge', 'statCVBadge'].forEach(id => {
+      const b = $(id);
+      if (b) { b.className = 'target-badge info'; b.textContent = 'غير قابل للتقييم'; }
+    });
+    setText($('statGMI'), 'غير قابل للتقدير');
+    const gb = $('gmiBadge');
+    if (gb) gb.textContent = 'غير قابل للتقدير';
   }
 
   setText($('statSD'), `${round1(sd)} ${unit}`);
