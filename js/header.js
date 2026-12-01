@@ -4,6 +4,7 @@
 //   <script type="module" src="js/header.js"></script>
 
 import { auth, db } from './firebase-config.js';
+import { esc } from './food-utils.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import {
   doc, getDoc, collection, query, orderBy, limit, getDocs
@@ -101,10 +102,10 @@ function buildHeader({ user, child, childId, lastGlucose, unit }) {
       <div class="header-sep"></div>
 
       <div class="header-child">
-        <div class="header-child-avatar" style="background:${color}">${initial}</div>
+        <div class="header-child-avatar" style="background:${color}">${esc(initial)}</div>
         <div>
-          <div class="header-child-name">${name}</div>
-          <div class="header-child-meta">${child?.gender || ''} • ${calcAge(child?.birthDate)} سنة</div>
+          <div class="header-child-name">${esc(name)}</div>
+          <div class="header-child-meta">${esc(child?.gender || '')} • ${calcAge(child?.birthDate)} سنة</div>
         </div>
       </div>
 
@@ -135,7 +136,7 @@ function buildHeader({ user, child, childId, lastGlucose, unit }) {
     <div class="breadcrumb-inner">
       <a href="parent.html">أطفالي</a>
       <span class="breadcrumb-sep">›</span>
-      <a href="child.html${cid}">${name}</a>
+      <a href="child.html${cid}">${esc(name)}</a>
       ${crumb ? `<span class="breadcrumb-sep">›</span><span>${crumb.icon} ${crumb.label}</span>` : ''}
     </div>
   `;
