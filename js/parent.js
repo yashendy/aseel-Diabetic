@@ -6,7 +6,7 @@ import {
   serverTimestamp, limit
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
-import { MGDL_PER_MMOL, getProtocol } from './child-protocol.js';
+import { MGDL_PER_MMOL, getProtocol, classifyGlucose } from './child-protocol.js';
 import { esc } from './food-utils.js';
 import { looksLikeFeatureRequest, openSuggestionBox, offerSuggestion } from './suggest.js?v=1';
 
@@ -164,10 +164,11 @@ function getGlucoseStatus(valDisplay, valNorm, child) {
   const u = child._unit;
   const disp = `<span dir="ltr">${esc(valDisplay)} <span style="font-size:11px;font-weight:normal">${esc(u)}</span></span>`;
 
-  if (v <= L.critLow) return { text: `هبوط حرج 🚨 ${disp}`, cls: 'g-danger', alert: true };
-  if (v < L.low) return { text: `هبوط ↓ ${disp}`, cls: 'g-sev', alert: true }; 
-  if (v >= L.critHigh) return { text: `ارتفاع حرج 🚨 ${disp}`, cls: 'g-danger', alert: true };
-  if (v > L.high) return { text: `ارتفاع ↑ ${disp}`, cls: 'g-warn', alert: false };
+  const key = classifyGlucose(v, L);
+  if (key === 'critLow') return { text: `هبوط حرج 🚨 ${disp}`, cls: 'g-danger', alert: true };
+  if (key === 'low') return { text: `هبوط ↓ ${disp}`, cls: 'g-sev', alert: true };
+  if (key === 'critHigh') return { text: `ارتفاع حرج 🚨 ${disp}`, cls: 'g-danger', alert: true };
+  if (key === 'high') return { text: `ارتفاع ↑ ${disp}`, cls: 'g-warn', alert: false };
   return { text: `طبيعي ✅ ${disp}`, cls: 'g-ok', alert: false };
 }
 

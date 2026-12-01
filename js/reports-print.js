@@ -2,7 +2,7 @@
 import { auth, db } from './firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where, orderBy } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit } from './child-protocol.js';
+import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit, classifyGlucose } from './child-protocol.js';
 
 // حقن التنسيق المعتمد لمنصة أسيل تلقائياً داخل الصفحة لضمان ظهوره دائماً بدون مشاكل مسارات أو كاش
 (function injectPrintStyles() {
@@ -233,11 +233,13 @@ function limitsInUnit(targetUnit) {
 function classFor(val, u) {
   if (val == null) return '';
   const L = limitsInUnit(u);
-  if (val >= L.critHigh) return 'crit';
-  if (val > L.high) return 'mild';
-  if (val <= L.critLow) return 'crit';
-  if (val < L.low) return 'sev';
-  return 'ok';
+  switch (classifyGlucose(val, L)) {
+    case 'critHigh': return 'crit';
+    case 'high': return 'mild';
+    case 'critLow': return 'crit';
+    case 'low': return 'sev';
+    default: return 'ok';
+  }
 }
 
 onAuthStateChanged(auth, async (user) => {

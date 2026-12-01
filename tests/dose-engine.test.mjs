@@ -58,11 +58,11 @@ t('roundToStep: تدرج 0.5 / 1 / 0.1', () => {
   assert.equal(roundToStep(0.2, 0.5), 0); assert.equal(roundToStep(0.3, 0.5), 0.5);
 });
 
-// ================= glucoseState (الحدود تشمل الأطراف كما في الكود) =================
+// ================= glucoseState (الحدود الرسمية ISPAD/ADA: < و> صارمة، والقيمة على الحد في الفئة الأخف) =================
 t('glucoseState mmol/L: كل الحدود', () => {
   const L = T().limits;   // critLow 3.0, low 3.9, high 10, critHigh 13.9
   assert.deepEqual([L.critLow, L.low, L.high, L.critHigh], [3.0, 3.9, 10.0, 13.9]);
-  assert.equal(glucoseState(3.0, L).key, 'critLow');
+  assert.equal(glucoseState(3.0, L).key, 'low', '3.0 بالضبط = هبوط (<3.0 حرج)');
   assert.equal(glucoseState(2.1, L).key, 'critLow');
   assert.equal(glucoseState(3.1, L).key, 'low');
   assert.equal(glucoseState(3.89, L).key, 'low');
@@ -70,17 +70,20 @@ t('glucoseState mmol/L: كل الحدود', () => {
   assert.equal(glucoseState(10.0, L).key, 'ok');
   assert.equal(glucoseState(10.1, L).key, 'high');
   assert.equal(glucoseState(13.8, L).key, 'high');
-  assert.equal(glucoseState(13.9, L).key, 'critHigh');
+  assert.equal(glucoseState(13.9, L).key, 'high', '13.9 بالضبط = ارتفاع (>13.9 حرج)');
+  assert.equal(glucoseState(14.0, L).key, 'critHigh');
 });
 t('glucoseState mg/dL: كل الحدود', () => {
   const L = T(mgdlChild()).limits;
   assert.deepEqual([L.critLow, L.low, L.high, L.critHigh], [54, 70, 180, 250]);
-  assert.equal(glucoseState(54, L).key, 'critLow');
+  assert.equal(glucoseState(53.9, L).key, 'critLow');
+  assert.equal(glucoseState(54, L).key, 'low', '54 بالضبط = هبوط (<54 حرج)');
   assert.equal(glucoseState(55, L).key, 'low');
   assert.equal(glucoseState(70, L).key, 'ok');
   assert.equal(glucoseState(180, L).key, 'ok');
   assert.equal(glucoseState(181, L).key, 'high');
-  assert.equal(glucoseState(250, L).key, 'critHigh');
+  assert.equal(glucoseState(250, L).key, 'high', '250 بالضبط = ارتفاع (>250 حرج)');
+  assert.equal(glucoseState(251, L).key, 'critHigh');
 });
 t('glucoseState: النص العربي والألوان', () => {
   const L = T().limits;
@@ -301,10 +304,10 @@ t('calcBolus: maxDose غير محدد = بلا سقف (سلوك حالي موث�
 // ================= التنبيهات الذكية =================
 t('تنبيه ارتفاع حرج (كيتونات): mmol/L و mg/dL وعند الحد', () => {
   assert.ok(hasAlert(calcBolus({ therapy: T(), slotKey: 'PRE_LUNCH', bg: 14, bgUnit: 'mmol/L' }), 'warn', 'ارتفاع حرج'));
-  assert.ok(hasAlert(calcBolus({ therapy: T(), slotKey: 'PRE_LUNCH', bg: 13.9, bgUnit: 'mmol/L' }), 'warn', 'كيتونات'));
+  assert.ok(!hasAlert(calcBolus({ therapy: T(), slotKey: 'PRE_LUNCH', bg: 13.9, bgUnit: 'mmol/L' }), null, 'ارتفاع حرج'));
   assert.ok(!hasAlert(calcBolus({ therapy: T(), slotKey: 'PRE_LUNCH', bg: 13.8, bgUnit: 'mmol/L' }), null, 'ارتفاع حرج'));
-  assert.ok(hasAlert(calcBolus({ therapy: T(mgdlChild()), slotKey: 'PRE_LUNCH', bg: 250, bgUnit: 'mg/dL' }), 'warn', 'ارتفاع حرج'));
-  assert.ok(!hasAlert(calcBolus({ therapy: T(mgdlChild()), slotKey: 'PRE_LUNCH', bg: 249, bgUnit: 'mg/dL' }), null, 'ارتفاع حرج'));
+  assert.ok(hasAlert(calcBolus({ therapy: T(mgdlChild()), slotKey: 'PRE_LUNCH', bg: 251, bgUnit: 'mg/dL' }), 'warn', 'ارتفاع حرج'));
+  assert.ok(!hasAlert(calcBolus({ therapy: T(mgdlChild()), slotKey: 'PRE_LUNCH', bg: 250, bgUnit: 'mg/dL' }), null, 'ارتفاع حرج'));
 });
 t('تنبيه وجبة دسمة: دهون > 30 أو بروتين > 40', () => {
   const f = stats => calcBolus({ therapy: T(), slotKey: 'PRE_LUNCH', carbs: 20, stats });

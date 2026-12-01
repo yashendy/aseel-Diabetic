@@ -5,6 +5,7 @@
 
 import { auth, db } from './firebase-config.js';
 import { esc } from './food-utils.js';
+import { getProtocol, classifyGlucose } from './child-protocol.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import {
   doc, getDoc, collection, query, orderBy, limit, getDocs
@@ -32,15 +33,14 @@ function avatarColor(name = '') {
 
 function glucoseClass(value, child) {
   if (value == null) return 'empty';
-  const nr = child?.normalRange || {};
-  const critLow  = nr.criticalLow  ?? child?.criticalLow  ?? 3.0;
-  const critHigh = nr.criticalHigh ?? child?.criticalHigh ?? 14.0;
-  const low  = nr.min ?? child?.hypo  ?? 3.9;
-  const high = nr.max ?? child?.hyper ?? 10.0;
-  if (value <= critLow || value >= critHigh) return 'crit';
-  if (value < low)  return 'low';
-  if (value > high) return 'high';
-  return 'ok';
+  const limits = getProtocol(child || {}).limits;
+  switch (classifyGlucose(value, limits)) {
+    case 'critLow':
+    case 'critHigh': return 'crit';
+    case 'low': return 'low';
+    case 'high': return 'high';
+    default: return 'ok';
+  }
 }
 
 function glucoseLabel(value, cls, unit = 'mmol/L') {
