@@ -2,7 +2,7 @@
 import { auth, db } from "./firebase-config.js";
 import {
   onAuthStateChanged, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, updateProfile, signOut
+  updateProfile, signOut
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import {
   doc, setDoc, getDoc, serverTimestamp
@@ -15,13 +15,9 @@ const suPhone = document.getElementById("suPhone");
 const suPass  = document.getElementById("suPass");
 const btnSignup = document.getElementById("btnSignup");
 
-const siEmail = document.getElementById("siEmail");
-const siPass  = document.getElementById("siPass");
-const btnSignin = document.getElementById("btnSignin");
 
 const signupErr = document.getElementById("signupErr");
 const signupOk  = document.getElementById("signupOk");
-const signinErr = document.getElementById("signinErr");
 
 // ✅ متغير لمنع التضارب أثناء إنشاء الحساب الجديد
 let isSigningUp = false; 
@@ -133,27 +129,6 @@ btnSignup?.addEventListener("click", async ()=>{
     // ✅ في حال الفشل، نعيد الزر لحالته الطبيعية ونلغي الإيقاف
     isSigningUp = false; 
     setLoading(btnSignup, false, "إنشاء الحساب");
-  }
-});
-
-/* تسجيل الدخول */
-btnSignin?.addEventListener("click", async ()=>{
-  hide(signinErr);
-  const email = (siEmail.value || "").trim();
-  const pass  = (siPass.value || "").trim();
-  if (!email || !pass){ show(signinErr,"أدخل البريد وكلمة المرور."); return; }
-
-  // ✅ تفعيل وضع التحميل
-  setLoading(btnSignin, true, "دخول");
-
-  try{
-    await signInWithEmailAndPassword(auth, email, pass);
-    // onAuthStateChanged سيتولى توجيه المستخدم
-  }catch(err){
-    console.error(err);
-    show(signinErr, niceAuthError(err));
-    // ✅ في حال الفشل نرفع وضع التحميل
-    setLoading(btnSignin, false, "دخول");
   }
 });
 
