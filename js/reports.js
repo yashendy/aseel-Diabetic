@@ -6,7 +6,7 @@ import {
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose } from './child-protocol.js';
 import { esc } from './ui-utils.js';
-import { renderTheoryVsActual, dayCompleteness } from './theory-vs-actual.js';
+import { renderTheoryVsActual, dayCompleteness, docInsulin } from './theory-vs-actual.js';
 
 function formatDecHour(dec) {
   const h = Math.floor(dec);
@@ -371,7 +371,7 @@ async function fetchRange(fromISO, toISO) {
       doseOnly: !!x.doseOnly,
       val: Number.isFinite(+v) ? round1(+v) : null,
       carbs: Number(x.carbs) || 0,
-      ins: Number(x.totalInsulin || x.correctionDose || x.totalDose || x.dose) || 0,
+      ins: docInsulin(x),
       notes: x.notes || '',
       id: s.id,
       raw: x
@@ -1287,4 +1287,4 @@ function closeDetail() {
   m.classList.add('hidden');
   document.body.style.overflow = '';
   if (_lastFocus && _lastFocus.focus) _lastFocus.focus();
-                            }
+                }
