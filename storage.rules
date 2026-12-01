@@ -1,9 +1,8 @@
 // =====================================================================
 // ملاحظة مهمة: القواعد الحية في Firebase Console هي المصدر الحقيقي (source of truth).
-// هذا الملف نسخة مطابقة للقواعد الحية — آخر مزامنة: 1 ديسمبر 2026.
 // IMPORTANT: The live rules in Firebase Console are the source of truth.
-// This file is an exact copy of them (last synced 2026-12-01). Never deploy stale edits.
-// v2 PENDING CONSOLE PUBLISH (2026-12-01): firestore.exists() guard before .data in isAdmin/isApprovedDoctor;
+// v2 PENDING CONSOLE PUBLISH (2026-12-01): short-circuit isSignedIn() + firestore.exists()
+// before any firestore.get().data in isAdmin / isApprovedDoctor / doctorCanView;
 // child-attachment delete restricted to isFamily (family + admin). NOT in live Storage rules until published.
 // =====================================================================
 
@@ -23,35 +22,45 @@ service firebase.storage {
       return request.auth != null;
     }
 
+    function hasUser(uid) {
+      return firestore.exists(/databases/(default)/documents/users/$(uid));
+    }
+
     function isAdmin() {
-      let p = /databases/(default)/documents/users/$(request.auth.uid);
-      let u = firestore.get(p).data;
       return isSignedIn() && (
         request.auth.token.get('role', '') == 'admin' ||
-        (firestore.exists(p) && u.get('role', '') == 'admin')
+        (hasUser(request.auth.uid) &&
+         firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin')
       );
     }
 
-    function isApprovedDoctor() {
-      let p = /databases/(default)/documents/users/$(request.auth.uid);
-      let u = firestore.get(p).data;
-      return isSignedIn()
-        && firestore.exists(p)
-        && u.get('role', '') == 'doctor'
+    function isApprovedDoctorDoc(u) {
+      return u.get('role', '') == 'doctor'
         && u.get('isApproved', false) == true;
     }
 
-    // قراءة وثيقة الطفل مرة واحدة فقط في متغير (c) لتفادي خطأ 403 بسبب تجاوز حد firestore.get
-    function doctorCanView(parentId, childId) {
-      let cp = /databases/(default)/documents/parents/$(parentId)/children/$(childId);
-      let c = firestore.get(cp).data;
-      let linked = firestore.exists(cp) && (
+    function isApprovedDoctor() {
+      return isSignedIn()
+        && hasUser(request.auth.uid)
+        && isApprovedDoctorDoc(firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data);
+    }
+
+    function doctorCanViewChildDoc(c) {
+      let linked = (
         c.get('assignedDoctor', '') == request.auth.uid ||
         (c.get('assignedDoctorInfo', null) is map && c.assignedDoctorInfo.get('uid', '') == request.auth.uid)
       );
-      let consent = firestore.exists(cp) ? c.get('sharingConsent', true) : false;
+      let consent = c.get('sharingConsent', true);
       let consentOk = !(consent == false || (consent is map && consent.get('doctor', true) == false));
-      return isApprovedDoctor() && linked && consentOk;
+      return linked && consentOk;
+    }
+
+    // التحقق من isApprovedDoctor و firestore.exists قبل استدعاء firestore.get().data
+    function doctorCanView(parentId, childId) {
+      let cp = /databases/(default)/documents/parents/$(parentId)/children/$(childId);
+      return isApprovedDoctor()
+        && firestore.exists(cp)
+        && doctorCanViewChildDoc(firestore.get(cp).data);
     }
 
     function isFamily(parentId) {
