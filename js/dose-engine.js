@@ -4,7 +4,7 @@
 // ملاحظة: هذه حسابات مساعدة وليست بديلاً عن تعليمات الطبيب المعالج.
 // ========================================================
 
-import { MGDL_PER_MMOL, getProtocol, toTherapy } from './child-protocol.js';
+import { MGDL_PER_MMOL, getProtocol, toTherapy, classifyGlucose } from './child-protocol.js';
 export { MGDL_PER_MMOL };
 
 // ---------- أدوات عامة ----------
@@ -59,11 +59,13 @@ export function roundToStep(x, step = 0.5) {
 
 // ---------- حالة القراءة ----------
 export function glucoseState(val, limits) {
-  if (val <= limits.critLow) return { key: 'critLow', dot: 'danger', bg: 'bg-danger', text: 'هبوط حرج' };
-  if (val < limits.low) return { key: 'low', dot: 'warn', bg: 'bg-warn', text: 'هبوط' };
-  if (val >= limits.critHigh) return { key: 'critHigh', dot: 'danger', bg: 'bg-danger', text: 'ارتفاع حرج' };
-  if (val > limits.high) return { key: 'high', dot: 'warn', bg: 'bg-warn', text: 'ارتفاع' };
-  return { key: 'ok', dot: 'ok', bg: 'bg-ok', text: 'في النطاق' };
+  switch (classifyGlucose(val, limits)) {
+    case 'critLow': return { key: 'critLow', dot: 'danger', bg: 'bg-danger', text: 'هبوط حرج' };
+    case 'low': return { key: 'low', dot: 'warn', bg: 'bg-warn', text: 'هبوط' };
+    case 'critHigh': return { key: 'critHigh', dot: 'danger', bg: 'bg-danger', text: 'ارتفاع حرج' };
+    case 'high': return { key: 'high', dot: 'warn', bg: 'bg-warn', text: 'ارتفاع' };
+    default: return { key: 'ok', dot: 'ok', bg: 'bg-ok', text: 'في النطاق' };
+  }
 }
 
 // حقول القراءة الموحدة (نفس الشكل من كل الصفحات + حقول يقرؤها analytics)
@@ -156,7 +158,7 @@ export function calcBolus({ therapy: t, slotKey, bg = 0, bgUnit, carbs = 0, iob 
   if (out.iobUsed > 0) alert('info', `<strong>⏳ أنسولين نشط:</strong> تم خصم ${round(out.iobUsed, 2)}U من الجرعة.`);
   if (out.negativeCorrection) alert('info', `<strong>💡 تصحيح عكسي:</strong> السكر أقل من الهدف، تم خصم (${Math.abs(out.correction).toFixed(1)} U) من جرعة الأكل.`);
   if (trend < 0) alert('warn', '<strong>⬇️ سهم هبوط:</strong> تم خفض الجرعة لتفادي الهبوط المتوقع.');
-  if (hasBg && !unitMissing && bgC >= t.limits.critHigh) alert('warn', '<strong>🧪 ارتفاع حرج:</strong> اتبع تعليمات الطبيب بشأن فحص الكيتونات وطلب المساعدة.');
+  if (hasBg && !unitMissing && bgC > t.limits.critHigh) alert('warn', '<strong>🧪 ارتفاع حرج:</strong> اتبع تعليمات الطبيب بشأن فحص الكيتونات وطلب المساعدة.');
   if ((stats.fat || 0) > 30 || (stats.pro || 0) > 40) alert('info', '<strong>🍕 وجبة دسمة:</strong> قد تحتاج لتقسيم الجرعة لتجنب الارتفاع المتأخر (بحسب تعليمات الطبيب).');
   if ((stats.avgGI || 0) >= 70) alert('info', '<strong>📈 مؤشر جلايسيمي مرتفع:</strong> يُفضل حقن الأنسولين قبل الأكل.');
   return out;

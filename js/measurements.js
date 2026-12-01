@@ -13,6 +13,7 @@ import {
   getTherapy, glucoseState, glucoseFields, calcIOB, extractDoseEntries
 
 } from './dose-engine.js?v=2';
+import { classifyGlucose } from './child-protocol.js';
 
  
 
@@ -305,7 +306,7 @@ function calculateSmartAlert() {
 
     // علاج الهبوط: كمية ثابتة يحددها الطبيب (الافتراضي 15 جم) ثم إعادة القياس
 
-    alertBox.classList.add(val <= L.critLow ? 'danger' : 'warn');
+    alertBox.classList.add(classifyGlucose(val, L) === 'critLow' ? 'danger' : 'warn');
 
     alertBox.innerHTML = `<div>🧃</div><div><b>هبوط!</b> أعطِ <b>${therapy.hypoCarbs}g</b> كارب سريع وأعد القياس بعد 15 دقيقة. لا تعطي أنسولين الآن.</div>`;
 
