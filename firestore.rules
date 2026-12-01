@@ -2,8 +2,8 @@
 // ملاحظة مهمة: القواعد الحية في Firebase Console هي المصدر الحقيقي (source of truth).
 // هذا الملف نسخة مطابقة للقواعد الحية — آخر مزامنة: 1 ديسمبر 2026.
 // IMPORTANT: The live rules in Firebase Console are the source of truth.
-// v2 PENDING CONSOLE PUBLISH (2026-12-01): doctorFieldsOnly +glucoseUnit/+settingsReviewDate (with value validation); foodRequests notes is-string check.
-// These edits are NOT in the live console rules until published there.
+// v2 PUBLISHED to Firebase Console 2026-12-01: doctorFieldsOnly +glucoseUnit/+settingsReviewDate (with value validation); foodRequests notes is-string check.
+// This file matches the live console rules as of 2026-12-01.
 // This file is an exact copy of them (last synced 2026-12-01). Never deploy stale edits.
 // =====================================================================
 
