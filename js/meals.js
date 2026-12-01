@@ -2023,7 +2023,7 @@ function setupEvents() {
 
         if ($('reqFoodCategory')) {
 
-          $('reqFoodCategory').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+          $('reqFoodCategory').innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
 
         }
 
