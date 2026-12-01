@@ -4,7 +4,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/fi
 import {
   doc, getDoc, updateDoc, deleteField, collection, query, where, getDocs, limit, addDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-import { MGDL_PER_MMOL, getProtocol, buildProtocolPatch, toUpdateData, labelOf } from './child-protocol.js';
+import { MGDL_PER_MMOL, getProtocol, buildProtocolPatch, toUpdateData, labelOf, classifyGlucose } from './child-protocol.js';
 
 const $ = id => document.getElementById(id);
 const mgdl2mmol = v => v / MGDL_PER_MMOL;
@@ -536,13 +536,14 @@ function renderTable() {
   measurementsData.forEach(m => {
     let statusHtml = '';
     if (m.val !== null) {
-      if (m.val <= sysLimits.critLow) {
+      const statusKey = classifyGlucose(m.val, sysLimits);
+      if (statusKey === 'critLow') {
         statusHtml = `<span style="color:#b91c1c; font-weight:700;">🚨 هبوط حرج</span>`;
-      } else if (m.val < sysLimits.low) {
+      } else if (statusKey === 'low') {
         statusHtml = `<span style="color:#b45309; font-weight:700;">⬇️ هبوط</span>`;
-      } else if (m.val >= sysLimits.critHigh) {
+      } else if (statusKey === 'critHigh') {
         statusHtml = `<span style="color:#b91c1c; font-weight:700;">🚨 ارتفاع حرج</span>`;
-      } else if (m.val > sysLimits.high) {
+      } else if (statusKey === 'high') {
         statusHtml = `<span style="color:#b45309; font-weight:700;">⬆️ ارتفاع</span>`;
       } else {
         statusHtml = `<span style="color:#16a34a; font-weight:700;">🎯 في النطاق</span>`;
