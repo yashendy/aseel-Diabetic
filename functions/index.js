@@ -1,0 +1,156 @@
+"use strict";
+
+/**
+ * أصيل — Cloud Functions
+ * ------------------------------------------------------------------
+ * syncDoctorPatientIndex:
+ *   كلما تغيّرت وثيقة طفل  parents/{parentId}/children/{childId}
+ *   تحافظ الدالة على فهرس مرضى الطبيب:
+ *     doctors/{doctorId}/patients/{childId}
+ *   والفهرس للقائمة فقط؛ صلاحية الوصول لبيانات الطفل تأتي من وثيقة الطفل نفسها.
+ *   الواجهة لا تكتب في الفهرس (القواعد الجديدة ستمنع ذلك)، والدالة وحدها تكتب.
+ *
+ * askGemini:
+ *   وكيل آمن لاستدعاء Gemini. المفتاح محفوظ في Secret Manager ولا يصل للمتصفح.
+ *   يتحقق من تسجيل الدخول، ويقيّد حجم الطلب، ويطبّق حدّاً لكل مستخدم (ساعة/يوم).
+ *
+ * ملاحظة خصوصية: لا نسجّل أسماء الأطفال ولا نصوص المحادثات في السجلات.
+ */
+
+const { onDocumentWritten } = require("firebase-functions/v2/firestore");
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
+const { setGlobalOptions } = require("firebase-functions/v2");
+const logger = require("firebase-functions/logger");
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+
+const {
+  doctorOf,
+  buildIndexEntry,
+  isApprovedDoctor,
+  sameEntry,
+} = require("./logic");
+const {
+  AiInputError, AiQuotaError, validateInput, nextUsage, callGemini,
+} = require("./gemini");
+
+// المفتاح: firebase functions:secrets:set GEMINI_API_KEY
+const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
+
+initializeApp();
+const db = getFirestore();
+
+// eur3 (أوروبا متعددة المناطق) ⇒ europe-west1
+setGlobalOptions({ region: "europe-west1", maxInstances: 5 });
+
+const patientRef = (doctorId, childId) =>
+  db.doc(`doctors/${doctorId}/patients/${childId}`);
+
+exports.syncDoctorPatientIndex = onDocumentWritten(
+  "parents/{parentId}/children/{childId}",
+  async (event) => {
+    const { parentId, childId } = event.params;
+    const change = event.data;
+    if (!change) return;
+
+    const before = change.before && change.before.exists ? change.before.data() : null;
+    const after = change.after && change.after.exists ? change.after.data() : null;
+
+    const prevDoctor = doctorOf(before);
+    const nextDoctor = doctorOf(after);
+
+    // 1) تغيّر الطبيب أو أُلغي الربط أو حُذف الطفل ⇒ نحذف الفهرس القديم
+    if (prevDoctor && prevDoctor !== nextDoctor) {
+      await patientRef(prevDoctor, childId).delete();
+      logger.info("index removed", { doctorId: prevDoctor, childId });
+    }
+
+    // لا يوجد طبيب مرتبط حالياً
+    if (!nextDoctor || !after) return;
+
+    const ref = patientRef(nextDoctor, childId);
+
+    // 2) لا نفهرس إلا طبيباً معتمداً (القواعد تشترط الشيء نفسه عند القراءة)
+    const userSnap = await db.doc(`users/${nextDoctor}`).get();
+    if (!isApprovedDoctor(userSnap.exists ? userSnap.data() : null)) {
+      await ref.delete();
+      logger.warn("doctor not approved, index skipped", { doctorId: nextDoctor, childId });
+      return;
+    }
+
+    // 3) ننشئ/نحدّث الفهرس فقط عند وجود فرق (يصلح الفهرس تلقائياً عند أي حفظ للطفل)
+    const wanted = buildIndexEntry({ parentId, childId, child: after });
+    const snap = await ref.get();
+    if (snap.exists && sameEntry(snap.data(), wanted)) return;
+
+    const payload = { ...wanted, updatedAt: FieldValue.serverTimestamp() };
+    if (!snap.exists) payload.linkedAt = FieldValue.serverTimestamp();
+
+    await ref.set(payload, { merge: true });
+    logger.info("index written", {
+      doctorId: nextDoctor,
+      childId,
+      consent: wanted.consent,
+      created: !snap.exists,
+    });
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────
+// askGemini — وكيل Gemini
+//   الطلب: { feature, systemInstruction, contents:[{role, parts:[{text}]}], temperature?, maxOutputTokens? }
+//   الردّ: { text, model }
+// ─────────────────────────────────────────────────────────────────────
+exports.askGemini = onCall(
+  { secrets: [GEMINI_API_KEY], timeoutSeconds: 60, memory: "256MiB", maxInstances: 10 },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "يجب تسجيل الدخول لاستخدام المساعد الذكي.");
+    }
+    const uid = request.auth.uid;
+
+    // مستخدم مسجّل في المنصة فقط
+    const userSnap = await db.doc(`users/${uid}`).get();
+    if (!userSnap.exists) {
+      throw new HttpsError("permission-denied", "الحساب غير مسجّل في المنصة.");
+    }
+
+    let input;
+    try {
+      input = validateInput(request.data);
+    } catch (e) {
+      if (e instanceof AiInputError) throw new HttpsError("invalid-argument", e.message);
+      throw e;
+    }
+
+    // حدّ الاستخدام لكل مستخدم (معاملة على aiUsage/{uid}؛ العملاء لا يصلون لهذه المجموعة)
+    try {
+      const usageRef = db.doc(`aiUsage/${uid}`);
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(usageRef);
+        tx.set(usageRef, nextUsage(snap.exists ? snap.data() : {}, new Date()));
+      });
+    } catch (e) {
+      if (e instanceof AiQuotaError) {
+        throw new HttpsError("resource-exhausted", "تجاوزت الحد المسموح من الأسئلة حالياً. حاول لاحقاً.");
+      }
+      logger.error("quota check failed", { uid, message: e && e.message });
+      throw new HttpsError("internal", "تعذّر التحقق من الحد المسموح.");
+    }
+
+    const result = await callGemini({ apiKey: String(GEMINI_API_KEY.value() || "").trim(), input });
+    if (!result.text) {
+      logger.warn("gemini unavailable", { uid, feature: input.feature, status: result.status });
+      throw new HttpsError("unavailable", "المساعد الذكي غير متاح الآن.");
+    }
+
+    logger.info("gemini ok", {
+      uid,
+      feature: input.feature,
+      model: result.model,
+      tokens: result.usage ? result.usage.totalTokenCount : null,
+    });
+    return { text: result.text, model: result.model };
+  }
+);
