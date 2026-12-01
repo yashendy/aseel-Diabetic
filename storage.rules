@@ -3,6 +3,8 @@
 // هذا الملف نسخة مطابقة للقواعد الحية — آخر مزامنة: 1 ديسمبر 2026.
 // IMPORTANT: The live rules in Firebase Console are the source of truth.
 // This file is an exact copy of them (last synced 2026-12-01). Never deploy stale edits.
+// v2 PENDING CONSOLE PUBLISH (2026-12-01): firestore.exists() guard before .data in isAdmin/isApprovedDoctor;
+// child-attachment delete restricted to isFamily (family + admin). NOT in live Storage rules until published.
 // =====================================================================
 
 rules_version = '2';
@@ -22,28 +24,32 @@ service firebase.storage {
     }
 
     function isAdmin() {
+      let p = /databases/(default)/documents/users/$(request.auth.uid);
+      let u = firestore.get(p).data;
       return isSignedIn() && (
         request.auth.token.get('role', '') == 'admin' ||
-        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin'
+        (firestore.exists(p) && u.get('role', '') == 'admin')
       );
     }
 
     function isApprovedDoctor() {
-      let u = firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+      let p = /databases/(default)/documents/users/$(request.auth.uid);
+      let u = firestore.get(p).data;
       return isSignedIn()
-        && u != null
+        && firestore.exists(p)
         && u.get('role', '') == 'doctor'
         && u.get('isApproved', false) == true;
     }
 
     // قراءة وثيقة الطفل مرة واحدة فقط في متغير (c) لتفادي خطأ 403 بسبب تجاوز حد firestore.get
     function doctorCanView(parentId, childId) {
-      let c = firestore.get(/databases/(default)/documents/parents/$(parentId)/children/$(childId)).data;
-      let linked = c != null && (
+      let cp = /databases/(default)/documents/parents/$(parentId)/children/$(childId);
+      let c = firestore.get(cp).data;
+      let linked = firestore.exists(cp) && (
         c.get('assignedDoctor', '') == request.auth.uid ||
         (c.get('assignedDoctorInfo', null) is map && c.assignedDoctorInfo.get('uid', '') == request.auth.uid)
       );
-      let consent = c != null ? c.get('sharingConsent', true) : false;
+      let consent = firestore.exists(cp) ? c.get('sharingConsent', true) : false;
       let consentOk = !(consent == false || (consent is map && consent.get('doctor', true) == false));
       return isApprovedDoctor() && linked && consentOk;
     }
@@ -62,20 +68,20 @@ service firebase.storage {
     match /parents/{parentId}/children/{childId}/{allPaths=**} {
       allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
       allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
-      allow delete: if isFamily(parentId) || doctorCanView(parentId, childId);
+      allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات
     }
 
     // 2) دعم المسارات المختصرة القديمة للمرفقات إن وُجدت (visits/... أو labs/...)
     match /visits/{parentId}/{childId}/{allPaths=**} {
       allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
       allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
-      allow delete: if isFamily(parentId) || doctorCanView(parentId, childId);
+      allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات
     }
 
     match /labs/{parentId}/{childId}/{allPaths=**} {
       allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
       allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
-      allow delete: if isFamily(parentId) || doctorCanView(parentId, childId);
+      allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات
     }
 
     // 3) صور مكتبة الأغذية

@@ -631,9 +631,10 @@ function renderExisting() {
   existingAttachments.forEach((f, i) => {
     const div = document.createElement('div');
     div.className = 'file-item';
-    div.innerHTML = `<button type="button" class="fi-open" title="عرض الملف">${fileIcon(f)} <span class="fi-name">${escapeHtml(f.name)}</span></button><button type="button" class="fi-del" title="حذف المرفق">✕</button>`;
+    div.innerHTML = `<button type="button" class="fi-open" title="عرض الملف">${fileIcon(f)} <span class="fi-name">${escapeHtml(f.name)}</span></button>${isDoctorMode ? '' : '<button type="button" class="fi-del" title="حذف المرفق">✕</button>'}`;
     div.querySelector('.fi-open').onclick = () => openFileViewer(existingAttachments, i);
-    div.querySelector('.fi-del').onclick = () => { attachmentsToDelete.push(f.path); existingAttachments.splice(i, 1); renderExisting(); };
+    const fiDel = div.querySelector('.fi-del');
+    if (fiDel) fiDel.onclick = () => { attachmentsToDelete.push(f.path); existingAttachments.splice(i, 1); renderExisting(); };
     w.appendChild(div);
   });
 }
