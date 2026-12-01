@@ -626,6 +626,10 @@ function createCoverPage(child, allData, displayUnit, fromDate, toDate, totalPag
   const days = new Set(valid.map(x => x.date)).size;
   const today = localDateISO();
 
+  const bmiRaw = child.vitals?.bmi;
+  const bmiVal = (bmiRaw === null || bmiRaw === undefined || bmiRaw === '' || isNaN(+bmiRaw))
+    ? ((p.weightKg && p.heightCm) ? +(p.weightKg / ((p.heightCm / 100) ** 2)).toFixed(1) : null)
+    : +(+bmiRaw).toFixed(1);
   const cr = (k, lbl) => crObj[k] ? `${lbl}: 1 وحدة لكل ${crObj[k]} جم` : null;
   const crLine = [cr('breakfast','فطار'), cr('lunch','غداء'), cr('dinner','عشاء'), cr('snack','سناك')].filter(Boolean).join(' | ');
   const basalName = p.insulin.basal || '';
@@ -646,6 +650,9 @@ function createCoverPage(child, allData, displayUnit, fromDate, toDate, totalPag
           ${coverRow('العمر', age)}
           ${coverRow('الطبيب المتابع', docName)}
           ${coverRow('وزن مسجل', p.weightKg ? p.weightKg + ' كجم' : '')}
+          ${coverRow('الطول', p.heightCm ? p.heightCm + ' سم' : '')}
+          ${coverRow('مؤشر كتلة الجسم (BMI)', bmiVal != null ? String(bmiVal) : '')}
+          ${coverRow('تاريخ قياس الوزن والطول', child.vitals?.measurementDate || '')}
           ${coverRow('القراءات في التقرير', valid.length ? `${valid.length} قراءة في ${days} يوم` : 'لا توجد قراءات')}
         </div>
         <div class="cover-card">
