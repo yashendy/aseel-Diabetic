@@ -574,6 +574,17 @@ async function compressImage(file) {
   }
 }
 
+// الأنواع التي تسمح بها قواعد Storage (يجب أن تطابق storage.rules)
+const ALLOWED_UPLOAD_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'application/pdf'];
+const EXT_TO_TYPE = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', heif: 'image/heif', pdf: 'application/pdf' };
+function resolveUploadType(file) {
+  const t = String(file.type || '').toLowerCase();
+  if (ALLOWED_UPLOAD_TYPES.includes(t)) return t;
+  if (t && t !== 'application/octet-stream') return '';          // نوع معروف لكنه غير مسموح (svg, bmp, avif ...)
+  const ext = (String(file.name).match(/\.([a-z0-9]+)$/i) || [])[1];
+  return EXT_TO_TYPE[String(ext || '').toLowerCase()] || '';
+}
+
 // يفحص الملفات المختارة ويجهّزها: النوع، العدد، الحجم، وضغط الصور
 async function prepareFiles(rawList) {
   const rejected = [];
@@ -589,6 +600,10 @@ async function prepareFiles(rawList) {
     let file = f;
     if (isImg) file = await compressImage(f);
     else if (!f.type) file = new File([f], f.name, { type: 'application/pdf' });   // قواعد Storage تشترط نوعاً صريحاً
+
+    const upType = resolveUploadType(file);
+    if (!upType) { rejected.push(`${f.name}: نوع الملف غير مسموح (المسموح: PNG وJPG وWEBP وGIF وHEIC وPDF)`); continue; }
+    if (file.type !== upType) file = new File([file], file.name, { type: upType });   // قواعد Storage تشترط نوعاً صريحاً
 
     if (file.size > MAX_UPLOAD_BYTES) {
       rejected.push(`${f.name}: أكبر من ${MAX_UPLOAD_MB} ميجا${isPdf ? ' (جرّب ضغط الملف أو تصويره كصورة)' : ''}`);
@@ -814,11 +829,17 @@ async function handleSaveVisit(e) {
 
     const storage = getStorage();
     const uploaded = [];
+    const failedUploads = [];
     for (const f of selectedFiles) {
       const p = `parents/${activeParentId}/children/${childId}/visits/${vId}/${Date.now()}_${f.name}`;
       const r = sRef(storage, p);
-      await uploadBytes(r, f);
-      uploaded.push({ name: f.name, url: await getDownloadURL(r), path: p });
+      try {
+        await uploadBytes(r, f, { contentType: resolveUploadType(f) || f.type });
+        uploaded.push({ name: f.name, url: await getDownloadURL(r), path: p });
+      } catch (upErr) {
+        console.error('upload failed', f.name, upErr);
+        failedUploads.push(f.name);
+      }
     }
     for (const p of attachmentsToDelete) {
       try { await deleteObject(sRef(storage, p)); } catch (e) {}
@@ -828,6 +849,7 @@ async function handleSaveVisit(e) {
 
     $('visitModal')?.classList.add('hidden');
     await loadVisits();
+    if (failedUploads.length) alert('تم حفظ الزيارة لكن تعذّر رفع هذه الملفات:\n' + failedUploads.join('\n'));
   } catch (err) {
     alert('حدث خطأ أثناء حفظ الزيارة');
     console.error(err);
