@@ -222,3 +222,23 @@ export function renderTheoryVsActual(el, ctx) {
     ${noteHtml}
   </div>`;
 }
+
+// محوّل لصفحة الطباعة: وثائق القياس الخام -> نفس شكل صفوف/أيام التقرير على الشاشة
+export function adaptRawDocs(docs) {
+  return (docs || []).map((x, i) => ({
+    id: x.id || String(i), date: x.date,
+    when: x.when && x.when.toDate ? x.when.toDate() : new Date((x.date || '') + 'T' + (x.time || '00:00') + ':00'),
+    slot: x.normalizedSlot || x.slotKey || x.slot || 'OTHER', doseOnly: !!x.doseOnly, raw: x
+  }));
+}
+export function daysFromRows(rows, basalMap, dates) {
+  const doseOf = r => Number(r.raw.totalInsulin || r.raw.correctionDose || r.raw.totalDose || r.raw.dose) || 0;
+  return (dates || []).map(k => {
+    const mine = rows.filter(r => r.date === k);
+    const slots = {};
+    mine.forEach(r => { (slots[r.slot] = slots[r.slot] || []).push(r); });
+    const basalConfirmed = basalMap[k] != null;
+    const bolus = mine.reduce((a, r) => a + doseOf(r), 0);
+    return { key: k, slots, basalConfirmed, dailyBasal: basalConfirmed ? basalMap[k] : 0, dailyBolus: bolus, dailyTDD: basalConfirmed ? r1((basalMap[k] || 0) + bolus) : 0, _n: mine.length };
+  });
+}
