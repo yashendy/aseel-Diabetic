@@ -1,57 +1,265 @@
+// =====================================================================
+// ملاحظة مهمة: القواعد الحية في Firebase Console هي المصدر الحقيقي (source of truth).
+// هذا الملف نسخة مطابقة للقواعد الحية — آخر مزامنة: 1 ديسمبر 2026.
+// IMPORTANT: The live rules in Firebase Console are the source of truth.
+// This file is an exact copy of them (last synced 2026-12-01). Never deploy stale edits.
+// =====================================================================
+
 rules_version = '2';
+
+// =====================================================================
+// قواعد Firestore لمنصة أسيل (الإصدار 2 - متوافقة مع البروتوكول الموحد v2)
+// =====================================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // دالة مساعدة للتحقق من أن المستخدم لديه صلاحية أدمن
+    // ───────────── دوال مساعدة عامة ─────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function hasUser(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function userData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
     function isAdmin() {
-      return request.auth != null && (
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
-        request.auth.token.role == 'admin'
+      return isSignedIn() && (
+        request.auth.token.get('role', '') == 'admin' ||
+        (hasUser(request.auth.uid) && userData(request.auth.uid).get('role', '') == 'admin')
       );
     }
 
-    // 1. المستخدمين (Users)
+    // طبيب معتمد: دوره doctor وتم اعتماده من الإدارة
+    function isApprovedDoctor(uid) {
+      return hasUser(uid)
+        && userData(uid).get('role', '') == 'doctor'
+        && userData(uid).get('isApproved', false) == true;
+    }
+
+    // ───────────── الموافقة وربط الطبيب ─────────────
+    function consentActive(child) {
+      let v = child.get('sharingConsent', true);
+      return !(v == false || (v is map && v.get('doctor', true) == false));
+    }
+
+    function isLinkedDoctor(child) {
+      return isSignedIn() && (
+        child.get('assignedDoctor', '') == request.auth.uid ||
+        (child.get('assignedDoctorInfo', null) is map &&
+         child.assignedDoctorInfo.get('uid', '') == request.auth.uid)
+      );
+    }
+
+    function doctorCanView(child) {
+      return isLinkedDoctor(child) && consentActive(child) && isApprovedDoctor(request.auth.uid);
+    }
+
+    // الحقول التي يحق للطبيب تعديلها على وثيقة الطفل (شاملة protocolVersion)
+    function doctorFieldsOnly() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'protocolVersion', 'cf', 'cr', 'glucose_limits', 'insulin', 'basalDose',
+        'maxDose', 'insulinStep', 'diaHours', 'hypoCarbs', 'netCarbRule',
+        'weight', 'height', 'vitals', 'injection_map', 'doctor_note',
+        'pending_lab_order', 'lastMedicalUpdate', 'updatedAt'
+      ]);
+    }
+
+    // ───────────── دوال تخص مسار الطفل ─────────────
+    function isFamily(parentId) {
+      return isOwner(parentId) || isAdmin();
+    }
+
+    function childExists(parentId, childId) {
+      return exists(/databases/$(database)/documents/parents/$(parentId)/children/$(childId));
+    }
+
+    function childData(parentId, childId) {
+      return get(/databases/$(database)/documents/parents/$(parentId)/children/$(childId)).data;
+    }
+
+    function doctorOnChild(parentId, childId) {
+      return isSignedIn()
+        && childExists(parentId, childId)
+        && doctorCanView(childData(parentId, childId));
+    }
+
+    function canReadChild(parentId, childId) {
+      return isFamily(parentId) || doctorOnChild(parentId, childId);
+    }
+
+    // ═════════════ 1) المستخدمون ═════════════
     match /users/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create: if isAdmin() || (
+        isOwner(userId)
+        && request.resource.data.get('role', 'parent') in ['parent', 'doctor-pending']
+        && request.resource.data.get('isApproved', false) == false
+        && !('status' in request.resource.data)
+      );
+
+      allow update: if isAdmin() || (
+        isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['role', 'isApproved', 'status'])
+      );
+
+      allow delete: if isAdmin();
     }
 
-    // 2. مكتبة الأغذية وسجل التعديلات (Food Items & History)
+    // ═════════════ 2) مكتبة الأغذية وإعدادات المنظومة ═════════════
     match /admin/global/foodItems/{document=**} {
-      allow read: if true;         // متاح للقراءة للأسر ولجميع المستخدمين
-      allow write: if isAdmin();   // متاح فقط للأدمن للإضافة والتعديل والأرشفة
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
 
-    // 3. إعدادات المنظومة وفئات الأطعمة (Settings & Categories)
-    match /admin/global/settings/{document=**} {
-      allow read: if true;         // متاح للقراءة للأسر ولجميع المستخدمين
-      allow write: if isAdmin();   // متاح فقط للأدمن للإضافة والتعديل
+    match /admin/global/settings/{docId} {
+      allow read: if (isSignedIn() && docId != 'ai') || isAdmin();
+      allow write: if isAdmin();
     }
 
-    // 4. طلبات إضافة الأصناف من الأسر (Food Requests)
     match /admin/global/foodRequests/{reqId} {
       allow read: if isAdmin();
-      allow create: if request.auth != null; // مسموح للأسرة ترسل طلب صنف جديد
-      allow update, delete: if isAdmin();    // الأدمن فقط يعتمد أو يرفض الطلب
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+             'name', 'category', 'notes', 'per100', 'status',
+             'requestedByUid', 'requestedByName', 'childId', 'createdAt'
+           ])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.requestedByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.get('notes', '').size() <= 500;
+      allow update, delete: if isAdmin();
     }
 
-    // 5. بيانات الأسر والأطفال وسجلات القياسات والوجبات (Parents & Children)
-    match /parents/{parentId}/{document=**} {
-      allow read, write: if request.auth != null;
+    // ═════════════ اقتراحات المساعد للإدارة (إضافة 30 نوفمبر 2026) ═════════════
+    match /admin/global/featureSuggestions/{id} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['text','page','status','requestedByUid','createdAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.requestedByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500;
+      allow update, delete: if isAdmin();
     }
 
-    // دعم استعلامات المجموعات الفرعية للأطفال (Collection Group Queries)
-    match /{document=**}/children/{childId} {
-      allow read, write: if request.auth != null;
+    // ═════════════ 3) الأسر والأطفال ═════════════
+    match /parents/{parentId} {
+      allow read, write: if isFamily(parentId);
+
+      match /children/{childId} {
+        allow read: if isFamily(parentId) || doctorCanView(resource.data);
+        allow create, delete: if isFamily(parentId);
+        allow update: if isFamily(parentId)
+                      || (doctorCanView(resource.data) && doctorFieldsOnly());
+
+        match /measurements/{docId} {
+          allow read: if canReadChild(parentId, childId);
+          allow create: if canReadChild(parentId, childId);
+          allow update, delete: if isFamily(parentId);
+        }
+
+        match /meals/{docId} {
+          allow read: if canReadChild(parentId, childId);
+          allow write: if isFamily(parentId);
+        }
+        match /presetMeals/{docId} {
+          allow read: if canReadChild(parentId, childId);
+          allow write: if isFamily(parentId);
+        }
+        match /basalLogs/{docId} {
+          allow read: if canReadChild(parentId, childId);
+          allow write: if isFamily(parentId);
+        }
+
+        match /labs/{docId} {
+          allow read: if canReadChild(parentId, childId);
+          allow create, update: if canReadChild(parentId, childId);
+          allow delete: if isFamily(parentId);
+        }
+
+        match /visits/{docId} {
+          allow read: if canReadChild(parentId, childId);
+          allow create, update: if canReadChild(parentId, childId);
+          allow delete: if isFamily(parentId);
+        }
+
+        match /lab_orders/{docId} {
+          allow read: if canReadChild(parentId, childId);
+          allow create: if canReadChild(parentId, childId);
+          allow update, delete: if isFamily(parentId);
+        }
+
+        // سجل تعديلات البروتوكول: يدعم كلا الصيغتين (by == 'parent' أو byRole == 'parent')
+        match /regimen_history/{docId} {
+          allow read: if canReadChild(parentId, childId);
+          allow create: if doctorOnChild(parentId, childId) || isAdmin()
+                        || (isFamily(parentId) && (
+                             request.resource.data.get('by', '') == 'parent' ||
+                             request.resource.data.get('byRole', '') == 'parent'
+                           ));
+          allow update, delete: if isAdmin();
+        }
+      }
     }
 
-    // 6. الأطباء وأكواد الربط (Doctors & Link Codes)
-    match /doctors/{doctorId}/{document=**} {
-      allow read, write: if request.auth != null;
+    // ═════════════ 4) استعلامات المجموعات (الأدمن فقط) ═════════════
+    match /{path=**}/children/{childId} {
+      allow read: if isAdmin();
     }
+
+    // ═════════════ 5) فهرس مرضى الطبيب (يكتبه الـ Function فقط) ═════════════
+    match /doctors/{doctorId}/patients/{childId} {
+      allow read: if (isOwner(doctorId) && isApprovedDoctor(doctorId))
+                  || isAdmin()
+                  || (isSignedIn() && resource.data.parentId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // ═════════════ 6) أكواد الربط ═════════════
     match /linkCodes/{codeId} {
-      allow read, write: if request.auth != null;
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && (resource.data.doctorId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn()
+        && isApprovedDoctor(request.auth.uid)
+        && codeId.matches('^DOC-[A-HJ-NP-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly([
+             'doctorId', 'doctorName', 'doctorCenter', 'used', 'createdAt', 'expiresAt'
+           ])
+        && request.resource.data.keys().hasAll(['doctorId', 'used', 'createdAt', 'expiresAt'])
+        && request.resource.data.doctorId == request.auth.uid
+        && request.resource.data.used == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(72, 'h')
+        && (request.resource.data.get('doctorName', null) == null || request.resource.data.doctorName is string)
+        && (request.resource.data.get('doctorCenter', null) == null || request.resource.data.doctorCenter is string);
+
+      allow update: if isSignedIn()
+        && resource.data.used == false
+        && request.resource.data.used == true
+        && request.resource.data.parentId == request.auth.uid
+        && request.resource.data.usedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedAt', 'parentId'])
+        && (!('expiresAt' in resource.data) || resource.data.expiresAt > request.time);
+
+      allow delete: if isSignedIn() && (resource.data.doctorId == request.auth.uid || isAdmin());
     }
   }
 }

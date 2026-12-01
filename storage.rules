@@ -1,0 +1,88 @@
+// =====================================================================
+// ملاحظة مهمة: القواعد الحية في Firebase Console هي المصدر الحقيقي (source of truth).
+// هذا الملف نسخة مطابقة للقواعد الحية — آخر مزامنة: 1 ديسمبر 2026.
+// IMPORTANT: The live rules in Firebase Console are the source of truth.
+// This file is an exact copy of them (last synced 2026-12-01). Never deploy stale edits.
+// =====================================================================
+
+rules_version = '2';
+
+// =====================================================================
+// قواعد Storage لمنصة أسيل (مُحسّنة بدون تكرار استدعاءات Firestore)
+//  - مرفقات الطفل (الزيارات + التحاليل): الأسرة / الأدمن / الطبيب المعتمد المرتبط
+//  - صور الأغذية: قراءة لأي مسجّل، والرفع للأدمن فقط
+//  - أي مسار آخر مقفول افتراضياً
+// =====================================================================
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.get('role', '') == 'admin' ||
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin'
+      );
+    }
+
+    function isApprovedDoctor() {
+      let u = firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+      return isSignedIn()
+        && u != null
+        && u.get('role', '') == 'doctor'
+        && u.get('isApproved', false) == true;
+    }
+
+    // قراءة وثيقة الطفل مرة واحدة فقط في متغير (c) لتفادي خطأ 403 بسبب تجاوز حد firestore.get
+    function doctorCanView(parentId, childId) {
+      let c = firestore.get(/databases/(default)/documents/parents/$(parentId)/children/$(childId)).data;
+      let linked = c != null && (
+        c.get('assignedDoctor', '') == request.auth.uid ||
+        (c.get('assignedDoctorInfo', null) is map && c.assignedDoctorInfo.get('uid', '') == request.auth.uid)
+      );
+      let consent = c != null ? c.get('sharingConsent', true) : false;
+      let consentOk = !(consent == false || (consent is map && consent.get('doctor', true) == false));
+      return isApprovedDoctor() && linked && consentOk;
+    }
+
+    function isFamily(parentId) {
+      return isSignedIn() && (request.auth.uid == parentId || isAdmin());
+    }
+
+    function validUpload() {
+      return request.resource.size < 15 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*')
+            || request.resource.contentType == 'application/pdf');
+    }
+
+    // 1) جميع مرفقات الطفل (الزيارات visits + التحاليل labs + التقارير المرفوعة)
+    match /parents/{parentId}/children/{childId}/{allPaths=**} {
+      allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
+      allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
+      allow delete: if isFamily(parentId) || doctorCanView(parentId, childId);
+    }
+
+    // 2) دعم المسارات المختصرة القديمة للمرفقات إن وُجدت (visits/... أو labs/...)
+    match /visits/{parentId}/{childId}/{allPaths=**} {
+      allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
+      allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
+      allow delete: if isFamily(parentId) || doctorCanView(parentId, childId);
+    }
+
+    match /labs/{parentId}/{childId}/{allPaths=**} {
+      allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
+      allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
+      allow delete: if isFamily(parentId) || doctorCanView(parentId, childId);
+    }
+
+    // 3) صور مكتبة الأغذية
+    match /food-items/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && validUpload();
+      allow delete: if isAdmin();
+    }
+  }
+}
