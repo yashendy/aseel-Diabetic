@@ -49,6 +49,17 @@
     const btn = document.getElementById('btnSend');
     const msg = document.getElementById('msg');
 
+    function niceErr(e){
+      const m = {
+        'auth/invalid-email':'صيغة البريد غير صحيحة.',
+        'auth/missing-email':'اكتب بريدك الإلكتروني.',
+        'auth/user-not-found':'هذا البريد غير مسجل.',
+        'auth/too-many-requests':'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.',
+        'auth/network-request-failed':'تعذّر الاتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.',
+        'auth/user-disabled':'تم إيقاف هذا الحساب.'
+      };
+      return m[e && e.code] || 'تعذّر الإرسال. حاول مرة أخرى.';
+    }
     function say(t, ok=false){ msg.textContent=t; msg.className = ok? 'ok' : 'err'; }
 
     f.addEventListener('submit', async (e)=>{
@@ -59,7 +70,7 @@
         await sendPasswordResetEmail(auth, emailEl.value.trim());
         say('تم إرسال الرابط إلى بريدك الإلكتروني.', true);
       }catch(err){
-        say(err.message || 'تعذّر الإرسال');
+        say(niceErr(err));
       }finally{
         btn.disabled = false; btn.textContent='إرسال الرابط';
       }

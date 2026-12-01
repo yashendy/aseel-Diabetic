@@ -18,7 +18,6 @@ const btnSignup = document.getElementById("btnSignup");
 const siEmail = document.getElementById("siEmail");
 const siPass  = document.getElementById("siPass");
 const btnSignin = document.getElementById("btnSignin");
-const btnDemoLogout = document.getElementById("btnDemoLogout");
 
 const signupErr = document.getElementById("signupErr");
 const signupOk  = document.getElementById("signupOk");
@@ -156,11 +155,6 @@ btnSignin?.addEventListener("click", async ()=>{
     // ✅ في حال الفشل نرفع وضع التحميل
     setLoading(btnSignin, false, "دخول");
   }
-});
-
-/* تسجيل خروج (للتجربة) */
-btnDemoLogout?.addEventListener("click", async ()=>{
-  await signOut(auth);
 });
 
 /* رسائل أخطاء ودّية (مجهزة لاحقاً للنقل إلى utils.js) */
