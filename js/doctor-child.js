@@ -200,6 +200,7 @@ async function loadChildProfile() {
   if ($('f_basal_dose')) $('f_basal_dose').value = proto.insulin.basalDose ?? '';
   if ($('f_bolus')) $('f_bolus').value = proto.insulin.bolus || '';
   if ($('f_child_weight')) $('f_child_weight').value = proto.weightKg ?? '';
+  if ($('f_review_date')) $('f_review_date').value = /^\d{4}-\d{2}-\d{2}$/.test(childData.settingsReviewDate || '') ? childData.settingsReviewDate : '';
   if ($('f_maxdose')) $('f_maxdose').value = proto.safety.maxDose ?? '';
   if ($('f_step')) $('f_step').value = String(proto.safety.step || 0.5);
 
@@ -668,6 +669,9 @@ async function saveMedicalProtocol() {
     lastMedicalUpdate: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
+
+  // تاريخ آخر مراجعة (نص YYYY-MM-DD أو حذف الحقل)
+  payload.settingsReviewDate = ($('f_review_date')?.value || '') || deleteField();
 
   showLoader(true);
   try {
