@@ -1,10 +1,10 @@
 // =====================================================================
 // ملاحظة مهمة: القواعد الحية في Firebase Console هي المصدر الحقيقي (source of truth).
 // IMPORTANT: The live rules in Firebase Console are the source of truth.
-// v2 PENDING CONSOLE PUBLISH (2026-12-01): short-circuit isSignedIn() + firestore.exists()
+// v2 PUBLISHED to the live Storage console (2026-12-01): short-circuit isSignedIn() + firestore.exists()
 // before any firestore.get().data in isAdmin / isApprovedDoctor / doctorCanView;
 // validUpload restricts to safe raster images + PDF (blocks SVG / null contentType);
-// child-attachment delete restricted to isFamily (family + admin). NOT in live Storage rules until published.
+// child-attachment delete restricted to isFamily (family + admin). LIVE since 2026-12-01 (published from main @157cd03; rollback copy kept outside the repo).
 // =====================================================================
 
 rules_version = '2';
