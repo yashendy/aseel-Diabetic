@@ -655,6 +655,8 @@ function createCoverPage(child, allData, displayUnit, fromDate, toDate, totalPag
           ${coverRow('معامل الكارب (CR)', crLine)}
           ${coverRow('معامل التصحيح (CF)', p.CF != null ? `1 وحدة تخفض ${p.CF} ${displayUnit}` : '')}
           ${coverRow('هدف السكر المسجل / الوحدة', p.target != null ? `${p.target} ${displayUnit}` : `غير مسجل (الوحدة ${displayUnit})`)}
+          ${coverRow('حدود تصنيف السكر', `🚨 هبوط حرج أقل من ${L.critLow} | 🔵 هبوط أقل من ${L.low} | 🟢 طبيعي ${L.low}–${L.high} | 🟠 ارتفاع أكثر من ${L.high} | 🔴 ارتفاع حرج أكثر من ${L.critHigh} (${displayUnit})`)}
+          ${coverRow('مصدر الحدود', p.limitsCustom ? '⚠️ حدود مخصصة لهذا الطفل' : 'الحدود القياسية المعتمدة (ISPAD/ADA)')}
         </div>
       </div>
       <div class="cover-note">هذه إعدادات مسجلة في المنصة وليست توصية علاجية، والقراءات متفرقة وليست حساساً مستمراً. تعديل الجرعات قرار الطبيب المعالج. بعد الغلاف: كل أسبوع في صفحة، ثم صفحة التحليلات والملخص.</div>
