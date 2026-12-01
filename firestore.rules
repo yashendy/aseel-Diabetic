@@ -2,6 +2,8 @@
 // ملاحظة مهمة: القواعد الحية في Firebase Console هي المصدر الحقيقي (source of truth).
 // هذا الملف نسخة مطابقة للقواعد الحية — آخر مزامنة: 1 ديسمبر 2026.
 // IMPORTANT: The live rules in Firebase Console are the source of truth.
+// v2 PENDING CONSOLE PUBLISH (2026-12-01): doctorFieldsOnly +glucoseUnit/+settingsReviewDate; foodRequests notes is-string check.
+// These edits are NOT in the live console rules until published there.
 // This file is an exact copy of them (last synced 2026-12-01). Never deploy stale edits.
 // =====================================================================
 
@@ -69,7 +71,8 @@ service cloud.firestore {
         'protocolVersion', 'cf', 'cr', 'glucose_limits', 'insulin', 'basalDose',
         'maxDose', 'insulinStep', 'diaHours', 'hypoCarbs', 'netCarbRule',
         'weight', 'height', 'vitals', 'injection_map', 'doctor_note',
-        'pending_lab_order', 'lastMedicalUpdate', 'updatedAt'
+        'pending_lab_order', 'lastMedicalUpdate', 'updatedAt',
+        'glucoseUnit', 'settingsReviewDate'
       ]);
     }
 
@@ -140,6 +143,7 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 120
+        && request.resource.data.get('notes', '') is string
         && request.resource.data.get('notes', '').size() <= 500;
       allow update, delete: if isAdmin();
     }
