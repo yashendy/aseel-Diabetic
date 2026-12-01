@@ -66,6 +66,7 @@ const params = new URLSearchParams(location.search);
 const childId = params.get('child');
 const labIdParam = params.get('lab');
 const parentIdParam = params.get('parentId');
+let isDoctorView = false; // doctors cannot delete (firestore.rules: delete is family only)
 
 const pad = n => String(n).padStart(2,'0');
 const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -113,6 +114,7 @@ onAuthStateChanged(auth, async user => {
 
   const parentId = parentIdParam || user.uid;
   const isDoctor = parentIdParam && parentIdParam !== user.uid;
+  isDoctorView = Boolean(isDoctor);
 
   // إعداد زر الرجوع بذكاء
   const backBtn = $('backBtn');
@@ -730,7 +732,7 @@ async function loadHistory(uid, childId, childName){
         <div class="row" style="justify-content: center;">
           <button class="btn small ghost act-open" style="border-color:#cbd5e1;">📄 PDF</button>
           <button class="btn small secondary act-edit">✏️ تعديل</button>
-          <button class="btn small danger act-del">🗑️ حذف</button>
+          ${isDoctorView ? '' : '<button class="btn small danger act-del">🗑️ حذف</button>'}
         </div>
       </td>
     `;
@@ -741,7 +743,7 @@ async function loadHistory(uid, childId, childName){
       checkRanges();
       window.scrollTo({top:0, behavior:'smooth'});
     });
-    tr.querySelector('.act-del').addEventListener('click', async ()=>{
+    tr.querySelector('.act-del')?.addEventListener('click', async ()=>{
       if (confirm('هل أنت متأكد من حذف التقرير؟')){
         await deleteDoc(doc(db, `parents/${uid}/children/${childId}/labs/${d.id}`));
         if (_currentLabId === d.id) _currentLabId = null;
