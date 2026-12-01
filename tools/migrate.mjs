@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// tools/protocol/migrate.mjs
+// tools/migrate.mjs
 // ----------------------------------------------------------------------------
 // يوحّد بيانات البروتوكول العلاجي في وثائق الأطفال حسب المخطط المعتمد
 // (انظر js/child-protocol.js).
 //
-// الاستخدام (من Cloud Shell، داخل فولدر tools/protocol بعد: npm install):
+// الاستخدام (من Cloud Shell، داخل فولدر tools بعد: npm install):
 //   node migrate.mjs                    تجربة جافة: يعرض ما سيتغير فقط (لا يكتب شيئاً)
 //   node migrate.mjs --apply            يطبّق: نسخة احتياطية JSON ثم التعديل
 //   node migrate.mjs --apply --final    يحذف أيضاً الحقول القديمة التي ما زال بعض الكود يقرؤها
@@ -19,7 +19,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 // نستورد وحدة البروتوكول عبر data: URL لتعمل على أي إصدار Node
 async function loadProtocolModule() {
-  const src = readFileSync(join(here, '..', '..', 'js', 'child-protocol.js'), 'utf8');
+  const src = readFileSync(join(here, '..', 'js', 'child-protocol.js'), 'utf8');
   return import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 }
 

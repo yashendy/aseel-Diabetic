@@ -5,7 +5,7 @@ import {
   collection, getDocs, doc, getDoc, updateDoc, setDoc, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp, deleteField
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { MAX_ACTIVE_LINK_CODES, generateExpiryDate } from './app-consts.js';
-import { buildProtocolPatch, toUpdateData, getProtocol } from './child-protocol.js';
+import { buildProtocolPatch, toUpdateData, getProtocol, classifyGlucose } from './child-protocol.js';
 
 const $ = id => document.getElementById(id);
 let currentUser = null;
@@ -366,11 +366,9 @@ async function loadPatients() {
 // تقييم وتصنيف حالة المريض السريرية
 function evaluatePatientTriage(p) {
   const m = p.lastMeasurement;
-  const unit = p.glucoseUnit || 'mg/dL';
-  const cLow = Number(p.glucose_limits?.critical_low) || (unit === 'mmol/L' ? 3.0 : 54);
-  const cHigh = Number(p.glucose_limits?.critical_high) || (unit === 'mmol/L' ? 13.9 : 250);
-  const low = Number(p.glucose_limits?.low) || (unit === 'mmol/L' ? 3.9 : 70);
-  const high = Number(p.glucose_limits?.high) || (unit === 'mmol/L' ? 10.0 : 180);
+  // الحدود من البروتوكول الموحد: يحترم الحدود المخصصة ويتحقق من ترتيبها
+  const lim = getProtocol(p).limits;
+  const low = lim.low, high = lim.high;
 
   let isCritical = false;
   let needsAttention = false;
@@ -378,8 +376,9 @@ function evaluatePatientTriage(p) {
 
   if (m) {
     const val = Number(m.normalizedValue || m.value);
-    if (val <= cLow || val >= cHigh) isCritical = true;
-    else if (val < low || val > high) needsAttention = true;
+    const key = classifyGlucose(val, lim);
+    if (key === 'critLow' || key === 'critHigh') isCritical = true;
+    else if (key === 'low' || key === 'high') needsAttention = true;
   }
 
   if (p.weekReadings && p.weekReadings.length >= 3) {
@@ -436,20 +435,17 @@ function updateTriageCounts() {
 function getPatientStatusBadge(m, p) {
   if (!m) return '<span class="status-badge bg-muted">لا قراءات</span>';
 
-  const unit = p.glucoseUnit || 'mg/dL';
+  const lim = getProtocol(p).limits;
   const val = Number(m.normalizedValue || m.value);
-  const cLow = Number(p.glucose_limits?.critical_low) || (unit === 'mmol/L' ? 3.0 : 54);
-  const cHigh = Number(p.glucose_limits?.critical_high) || (unit === 'mmol/L' ? 13.9 : 250);
-  const low = Number(p.glucose_limits?.low) || (unit === 'mmol/L' ? 3.9 : 70);
-  const high = Number(p.glucose_limits?.high) || (unit === 'mmol/L' ? 10.0 : 180);
 
   const timeStr = m.time || (m.when?.toDate ? m.when.toDate().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '');
   const timeDisplay = timeStr ? `<small style="display:block; font-size:10px; color:#64748b; font-weight:normal;">${escapeHtml(timeStr)}</small>` : '';
 
-  if (val <= cLow) return `<span class="status-badge bg-danger">هبوط حرج 🚨 (${val})</span>${timeDisplay}`;
-  if (val < low) return `<span class="status-badge bg-warn">هبوط (${val})</span>${timeDisplay}`;
-  if (val >= cHigh) return `<span class="status-badge bg-danger">ارتفاع حرج 🚨 (${val})</span>${timeDisplay}`;
-  if (val > high) return `<span class="status-badge bg-warn">مرتفع (${val})</span>${timeDisplay}`;
+  const key = classifyGlucose(val, lim);
+  if (key === 'critLow') return `<span class="status-badge bg-danger">هبوط حرج 🚨 (${val})</span>${timeDisplay}`;
+  if (key === 'low') return `<span class="status-badge bg-warn">هبوط (${val})</span>${timeDisplay}`;
+  if (key === 'critHigh') return `<span class="status-badge bg-danger">ارتفاع حرج 🚨 (${val})</span>${timeDisplay}`;
+  if (key === 'high') return `<span class="status-badge bg-warn">مرتفع (${val})</span>${timeDisplay}`;
   return `<span class="status-badge bg-ok">في النطاق (${val})</span>${timeDisplay}`;
 }
 

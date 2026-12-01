@@ -2,7 +2,7 @@
 import { auth, db } from './firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where, orderBy } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit } from './child-protocol.js';
+import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit, classifyGlucose } from './child-protocol.js';
 
 // حقن التنسيق المعتمد لمنصة أسيل تلقائياً داخل الصفحة لضمان ظهوره دائماً بدون مشاكل مسارات أو كاش
 (function injectPrintStyles() {
@@ -79,6 +79,8 @@ import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit } from './ch
     .print-legend { margin-top: 8px; padding: 6px 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-right: 4px solid var(--brand-primary); border-radius: 8px; font-size: 10px; line-height: 1.6; color: #334155; display: flex; flex-direction: column; gap: 3px; }
     .print-legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .print-legend b { color: var(--brand-dark); }
+    .print-thresholds { margin: 0 0 8px; padding: 6px 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 10px; line-height: 1.6; color: #334155; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+    .print-thresholds b { color: var(--brand-dark); }
 
     /* صفحة الملخص السريري AGP */
     .agp-metrics-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 11px; border: 1.5px solid #94a3b8; border-radius: 8px; overflow: hidden; }
@@ -233,11 +235,13 @@ function limitsInUnit(targetUnit) {
 function classFor(val, u) {
   if (val == null) return '';
   const L = limitsInUnit(u);
-  if (val >= L.critHigh) return 'crit';
-  if (val > L.high) return 'mild';
-  if (val <= L.critLow) return 'crit';
-  if (val < L.low) return 'sev';
-  return 'ok';
+  switch (classifyGlucose(val, L)) {
+    case 'critHigh': return 'crit';
+    case 'high': return 'mild';
+    case 'critLow': return 'crit';
+    case 'low': return 'sev';
+    default: return 'ok';
+  }
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -422,6 +426,19 @@ function createPageStructure(child, start, end, pageNum, totalPages, displayUnit
   const childName = child.identity?.name || child.name || '—';
   const dob = child.identity?.dob || child.birthDate;
   const L = limitsInUnit(displayUnit);
+  const customChip = (childProto && childProto.limitsCustom)
+    ? `<span style="color:#9a3412; font-weight:700;">⚠️ حدود مخصصة لهذا الطفل</span>`
+    : `<span style="color:#64748b;">الحدود القياسية المعتمدة (ISPAD/ADA)</span>`;
+  const thresholdsRow = pageNum === 1 ? `
+      <div class="print-thresholds">
+        <span>📏 <b>حدود تصنيف السكر لهذا الطفل (${esc(displayUnit)}):</b></span>
+        <span>🚨 هبوط حرج: أقل من <b>${L.critLow}</b></span>
+        <span>🔵 هبوط: أقل من <b>${L.low}</b></span>
+        <span>🟢 طبيعي: <b>${L.low} – ${L.high}</b></span>
+        <span>🟠 ارتفاع: أكثر من <b>${L.high}</b></span>
+        <span>🔴 ارتفاع حرج: أكثر من <b>${L.critHigh}</b></span>
+        ${customChip}
+      </div>` : '';
 
   const legendHtml = isBlank
     ? `<div class="print-legend">
@@ -488,6 +505,7 @@ function createPageStructure(child, start, end, pageNum, totalPages, displayUnit
           <b>معامل الكارب (CR):</b> ${esc(crStr)} | <b>معامل التصحيح (CF):</b> ${esc(cf)}
         </div>
       </header>
+      ${thresholdsRow}
       <div class="grid-wrap">
         <div class="grid-head">
           <div>التاريخ / اليوم</div>

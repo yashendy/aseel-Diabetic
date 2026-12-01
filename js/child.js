@@ -6,7 +6,7 @@ import {
   collection, getDocs, query, where, orderBy, limit, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
-import { MGDL_PER_MMOL, getProtocol, labelOf } from './child-protocol.js';
+import { MGDL_PER_MMOL, getProtocol, labelOf, classifyGlucose } from './child-protocol.js';
 import { looksLikeFeatureRequest, openSuggestionBox, offerSuggestion } from './suggest.js?v=1';
 
 /* ---- childId ---- */
@@ -109,13 +109,13 @@ function timeAgo(date) {
 function glucoseState(v, child){
   if(v == null) return null;
   const proto = getProtocol(child);
-  const { critical_low: critLow, low, high, critical_high: critHigh } = proto.limits;
-
-  if(v <= critLow)  return { cls: 'crit-low',  label: 'حرج منخفض 🚨', color: '#dc2626' };
-  if(v >= critHigh) return { cls: 'crit-high', label: 'حرج مرتفع 🚨', color: '#dc2626' };
-  if(v < low)       return { cls: 'low',       label: 'منخفض ↓',     color: '#3b82f6' };
-  if(v > high)      return { cls: 'high',      label: 'مرتفع ↑',     color: '#f59e0b' };
-  return            { cls: 'ok',        label: 'في النطاق ✅', color: '#10b981' };
+  switch (classifyGlucose(v, proto.limits)) {
+    case 'critLow':  return { cls: 'crit-low',  label: 'حرج منخفض 🚨', color: '#dc2626' };
+    case 'critHigh': return { cls: 'crit-high', label: 'حرج مرتفع 🚨', color: '#dc2626' };
+    case 'low':      return { cls: 'low',       label: 'منخفض ↓',     color: '#3b82f6' };
+    case 'high':     return { cls: 'high',      label: 'مرتفع ↑',     color: '#f59e0b' };
+    default:         return { cls: 'ok',        label: 'في النطاق ✅', color: '#10b981' };
+  }
 }
 
 function pointColors(readings, child){
@@ -1406,7 +1406,7 @@ function generateSmartClinicalReply(userText, p) {
 
       let resp = convertedNote + `### 🩺 تحليل القراءة الفورية لـ ${p.name} (${bgVal} ${u})\n`;
       if (bgVal < p.low) {
-        const isCrit = bgVal <= p.critLow;
+        const isCrit = bgVal < p.critLow;
         resp += `- **الحالة:** ${isCrit ? '🚨 **هبوط حرج في السكر!**' : '⚠️ **هبوط في السكر (أقل من ' + p.low + ' ' + u + ')**'}\n`;
         resp += `- لا تُعطِ أي أنسولين الآن.\n`;
         resp += `- اتبع خطة علاج الهبوط المسجلة من الطبيب في **بطاقة الطوارئ**، وأعد القياس بعد المدة التي حددها الطبيب.\n`;
