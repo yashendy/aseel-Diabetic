@@ -1,9 +1,9 @@
 // Aseel service worker. Caches static app files only (HTML/CSS/JS/images from this site).
 // Never caches Firebase, Google, or any other-origin request, so no child/health data is stored by it.
 // To ship an update, bump VERSION: old caches are deleted on activate.
-const VERSION = 'aseel-static-v1';
+const VERSION = 'aseel-static-v2';
 const OFFLINE_URL = 'offline.html';
-const PRECACHE = ['offline.html', 'manifest.webmanifest', 'icons/icon.svg'];
+const PRECACHE = ['offline.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
