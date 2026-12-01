@@ -74,6 +74,7 @@
   <script type="module">
     // ✅ مهم: تأكد أن هذا المسار صحيح ويُصدّر { db, auth }
     import { db, auth } from "./js/firebase-config.js";
+    import { parseCSVObjects } from "./js/csv-objects.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
     import { collection, query, where, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
@@ -88,28 +89,15 @@
     const $authState = document.getElementById('authState');
 
     // لوج + بروجرِس
-    function log(line){ $log.textContent += "\\n" + line; $log.scrollTop = $log.scrollHeight; }
+    function log(line){ $log.textContent += "\n" + line; $log.scrollTop = $log.scrollHeight; }
     function setProgress(i, n){
       const p = n ? Math.round((i/n)*100) : 0;
       $bar.style.width = p + '%'; $pct.textContent = p + '%';
     }
 
     // CSV
-    function parseCSV(text){
-      const rows = [];
-      const lines = text.split(/\\r?\\n/);
-      const head = lines.shift();
-      if(!head) return rows;
-      const headers = head.split(',').map(h=>h.trim());
-      for(const line of lines){
-        if(!line.trim()) continue;
-        const cells = line.split(',').map(c=>c.trim());
-        const o = {};
-        headers.forEach((h,i)=> o[h] = cells[i] ?? '');
-        rows.push(o);
-      }
-      return rows;
-    }
+    // parseCSV: quote-aware parser from js/csv-objects.js
+    const parseCSV = parseCSVObjects;
 
     // تحويل صف USDA → nutrMapUSDA
     function toNutrMapUSDA(row){
