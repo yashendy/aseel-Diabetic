@@ -1,0 +1,16 @@
+{
+  "name": "aseel-functions",
+  "private": true,
+  "description": "Cloud Functions لمنصة أصيل: فهرس مرضى الطبيب + وكيل Gemini",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node test/logic.test.js && node test/gemini.test.js"
+  },
+  "dependencies": {
+    "firebase-admin": "14.5.0",
+    "firebase-functions": "7.4.0"
+  }
+}
