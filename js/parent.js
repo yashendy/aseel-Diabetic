@@ -7,6 +7,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
 import { MGDL_PER_MMOL, getProtocol } from './child-protocol.js';
+import { esc } from './food-utils.js';
 import { looksLikeFeatureRequest, openSuggestionBox, offerSuggestion } from './suggest.js?v=1';
 
 const $ = id => document.getElementById(id);
@@ -161,7 +162,7 @@ function getGlucoseStatus(valDisplay, valNorm, child) {
   const L = child._limits;
   const v = valNorm ?? valDisplay; 
   const u = child._unit;
-  const disp = `<span dir="ltr">${valDisplay} <span style="font-size:11px;font-weight:normal">${u}</span></span>`;
+  const disp = `<span dir="ltr">${esc(valDisplay)} <span style="font-size:11px;font-weight:normal">${esc(u)}</span></span>`;
 
   if (v <= L.critLow) return { text: `هبوط حرج 🚨 ${disp}`, cls: 'g-danger', alert: true };
   if (v < L.low) return { text: `هبوط ↓ ${disp}`, cls: 'g-sev', alert: true }; 
@@ -183,7 +184,7 @@ function render() {
     const glucoseHtml = gs ? `<div class="glucose-box ${gs.cls}">آخر قراءة: ${gs.text}</div>` : `<div class="glucose-box" style="background:#f1f5f9; color:#64748b">لا توجد قراءات حديثة</div>`;
 
     const basalHtml = k._basalStatus && k._basalStatus.taken
-      ? `<div class="basal-pill done" title="تم تسجيل أخذ جرعة القاعدي اليوم">💉 القاعدي اليوم: تم (${k._basalStatus.dose}U في ${k._basalStatus.time || '—'}) ✓</div>`
+      ? `<div class="basal-pill done" title="تم تسجيل أخذ جرعة القاعدي اليوم">💉 القاعدي اليوم: تم (${esc(k._basalStatus.dose)}U في ${esc(k._basalStatus.time || '—')}) ✓</div>`
       : `<div class="basal-pill pending" title="لم يتم تسجيل جرعة القاعدي اليوم بعد">⏳ القاعدي اليوم: لم يُسجّل بعد</div>`;
 
     const cName = k.identity?.name || k.name || 'الطفل';
@@ -194,9 +195,9 @@ function render() {
     card.className = 'kid-card';
     card.innerHTML = `
       <div class="kc-head">
-        <div class="avatar" style="background:${avatarColor(idx)}">${(cName||'?').charAt(0)}</div>
+        <div class="avatar" style="background:${avatarColor(idx)}">${esc((cName||'?').charAt(0))}</div>
         <div class="kc-info">
-          <h3>${cName}</h3>
+          <h3>${esc(cName)}</h3>
           <span class="kc-meta">${cGender} • ${calcAge(cDob)} سنة</span><br>
           ${docBadge}
         </div>
@@ -206,9 +207,9 @@ function render() {
       ${basalHtml}
 
       <div class="kc-factors">
-        <span class="factor-chip" title="معامل الكارب (فطار/غدا/عشا)">CR: 🍔 <b>${k._crStr}</b></span>
-        <span class="factor-chip">CF: 💉 <b>${k._cf}</b></span>
-        <span class="factor-chip">الهدف: 🎯 <b>${k._limits.target}</b></span>
+        <span class="factor-chip" title="معامل الكارب (فطار/غدا/عشا)">CR: 🍔 <b>${esc(k._crStr)}</b></span>
+        <span class="factor-chip">CF: 💉 <b>${esc(k._cf)}</b></span>
+        <span class="factor-chip">الهدف: 🎯 <b>${esc(k._limits.target)}</b></span>
       </div>
 
       <div class="kc-actions">
@@ -313,7 +314,8 @@ function appendMsg(role, txt, isDisclaimer = false) {
   const div = document.createElement('div');
   div.className = `msg ${role === 'user' ? 'user' : role === 'sys' ? 'sys' : 'assistant'}`;
   
-  let html = txt
+  // نهرب النص أولاً (XSS) ثم نطبق التنسيق الآمن فقط (غامق + أسطر)
+  let html = esc(txt)
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\n/g, '<br>');
     

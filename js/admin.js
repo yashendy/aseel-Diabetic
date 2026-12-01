@@ -359,9 +359,12 @@ function renderPendingDoctors() {
       <td>${escapeHtml(d.email)}</td>
       <td><span class="badge warn">جديد</span></td>
       <td style="text-align:center;">
-        <button class="btn primary btn-sm" onclick="approveDoctor('${d.uid}')">✅ اعتماد</button>
-        <button class="btn-sm btn-danger-outline" style="margin-inline-start:6px;" onclick="rejectDoctor('${d.uid}', '${escapeHtml(d.name)}')">❌ رفض</button>
+        <button class="btn primary btn-sm" data-act="approve">✅ اعتماد</button>
+        <button class="btn-sm btn-danger-outline" style="margin-inline-start:6px;" data-act="reject">❌ رفض</button>
       </td>`;
+    // لا onclick مضمّن: بيانات الطبيب لا تدخل أبداً في سياق JavaScript
+    tr.querySelector('[data-act="approve"]').addEventListener('click', () => window.approveDoctor(d.uid));
+    tr.querySelector('[data-act="reject"]').addEventListener('click', () => window.rejectDoctor(d.uid, d.name));
     tbody.appendChild(tr);
   });
 }
@@ -382,7 +385,7 @@ function renderApprovedDoctors(list) {
       <td>
         <div style="font-weight:bold; font-size:15px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
           <span>${escapeHtml(d.name)}</span>
-          <button type="button" class="btn-sm btn-danger-outline" title="إلغاء اعتماد الطبيب" onclick="revokeDoctorApproval('${d.uid}', '${escapeHtml(d.name)}')">إلغاء الاعتماد</button>
+          <button type="button" class="btn-sm btn-danger-outline" title="إلغاء اعتماد الطبيب" data-act="revoke">إلغاء الاعتماد</button>
         </div>
         <div style="font-size:12px; color:var(--muted); margin-top:4px;">🏥 ${escapeHtml(d.center)}</div>
         <div style="font-size:11px; color:var(--success); margin-top:3px; font-weight:bold;">👶 المرضى المسندين: <b>${patientCount}</b></div>
@@ -391,6 +394,7 @@ function renderApprovedDoctors(list) {
         <input type="radio" name="doctorPick" value="${escapeHtml(`${d.uid}|${d.name}|${d.email}`)}" style="transform: scale(1.4); cursor:pointer;">
       </td>
     `;
+    tr.querySelector('[data-act="revoke"]').addEventListener('click', () => window.revokeDoctorApproval(d.uid, d.name));
     tbody.appendChild(tr);
   }
 }
@@ -429,7 +433,7 @@ function renderChildrenTable(list) {
         ${c.assignedDoctor ? `
           <div style="font-size:12px; color:var(--primary); margin-top:5px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span>👨‍⚕️ <b>${escapeHtml(c.assignedDoctorName || 'طبيب مسند')}</b></span>
-            <button type="button" class="btn-sm btn-danger-outline" onclick="unassignDoctor('${c.parentId}', '${c.childId}', '${escapeHtml(c.name)}')">فك الارتباط ✕</button>
+            <button type="button" class="btn-sm btn-danger-outline" data-act="unassign">فك الارتباط ✕</button>
           </div>
         ` : `<div style="font-size:11px; color:var(--warn); margin-top:4px;">⏳ لم يتم إسناد طبيب بعد</div>`}
       </td>
@@ -443,6 +447,8 @@ function renderChildrenTable(list) {
         <input type="radio" name="childPick" value="${escapeHtml(`${c.parentId}|${c.childId}|${c.name}`)}" style="transform: scale(1.4); cursor:pointer;">
       </td>
     `;
+    const unBtn = tr.querySelector('[data-act="unassign"]');
+    if (unBtn) unBtn.addEventListener('click', () => window.unassignDoctor(c.parentId, c.childId, c.name));
     tbody.appendChild(tr);
   }
 }
@@ -527,8 +533,8 @@ function openAssignModal() {
   const [parentId, childId, childName] = childSel.value.split('|');
   const [doctorUid, doctorName, doctorEmail] = docSel.value.split('|');
 
-  $('childSelect').innerHTML = `<option value="${parentId}|${childId}">${childName}</option>`;
-  $('doctorSelect').innerHTML = `<option value="${doctorUid}|${doctorName}|${doctorEmail}">${doctorName} (${doctorEmail})</option>`;
+  $('childSelect').innerHTML = `<option value="${escapeHtml(`${parentId}|${childId}`)}">${escapeHtml(childName)}</option>`;
+  $('doctorSelect').innerHTML = `<option value="${escapeHtml(`${doctorUid}|${doctorName}|${doctorEmail}`)}">${escapeHtml(doctorName)} (${escapeHtml(doctorEmail)})</option>`;
 
   $('modalStatus').textContent = '';
   $('assignModal').classList.remove('hidden');
