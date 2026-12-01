@@ -2,7 +2,7 @@
 // ملاحظة مهمة: القواعد الحية في Firebase Console هي المصدر الحقيقي (source of truth).
 // هذا الملف نسخة مطابقة للقواعد الحية — آخر مزامنة: 1 ديسمبر 2026.
 // IMPORTANT: The live rules in Firebase Console are the source of truth.
-// v2 PENDING CONSOLE PUBLISH (2026-12-01): doctorFieldsOnly +glucoseUnit/+settingsReviewDate; foodRequests notes is-string check.
+// v2 PENDING CONSOLE PUBLISH (2026-12-01): doctorFieldsOnly +glucoseUnit/+settingsReviewDate (with value validation); foodRequests notes is-string check.
 // These edits are NOT in the live console rules until published there.
 // This file is an exact copy of them (last synced 2026-12-01). Never deploy stale edits.
 // =====================================================================
@@ -73,7 +73,13 @@ service cloud.firestore {
         'weight', 'height', 'vitals', 'injection_map', 'doctor_note',
         'pending_lab_order', 'lastMedicalUpdate', 'updatedAt',
         'glucoseUnit', 'settingsReviewDate'
-      ]);
+      ])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['glucoseUnit'])
+            || request.resource.data.glucoseUnit in ['mg/dL', 'mmol/L'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['settingsReviewDate'])
+            || !('settingsReviewDate' in request.resource.data)
+            || (request.resource.data.settingsReviewDate is string
+                && request.resource.data.settingsReviewDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
     }
 
     // ───────────── دوال تخص مسار الطفل ─────────────
