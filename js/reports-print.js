@@ -3,7 +3,7 @@ import { auth, db } from './firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where, orderBy } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit, classifyGlucose } from './child-protocol.js';
-import { renderTheoryVsActual, dayCompleteness, adaptRawDocs, daysFromRows } from './theory-vs-actual.js';
+import { renderTheoryVsActual, dayCompleteness, adaptRawDocs, daysFromRows, docInsulin } from './theory-vs-actual.js';
 
 // حقن التنسيق المعتمد لمنصة أسيل تلقائياً داخل الصفحة لضمان ظهوره دائماً بدون مشاكل مسارات أو كاش
 (function injectPrintStyles() {
@@ -540,7 +540,7 @@ function createDayRow(dateStr, dayData, child, displayUnit, basalMap = {}) {
   let dailyCarbs = 0, dailyBolus = 0;
   dayData.forEach(m => {
     dailyCarbs += Number(m.carbs) || 0;
-    dailyBolus += Number(m.totalInsulin || m.correctionDose || m.totalDose || m.dose) || 0;
+    dailyBolus += docInsulin(m) || 0;
   });
 
   const p = childProto || getProtocol(child);
@@ -587,13 +587,13 @@ function createDayRow(dateStr, dayData, child, displayUnit, basalMap = {}) {
     });
 
     if (key === 'NIGHT_AM') {
-      html += `<div class="cell v-cell">${matches.map(x => { const iv = Number(x.totalInsulin || x.correctionDose || x.totalDose || x.dose || 0); return `${x.displayValue !== null ? `<div class="val ${classFor(x.displayValue, displayUnit)}">${x.displayValue}</div>` : ''}${iv > 0 ? `<span class="i-badge">💉 ${round1(iv)}U</span>` : ''}`; }).join('')}</div>`;
+      html += `<div class="cell v-cell">${matches.map(x => { const iv = docInsulin(x); return `${x.displayValue !== null ? `<div class="val ${classFor(x.displayValue, displayUnit)}">${x.displayValue}</div>` : ''}${iv > 0 ? `<span class="i-badge">💉 ${round1(iv)}U</span>` : ''}`; }).join('')}</div>`;
       return;
     }
     const reads = matches.filter(z => !z.doseOnly);
     const m = matches.length ? (reads.length ? reads[reads.length - 1] : matches[matches.length - 1]) : null;
     const extraIns = matches.filter(z => z.doseOnly && z !== m).reduce((s, z) => s + (Number(z.totalDose) || 0), 0);
-    const ins = m ? Number(m.totalInsulin || m.correctionDose || m.totalDose || m.dose || 0) + extraIns : 0;
+    const ins = m ? docInsulin(m) + extraIns : 0;
     const carbs = m ? Number(m.carbs || 0) : 0;
 
     html += `<div class="cell v-cell">
@@ -710,7 +710,7 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
   allDates.forEach(dStr => {
     const dayMatches = allData.filter(d => d.date === dStr);
     let dayBolus = 0;
-    dayMatches.forEach(m => { dayBolus += Number(m.totalInsulin || m.correctionDose || m.totalDose || m.dose) || 0; });
+    dayMatches.forEach(m => { dayBolus += docInsulin(m) || 0; });
     const dayBasal = basalMap[dStr] != null ? basalMap[dStr] : defaultBasal;
     if (basalMap[dStr] != null) {
       totalBasalSum += dayBasal;
