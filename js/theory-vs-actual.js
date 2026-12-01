@@ -5,6 +5,18 @@ import { MGDL_PER_MMOL } from './child-protocol.js';
 export const ISPAD_URL = 'https://www.ispad.org/static/683e33fd-2575-46e6-854de074e692451e/Ch9-InsulinISPAD2022.pdf';
 const H = 3600000;
 
+// إجمالي الأنسولين الذي أُخذ فعلاً في وثيقة واحدة (وجبة + تصحيح، بدون عدّ مزدوج).
+// totalDose في وثائق الوجبة يشمل التصحيح أصلاً، فنأخذه كما هو. وإلا: totalInsulin القديم، ثم أجزاء الجرعة.
+export function docInsulin(x) {
+  x = x || {};
+  const num = v => { const q = Number(v); return Number.isFinite(q) && q > 0 ? q : 0; };
+  if (num(x.totalDose)) return num(x.totalDose);
+  if (num(x.totalInsulin)) return num(x.totalInsulin);
+  const parts = (num(x.mealDose) || num(x.carbDose)) + num(x.correctionDose);
+  if (parts) return parts;
+  return num(x.dose);
+}
+
 const n = v => { const x = Number(v); return Number.isFinite(x) ? x : null; };
 const r1 = v => Math.round(v * 10) / 10;
 const r2 = v => Math.round(v * 100) / 100;
@@ -56,7 +68,7 @@ function readingsAfter(list, from, toMs, after) {
 export function dayCompleteness(day, highMmol = null) {
   const primary = [], secondary = [];
   const all = Object.values(day.slots || {}).flat();
-  const doseOf = x => (n(x.carbDose) || 0) + (n(x.correctionDose) || 0) + (n(x.totalDose) || 0) + (n(x.mealDose) || 0);
+  const doseOf = x => docInsulin(x);
   if (all.length && !all.some(r => doseOf(r.raw || {}) > 0)) primary.push('لا جرعة أنسولين مسجلة لهذا اليوم');
   for (const meal of ['breakfast', 'lunch', 'dinner']) {
     const label = MEAL_AR[meal];
@@ -232,7 +244,7 @@ export function adaptRawDocs(docs) {
   }));
 }
 export function daysFromRows(rows, basalMap, dates) {
-  const doseOf = r => Number(r.raw.totalInsulin || r.raw.correctionDose || r.raw.totalDose || r.raw.dose) || 0;
+  const doseOf = r => docInsulin(r.raw);
   return (dates || []).map(k => {
     const mine = rows.filter(r => r.date === k);
     const slots = {};
