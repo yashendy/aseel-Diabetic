@@ -1,7 +1,7 @@
 // اختبار سكربت الترحيل بقاعدة بيانات وهمية (دون لمس Firestore الحقيقي)
 // التشغيل:  node tests/migrate.test.mjs
 import assert from 'node:assert/strict';
-import { runMigration } from '../tools/protocol/migrate.mjs';
+import { runMigration } from '../tools/migrate.mjs';
 
 const realChild = () => ({
   name: 'أسيل', glucoseUnit: 'mmol/L', unit: 'mmol/L', unitType: 'mmol/L',
