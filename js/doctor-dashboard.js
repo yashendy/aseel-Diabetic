@@ -2,10 +2,10 @@
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import {
-  collection, getDocs, doc, getDoc, updateDoc, setDoc, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp
+  collection, getDocs, doc, getDoc, updateDoc, setDoc, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp, deleteField
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { MAX_ACTIVE_LINK_CODES, generateExpiryDate } from './app-consts.js';
-import { getProtocol, classifyGlucose } from './child-protocol.js';
+import { buildProtocolPatch, toUpdateData, getProtocol, classifyGlucose } from './child-protocol.js';
 
 const $ = id => document.getElementById(id);
 let currentUser = null;
@@ -37,6 +37,14 @@ function localDateStr(dateObj = new Date()) {
   const m = String(dateObj.getMonth() + 1).padStart(2, '0');
   const d = String(dateObj.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+// دالة التاريخ والوقت المحليين بصيغة YYYY-MM-DD HH:MM:SS (نفس صيغة doctor-child.js)
+function localDateTimeStr(dateObj = new Date()) {
+  const hh = String(dateObj.getHours()).padStart(2, '0');
+  const mm = String(dateObj.getMinutes()).padStart(2, '0');
+  const ss = String(dateObj.getSeconds()).padStart(2, '0');
+  return `${localDateStr(dateObj)} ${hh}:${mm}:${ss}`;
 }
 
 // أحدث قياس جلوكوز حقيقي: تخطّي جرعات بلا قياس بالتصفح الصفحي حتى أول قراءة أو نهاية السجل
@@ -612,49 +620,57 @@ if ($('medical-form')) {
         if ($(`inj_${z}`)) newMap[z] = $(`inj_${z}`).value || 'normal';
       });
 
-      const targetNum = Number($('targetBg').value) || null;
-      const cfNum = Number($('cfVal').value) || null;
-      const crObj = {
-        breakfast: Number($('crBreakfast').value) || null,
-        lunch: Number($('crLunch').value) || null,
-        dinner: Number($('crDinner').value) || null,
-        snack: Number($('crSnack').value) || null
-      };
-      const noteStr = $('doctorNote').value.trim();
+      // التحقق عبر child-protocol.js (نفس مسار doctor-child.js): فحص النطاقات ومنع خلط الوحدات
+      const childData = patients.find(x => x.id === cId) || {};
+      const patch = buildProtocolPatch(childData, {
+        cf: $('cfVal').value,
+        cr: {
+          breakfast: $('crBreakfast').value,
+          lunch: $('crLunch').value,
+          dinner: $('crDinner').value,
+          snack: $('crSnack').value
+        },
+        limits: { target: $('targetBg').value }
+      });
+      if (patch.errors.length > 0) {
+        alert('⛔ ' + patch.errors.join('\n'));
+        return;
+      }
 
+      const noteStr = $('doctorNote').value.trim() || null;
+
+      // الحقول الفارغة تُحذف عبر deleteField() بدل تخزين null
       const payload = {
-        "glucose_limits.target": targetNum,
-        cf: cfNum,
-        "cr.breakfast": crObj.breakfast,
-        "cr.lunch": crObj.lunch,
-        "cr.dinner": crObj.dinner,
-        "cr.snack": crObj.snack,
+        ...toUpdateData(patch, deleteField),
         doctor_note: noteStr,
         injection_map: newMap,
         lastMedicalUpdate: serverTimestamp(),
         updatedAt: serverTimestamp()
       };
 
-      // 1. تحديث بروتوكول الطفل
-      await updateDoc(doc(db, `parents/${pId}/children/${cId}`), payload);
-
-      // 2. توثيق التعديل في سجل التاريخ الطبي للطفل (Audit Trail) بصيغة موحدة مع doctor-child.js
+      // تحديث بروتوكول الطفل وتوثيق التعديل في سجل التاريخ الطبي (Audit Trail) بصيغة موحدة مع doctor-child.js
       const docCleanName = currentDoctorData.name || currentDoctorData.displayName || currentUser.displayName || 'الطبيب المعالج';
-      try {
-        await addDoc(collection(db, `parents/${pId}/children/${cId}/regimen_history`), {
+      const updatedProto = getProtocol({ ...childData, ...patch.flat });
+      await Promise.all([
+        updateDoc(doc(db, `parents/${pId}/children/${cId}`), payload),
+        addDoc(collection(db, `parents/${pId}/children/${cId}/regimen_history`), {
+          at: serverTimestamp(),
           timestamp: serverTimestamp(),
-          dateStr: new Date().toISOString().slice(0, 19).replace('T', ' '),
+          dateStr: localDateTimeStr(),
+          by: currentUser.uid,
+          byRole: 'doctor',
+          byName: docCleanName,
           doctorId: currentUser.uid,
           doctorName: docCleanName,
-          target: targetNum,
-          targetBg: targetNum,
-          cf: cfNum,
-          cr: crObj,
-          doctorNote: noteStr
-        });
-      } catch (auditErr) {
-        console.warn("Could not save regimen history record:", auditErr);
-      }
+          doctorNote: noteStr,
+          target: updatedProto.target,
+          targetBg: updatedProto.target,
+          cf: updatedProto.CF,
+          cr: updatedProto.CR,
+          insulin: updatedProto.insulin,
+          changes: patch.changes
+        })
+      ]);
 
       alert("✅ تم حفظ واعتماد البروتوكول وتوثيقه بنجاح! ستظهر التحديثات عند الأسرة فوراً.");
       modal?.close();
