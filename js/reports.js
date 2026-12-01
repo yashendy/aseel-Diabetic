@@ -5,6 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose } from './child-protocol.js';
+import { esc } from './ui-utils.js';
 
 function formatDecHour(dec) {
   const h = Math.floor(dec);
@@ -1149,7 +1150,6 @@ function exportPdf() {
 // ============================================================
 // نافذة تفاصيل القياس: القراءة + الأصناف + التصحيح + علاج الهبوط
 // ============================================================
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const SLOT_FULL = {
   FASTING:'صائم / استيقاظ', WAKE:'استيقاظ', PRE_BREAKFAST:'قبل الفطار', POST_BREAKFAST:'بعد الفطار',
   PRE_LUNCH:'قبل الغداء', POST_LUNCH:'بعد الغداء', PRE_DINNER:'قبل العشاء', POST_DINNER:'بعد العشاء',
@@ -1283,4 +1283,4 @@ function closeDetail() {
   m.classList.add('hidden');
   document.body.style.overflow = '';
   if (_lastFocus && _lastFocus.focus) _lastFocus.focus();
-}
+      }
