@@ -16,88 +16,87 @@ rules_version = '2';
 // =====================================================================
 
 service firebase.storage {
-  match /b/{bucket}/o {
+match /b/{bucket}/o {
+function isSignedIn() {
+  return request.auth != null;
+}
 
-    function isSignedIn() {
-      return request.auth != null;
-    }
+function hasUser(uid) {
+  return firestore.exists(/databases/(default)/documents/users/$(uid));
+}
 
-    function hasUser(uid) {
-      return firestore.exists(/databases/(default)/documents/users/$(uid));
-    }
+function isAdmin() {
+  return isSignedIn() && (
+    request.auth.token.get('role', '') == 'admin' ||
+    (hasUser(request.auth.uid) &&
+     firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin')
+  );
+}
 
-    function isAdmin() {
-      return isSignedIn() && (
-        request.auth.token.get('role', '') == 'admin' ||
-        (hasUser(request.auth.uid) &&
-         firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin')
-      );
-    }
+function isApprovedDoctorDoc(u) {
+  return u.get('role', '') == 'doctor'
+    && u.get('isApproved', false) == true;
+}
 
-    function isApprovedDoctorDoc(u) {
-      return u.get('role', '') == 'doctor'
-        && u.get('isApproved', false) == true;
-    }
+function isApprovedDoctor() {
+  return isSignedIn()
+    && hasUser(request.auth.uid)
+    && isApprovedDoctorDoc(firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data);
+}
 
-    function isApprovedDoctor() {
-      return isSignedIn()
-        && hasUser(request.auth.uid)
-        && isApprovedDoctorDoc(firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data);
-    }
+function doctorCanViewChildDoc(c) {
+  let linked = (
+    c.get('assignedDoctor', '') == request.auth.uid ||
+    (c.get('assignedDoctorInfo', null) is map && c.assignedDoctorInfo.get('uid', '') == request.auth.uid)
+  );
+  let consent = c.get('sharingConsent', true);
+  let consentOk = !(consent == false || (consent is map && consent.get('doctor', true) == false));
+  return linked && consentOk;
+}
 
-    function doctorCanViewChildDoc(c) {
-      let linked = (
-        c.get('assignedDoctor', '') == request.auth.uid ||
-        (c.get('assignedDoctorInfo', null) is map && c.assignedDoctorInfo.get('uid', '') == request.auth.uid)
-      );
-      let consent = c.get('sharingConsent', true);
-      let consentOk = !(consent == false || (consent is map && consent.get('doctor', true) == false));
-      return linked && consentOk;
-    }
+// التحقق من isApprovedDoctor و firestore.exists قبل استدعاء firestore.get().data
+function doctorCanView(parentId, childId) {
+  let cp = /databases/(default)/documents/parents/$(parentId)/children/$(childId);
+  return isApprovedDoctor()
+    && firestore.exists(cp)
+    && doctorCanViewChildDoc(firestore.get(cp).data);
+}
 
-    // التحقق من isApprovedDoctor و firestore.exists قبل استدعاء firestore.get().data
-    function doctorCanView(parentId, childId) {
-      let cp = /databases/(default)/documents/parents/$(parentId)/children/$(childId);
-      return isApprovedDoctor()
-        && firestore.exists(cp)
-        && doctorCanViewChildDoc(firestore.get(cp).data);
-    }
+function isFamily(parentId) {
+  return isSignedIn() && (request.auth.uid == parentId || isAdmin());
+}
 
-    function isFamily(parentId) {
-      return isSignedIn() && (request.auth.uid == parentId || isAdmin());
-    }
+function validUpload() {
+  return request.resource.size < 15 * 1024 * 1024
+    && (request.resource.contentType.matches('image/.*')
+        || request.resource.contentType == 'application/pdf');
+}
 
-    function validUpload() {
-      return request.resource.size < 15 * 1024 * 1024
-        && (request.resource.contentType.matches('image/.*')
-            || request.resource.contentType == 'application/pdf');
-    }
+// 1) جميع مرفقات الطفل (الزيارات visits + التحاليل labs + التقارير المرفوعة)
+match /parents/{parentId}/children/{childId}/{allPaths=**} {
+  allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
+  allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
+  allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات
+}
 
-    // 1) جميع مرفقات الطفل (الزيارات visits + التحاليل labs + التقارير المرفوعة)
-    match /parents/{parentId}/children/{childId}/{allPaths=**} {
-      allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
-      allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
-      allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات
-    }
+// 2) دعم المسارات المختصرة القديمة للمرفقات إن وُجدت (visits/... أو labs/...)
+match /visits/{parentId}/{childId}/{allPaths=**} {
+  allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
+  allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
+  allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات
+}
 
-    // 2) دعم المسارات المختصرة القديمة للمرفقات إن وُجدت (visits/... أو labs/...)
-    match /visits/{parentId}/{childId}/{allPaths=**} {
-      allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
-      allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
-      allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات
-    }
+match /labs/{parentId}/{childId}/{allPaths=**} {
+  allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
+  allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
+  allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات
+}
 
-    match /labs/{parentId}/{childId}/{allPaths=**} {
-      allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
-      allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
-      allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات
-    }
-
-    // 3) صور مكتبة الأغذية
-    match /food-items/{allPaths=**} {
-      allow read: if isSignedIn();
-      allow create, update: if isAdmin() && validUpload();
-      allow delete: if isAdmin();
-    }
-  }
+// 3) صور مكتبة الأغذية
+match /food-items/{allPaths=**} {
+  allow read: if isSignedIn();
+  allow create, update: if isAdmin() && validUpload();
+  allow delete: if isAdmin();
+}
+}
 }
