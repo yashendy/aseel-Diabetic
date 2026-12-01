@@ -466,14 +466,15 @@ function renderVisits() {
         <div class="vc-actions">
           ${r.attachments?.length ? `<button type="button" class="attach-chip act-files" title="عرض المرفقات">📎 ${r.attachments.length} ملف</button>` : ''}
           <button class="btn small secondary act-edit">تعديل</button>
-          <button class="btn small ghost act-del" style="color:#dc2626; border-color:#fecaca;">حذف</button>
+          ${isDoctorMode ? '' : '<button class="btn small ghost act-del" style="color:#dc2626; border-color:#fecaca;">حذف</button>'}
         </div>
       </div>
     `;
 
     card.querySelector('[data-toggle]').onclick = () => toggleApplied(r);
     card.querySelector('.act-edit').onclick = () => openModal(r);
-    card.querySelector('.act-del').onclick = () => deleteVisit(r.id);
+    const delBtn = card.querySelector('.act-del');
+    if (delBtn) delBtn.onclick = () => deleteVisit(r.id);
     card.querySelector('.act-files')?.addEventListener('click', () => openFileViewer(r.attachments || [], 0));
 
     card.querySelectorAll('.lab-chip').forEach(chip => {
