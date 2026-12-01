@@ -4,7 +4,7 @@ import {
   collection, doc, getDoc, getDocs, query, where, orderBy, limit
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol } from './child-protocol.js';
+import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose } from './child-protocol.js';
 
 function formatDecHour(dec) {
   const h = Math.floor(dec);
@@ -322,17 +322,22 @@ function fillThresholdChips() {
     <span class="chip">النطاق الطبيعي: <b>${L.low} – ${L.high} ${u}</b></span>
     <span class="chip">ارتفاع: <b>&gt; ${L.high} ${u}</b></span>
     <span class="chip">ارتفاع حرج: <b>&gt; ${L.critHigh} ${u}</b></span>
+    ${childProto && childProto.limitsCustom
+      ? '<span class="chip" style="border-color:#fdba74; background:#fff7ed; color:#9a3412">⚠️ حدود مخصصة لهذا الطفل</span>'
+      : '<span class="chip" style="color:#64748b">الحدود القياسية (ISPAD/ADA)</span>'}
   `;
 }
 
 function classFor(val, u) {
   if (val == null) return '';
   const L = limitsInUnit(u);
-  if (val >= L.critHigh) return 'crit';
-  if (val > L.high) return 'mild';
-  if (val <= L.critLow) return 'crit';
-  if (val < L.low) return 'sev';
-  return 'ok';
+  switch (classifyGlucose(val, L)) {
+    case 'critHigh': return 'crit';
+    case 'high': return 'mild';
+    case 'critLow': return 'crit';
+    case 'low': return 'sev';
+    default: return 'ok';
+  }
 }
 
 async function fetchRange(fromISO, toISO) {

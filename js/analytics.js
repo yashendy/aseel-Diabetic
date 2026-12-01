@@ -93,11 +93,15 @@ function fillThresholdChips() {
   const u = unitSel.value; 
   const L = getLimits(u);
   $('thresholdChips').innerHTML = `
-    <span class="chip" style="border-color:#fca5a5; background:#fef2f2; color:#991b1b">هبوط حرج: <b>${L.critLow}</b></span>
-    <span class="chip" style="border-color:#fcd34d; background:#fffbeb; color:#b45309">هبوط: <b>${L.low}</b></span>
-    <span class="chip" style="border-color:#86efac; background:#f0fdf4; color:#166534">الهدف: <b>${L.target}</b></span>
-    <span class="chip" style="border-color:#fcd34d; background:#fffbeb; color:#b45309">ارتفاع: <b>${L.high}</b></span>
-    <span class="chip" style="border-color:#fca5a5; background:#fef2f2; color:#991b1b">ارتفاع حرج: <b>${L.critHigh}</b></span>
+    <span class="chip" style="border-color:#fca5a5; background:#fef2f2; color:#991b1b">هبوط حرج: <b>&lt; ${L.critLow} ${u}</b></span>
+    <span class="chip" style="border-color:#fcd34d; background:#fffbeb; color:#b45309">هبوط: <b>&lt; ${L.low} ${u}</b></span>
+    <span class="chip" style="border-color:#86efac; background:#f0fdf4; color:#166534">النطاق الطبيعي: <b>${L.low} – ${L.high} ${u}</b></span>
+    <span class="chip" style="border-color:#fcd34d; background:#fffbeb; color:#b45309">ارتفاع: <b>&gt; ${L.high} ${u}</b></span>
+    <span class="chip" style="border-color:#fca5a5; background:#fef2f2; color:#991b1b">ارتفاع حرج: <b>&gt; ${L.critHigh} ${u}</b></span>
+    <span class="chip" style="border-color:#c7d2fe; background:#eef2ff; color:#3730a3">الهدف: <b>${L.target} ${u}</b></span>
+    ${childProto && childProto.limitsCustom
+      ? '<span class="chip" style="border-color:#fdba74; background:#fff7ed; color:#9a3412">⚠️ حدود مخصصة لهذا الطفل</span>'
+      : '<span class="chip" style="color:#64748b">الحدود القياسية (ISPAD/ADA)</span>'}
   `;
 }
 
