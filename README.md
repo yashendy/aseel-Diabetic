@@ -38,7 +38,7 @@
 | `reports`, `reports-print` | التقرير السريري وصفحة الطباعة/PDF |
 | `share-access` | مشاركة بيانات الطفل مع الطبيب بكود ربط |
 | `doctor-dashboard`, `doctor-child` | بوابة الطبيب ومحطة المريض |
-| `admin`, `admin-doctors`, `food-items`, `admin-import` | الإدارة: اعتماد الأطباء، مكتبة الأغذية، استيراد USDA |
+| `admin`, `food-items`, `admin-import` | الإدارة: اعتماد الأطباء، مكتبة الأغذية، استيراد USDA |
 
 الأدوار: `parent` و`doctor` (بعد اعتماد الإدارة، قبله `doctor-pending`) و`admin`.
 
