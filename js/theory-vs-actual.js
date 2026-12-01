@@ -71,9 +71,9 @@ export function dayCompleteness(day, highMmol = null) {
     }
   }
   if (highMmol !== null) {
-    const hiNoDose = all.filter(r => hasReading(r) && mmolOf(r) > highMmol && doseOf(r.raw || {}) <= 0
+    const hiNoDose = all.filter(r => hasReading(r) && !String(r.slot).startsWith('POST_') && r.slot !== 'SNACK' && r.slot !== 'EXERCISE' && mmolOf(r) > highMmol && doseOf(r.raw || {}) <= 0
       && !all.some(z => z !== r && z.when - r.when >= 0 && z.when - r.when <= H && doseOf(z.raw || {}) > 0));
-    if (hiNoDose.length) primary.push('قراءة مرتفعة بدون جرعة مسجلة بعدها');
+    if (hiNoDose.length) primary.push('قراءة مرتفعة (غير بعد الوجبة) بدون جرعة مسجلة بعدها');
   }
   return { primary: [...new Set(primary)], secondary: [...new Set(secondary)] };
 }
@@ -145,7 +145,7 @@ export function computeTheoryVsActual({ data, days, proto, todayISO }) {
   const noPre = (days || []).filter(d => d.key !== todayISO && !preSlots.some(s => (d.slots[s] || []).length));
   if (noPre.length) notes.push({ k: 'pre', count: noPre.length, text: `${noPre.length} يوم بدون أي قياس قبل الوجبات (${noPre.slice(0, 5).map(d => d.key.slice(5)).join('، ')}${noPre.length > 5 ? '…' : ''}). القياس قبل الوجبة ضروري لحساب الجرعة والمقارنة.` });
   if (hiMmol !== null) {
-    const highNoDose = sorted.filter(r => hasReading(r) && mmolOf(r) > hiMmol && !(n(r.raw?.correctionDose) > 0) && !(n(r.raw?.totalDose) > 0) && !(n(r.raw?.carbDose) > 0)
+    const highNoDose = sorted.filter(r => hasReading(r) && !String(r.slot).startsWith('POST_') && r.slot !== 'SNACK' && r.slot !== 'EXERCISE' && mmolOf(r) > hiMmol && !(n(r.raw?.correctionDose) > 0) && !(n(r.raw?.totalDose) > 0) && !(n(r.raw?.carbDose) > 0)
       && !sorted.some(z => z !== r && z.when - r.when >= 0 && z.when - r.when <= 1 * H && (n(z.raw?.correctionDose) > 0 || n(z.raw?.totalDose) > 0)));
     if (highNoDose.length) notes.push({ k: 'high', count: highNoDose.length, text: `${highNoDose.length} قراءة مرتفعة بدون جرعة مسجلة بعدها. لو اتاخدت جرعة لازم تتسجل، وإلا الحساب هيطلع غلط. لو ما اتاخدتش سيبها زي ما هي.` });
   }
