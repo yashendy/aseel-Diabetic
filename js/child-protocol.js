@@ -90,6 +90,32 @@ export function getLimits(child, unit) {
   return { ...out, isCustom: RANGE_KEYS.some(k => custom[k]), custom, invalid };
 }
 
+// ---------------------------------------------------------------- تصنيف القراءة
+// الحدود الرسمية (ISPAD 2022 / ADA / إجماع CGM الدولي):
+//   هبوط حرج: أقل من critical_low (<54 مجم/دل، <3.0 مليمول/ل)
+//   هبوط:     أقل من low        (<70 مجم/دل، <3.9 مليمول/ل)
+//   ارتفاع:   أكبر من high      (>180 مجم/دل، >10.0 مليمول/ل)
+//   ارتفاع حرج: أكبر من critical_high (>250 مجم/دل، >13.9 مليمول/ل)
+// القيمة على الحد بالضبط تُصنَّف في الفئة الأخف (مثلاً 54 = هبوط وليس هبوطاً حرجاً).
+// يقبل limits بشكل child-protocol (critical_low/critical_high) أو شكل toTherapy (critLow/critHigh).
+export function classifyGlucose(value, limits) {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean' || !limits) return null;
+  const v = Number(value);
+  if (!Number.isFinite(v)) return null;
+  const L = {
+    critical_low: Number(limits.critical_low ?? limits.critLow),
+    low: Number(limits.low),
+    high: Number(limits.high),
+    critical_high: Number(limits.critical_high ?? limits.critHigh)
+  };
+  if (![L.critical_low, L.low, L.high, L.critical_high].every(Number.isFinite)) return null;
+  if (v < L.critical_low) return 'critLow';
+  if (v < L.low) return 'low';
+  if (v > L.critical_high) return 'critHigh';
+  if (v > L.high) return 'high';
+  return 'ok';
+}
+
 // ---------------------------------------------------------------- القراءة الموحدة
 export function getProtocol(child = {}) {
   const unitFound = getUnit(child);
