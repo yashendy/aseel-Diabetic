@@ -43,12 +43,13 @@ service firebase.storage {
 
     // قراءة وثيقة الطفل مرة واحدة فقط في متغير (c) لتفادي خطأ 403 بسبب تجاوز حد firestore.get
     function doctorCanView(parentId, childId) {
-      let c = firestore.get(/databases/(default)/documents/parents/$(parentId)/children/$(childId)).data;
-      let linked = c != null && (
+      let cp = /databases/(default)/documents/parents/$(parentId)/children/$(childId);
+      let c = firestore.get(cp).data;
+      let linked = firestore.exists(cp) && (
         c.get('assignedDoctor', '') == request.auth.uid ||
         (c.get('assignedDoctorInfo', null) is map && c.assignedDoctorInfo.get('uid', '') == request.auth.uid)
       );
-      let consent = c != null ? c.get('sharingConsent', true) : false;
+      let consent = firestore.exists(cp) ? c.get('sharingConsent', true) : false;
       let consentOk = !(consent == false || (consent is map && consent.get('doctor', true) == false));
       return isApprovedDoctor() && linked && consentOk;
     }
