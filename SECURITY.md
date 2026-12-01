@@ -1,21 +1,31 @@
-# Security Policy
+# سياسة الأمان
 
-## Supported Versions
+المنصة تتعامل مع بيانات صحية لأطفال، لذلك نتعامل مع أي ثغرة بجدية.
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+## الإبلاغ عن ثغرة
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+- لا تفتح Issue عامًا لثغرة ولا تنشر تفاصيلها.
+- استخدم **Report a vulnerability** من تبويب Security في مستودع GitHub (الإبلاغ الخاص)، أو راسل مالك المنصة على [فجوة: بريد الأمان الرسمي، يحدده المالك].
+- اذكر الصفحة أو المسار، وخطوات إعادة الحدوث، وما الذي يمكن الوصول إليه.
+- لا تستخدم بيانات أطفال حقيقيين في الاختبار، ولا تحاول الوصول لبيانات أسرة غير أسرتك.
+- نؤكد الاستلام ونعلمك بنتيجة المراجعة. [فجوة: مهلة الرد، يحددها المالك]
 
-## Reporting a Vulnerability
+## النسخ المدعومة
 
-Use this section to tell people how to report a vulnerability.
+المنصة تطبيق ويب يُنشر من فرع `main` فقط، ولا توجد إصدارات متوازية. الدعم يشمل النسخة المنشورة حاليًا.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+## كيف تُحمى البيانات
+
+- **المصادقة:** Firebase Authentication. الأدوار `parent` و`doctor` و`admin`، وحساب الطبيب يحتاج اعتماد الإدارة قبل أي وصول.
+- **Firestore:** القواعد تمنع أي أسرة من رؤية بيانات أسرة أخرى (`parents/{uid}/...` لصاحب الحساب والأدمن فقط). الطبيب يقرأ بيانات الطفل فقط إذا كان معتمدًا ومرتبطًا بالطفل وموافقة المشاركة فعّالة. تعديله لوثيقة الطفل محصور في الحقول الطبية المسموحة، ويستطيع إضافة قياسات وتحاليل وزيارات وطلبات تحاليل وسجل بروتوكول فقط للأطفال المرتبطين به. فهرس مرضى الطبيب (`doctors/{id}/patients`) تكتبه الدالة `syncDoctorPatientIndex` وحدها.
+- **Storage:** مرفقات الطفل (`parents/{pid}/children/{cid}/...`) للأسرة والأدمن والطبيب المرتبط. الرفع محصور في صور (PNG, JPEG, WEBP, GIF, HEIC) وPDF بحد 15MB، وSVG مرفوض. الحذف للأسرة والأدمن فقط.
+- **المساعد الذكي:** عبر الدالة `askGemini` فقط. المفتاح في Secret Manager ولا يصل للمتصفح، والدالة تشترط تسجيل الدخول وتحدّ الطلبات لكل مستخدم ولا تسجّل أسماء الأطفال أو نصوص المحادثات.
+- **Service Worker:** يخزّن ملفات الموقع الثابتة فقط، ولا يخزّن طلبات Firebase أو Google.
+- **المرفقات والعرض:** النصوص المدخلة تُهرَّب قبل إدراجها في الصفحة (`esc`/`escapeHtml`).
+
+## ملاحظات للمطورين
+
+- قواعد Firebase الحية (Console) هي المرجع. الملفان `firestore.rules` و`storage.rules` في المستودع نسخة منها ويُحدَّثان يدويًا عند النشر، ولا يُنشر منهما تعديل دون مراجعة المالك.
+- لا تضع أسرارًا أو بيانات أطفال في الكود أو الـ Issues أو الـ Pull Requests.
+- لا تُشغَّل `tools/migrate.mjs` ولا أي أداة صيانة على بيانات حقيقية بدون قرار المالك.
+- إعداد Firebase في `js/firebase-config.js` عام بطبيعته؛ الحماية الفعلية من القواعد وليست من إخفائه.
