@@ -6,6 +6,7 @@ import {
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose } from './child-protocol.js';
 import { esc } from './ui-utils.js';
+import { renderTheoryVsActual, dayCompleteness } from './theory-vs-actual.js';
 
 function formatDecHour(dec) {
   const h = Math.floor(dec);
@@ -516,6 +517,7 @@ async function renderReport() {
     drawPie({ TIR: 0, TBR: 0, TAR: 0 });
     drawModalDayProfile([], unit);
     buildAI([], unit, []);
+    try { renderTheoryVsActual($('tvaBox'), { data: [], days: [], proto: childProto, unit, todayISO: isoLocal(new Date()) }); } catch (e) { console.warn('tva', e); }
     showLoader(false);
     return;
   }
@@ -533,6 +535,7 @@ async function renderReport() {
           ${d.basalConfirmed ? `<div class="badge-tdd" title="إجمالي الأنسولين: ترسيبا ${round1(d.dailyBasal)}U + نوفو ${round1(d.dailyBolus)}U">⚡ ${round1(d.dailyTDD)}U</div>` : `<div class="badge-incomplete" title="مجموع المسجل فقط، لا جرعة ترسيبا مسجلة لهذا اليوم">⚡ ${round1(d.dailyBolus)}U*</div>`}
         ` : ''}
         ${d.dailyCarbs === 0 && !d.basalConfirmed && d.dailyBolus === 0 ? '<span class="muted">—</span>' : ''}
+        ${(() => { if (d.key === isoLocal(new Date())) return ''; const hi = childProto?.limits?.high; const him = hi == null ? null : (childProto.unit === 'mg/dL' ? hi / MGDL_PER_MMOL : hi); const m = dayCompleteness(d, him); const red = m.primary.length ? `<div class="badge-incomplete" title="ناقص: ${esc(m.primary.join('، '))}" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;padding:2px 6px;font-size:11px;font-weight:bold;">🔴 تسجيل اليوم ناقص (خارج المقارنة)<br><span style="font-weight:normal">${esc(m.primary.join('، '))}</span></div>` : ''; const grey = m.secondary.length ? `<div style="color:#92400e;font-size:11px;" title="تنبيه فقط">⚠️ ${esc(m.secondary.join('، '))}</div>` : ''; return red + grey; })()}
       </div>`;
 
     row.innerHTML = `
@@ -555,6 +558,7 @@ async function renderReport() {
   drawPie(parts);
   drawModalDayProfile(data, unit);
   buildAI(data, unit, days);
+  try { renderTheoryVsActual($('tvaBox'), { data, days, proto: childProto, unit, todayISO: isoLocal(new Date()) }); } catch (e) { console.warn('tva', e); }
   showLoader(false);
 }
 
@@ -1283,4 +1287,4 @@ function closeDetail() {
   m.classList.add('hidden');
   document.body.style.overflow = '';
   if (_lastFocus && _lastFocus.focus) _lastFocus.focus();
-      }
+                            }
