@@ -66,3 +66,9 @@ test('bundled ZXing decodes an EAN-13 image', () => {
   const res = new ZX.MultiFormatReader(); res.setHints(hints);
   assert.equal(res.decode(bmp).getText(), code);
 });
+
+test('scan flow switches the library to the all tab before filtering', () => {
+  const src = require('node:fs').readFileSync(new URL('../js/meals-scan.js', import.meta.url), 'utf8');
+  assert.match(src, /#libTabs \.lib-tab\[data-tab="all"\]/);
+  assert.ok(src.indexOf('allTab.click()') < src.indexOf("box.value = code"));
+});
