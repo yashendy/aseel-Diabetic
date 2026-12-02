@@ -481,7 +481,7 @@ function wire() {
 
     const id = btn.closest('.req-item').dataset.id; const r = requests.find(x => x.id === id); if (!r) return;
 
-    if (btn.dataset.act === 'req-approve') openEditor(null, { prefill: { name: r.name, per100: r.per100 || {} }, req: { id: r.id } });
+    if (btn.dataset.act === 'req-approve') openEditor(null, { prefill: { name: r.name, per100: r.per100 || {}, barcode: ((String(r.notes || '').match(/الباركود:\s*(\d{8,14})/) || [])[1]) || '' }, req: { id: r.id } });
 
     if (btn.dataset.act === 'req-reject') rejectRequest(r);
 
@@ -851,7 +851,7 @@ function openEditor(id, opts = {}) {
     $('category').value = 'أخرى';
 
     $('source').value = editing.kind === 'recipe' ? 'recipe' : 'manual';
-    $('barcode').value = '';
+    $('barcode').value = normalizeBarcode(pre.barcode || '');
 
   }
 
