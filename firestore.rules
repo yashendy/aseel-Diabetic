@@ -196,6 +196,12 @@ service cloud.firestore {
           allow write: if isFamily(parentId);
         }
 
+        // سجل الكيتونات: الأسرة تكتب، والطبيب المرتبط يقرأ (يحتاج نشر القواعد يدوياً بعد المراجعة)
+        match /ketones/{docId} {
+          allow read: if canReadChild(parentId, childId);
+          allow write: if isFamily(parentId);
+        }
+
         match /labs/{docId} {
           allow read: if canReadChild(parentId, childId);
           allow create, update: if canReadChild(parentId, childId);

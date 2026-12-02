@@ -1,5 +1,6 @@
 // js/doctor-child.js - Clinical Workstation & Advanced AI Pattern Engine
 import { auth, db } from './firebase-config.js';
+import { classifyKetone, formatKetone } from './ketone-ref.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import {
   doc, getDoc, updateDoc, deleteField, collection, query, where, getDocs, limit, addDoc, serverTimestamp
@@ -80,7 +81,8 @@ onAuthStateChanged(auth, async (user) => {
     const daysPreset = parseInt($('preset')?.value || 14);
     await Promise.all([
       fetchAndRenderData(daysPreset),
-      loadRegimenHistory()
+      loadRegimenHistory(),
+      loadKetones()
     ]);
 
     setupEvents();
@@ -717,6 +719,29 @@ async function saveMedicalProtocol() {
 }
 
 // --- 8. جلب سجل التعديلات التاريخية (يدعم تعديلات الطبيب وولي الأمر والترحيل) ---
+// --- سجل الكيتونات (للعرض فقط) ---
+async function loadKetones() {
+  const box = $('ketoneList');
+  if (!box) return;
+  try {
+    const col = collection(db, "parents", parentId, "children", childId, "ketones");
+    const snap = await getDocs(query(col, limit(40)));
+    const rows = snap.docs.map(d => d.data()).sort((a, b) => (b.when?.seconds || 0) - (a.when?.seconds || 0)).slice(0, 10);
+    if (!rows.length) { box.textContent = 'لا توجد فحوصات كيتون مسجلة.'; return; }
+    box.innerHTML = rows.map(e => {
+      const c = classifyKetone(e);
+      const w = e.when?.toDate ? e.when.toDate() : null;
+      const ts = w ? localDateTimeStr(w) : '';
+      const color = !c ? '#64748b' : c.tone === 'ok' ? '#166534' : c.tone === 'warn' ? '#92400e' : '#991b1b';
+      return `<div style="padding:6px 0;border-top:1px solid #eef2f7"><b style="color:${color}">${escapeHtml(c ? c.ar : '—')}</b> ${escapeHtml(formatKetone(e))} <span class="muted">${escapeHtml(ts)}</span>`
+        + (e.glucose != null ? ` · جلوكوز ${escapeHtml(String(e.glucose))}` : '')
+        + (e.notes ? ` · ${escapeHtml(e.notes)}` : '') + '</div>';
+    }).join('');
+  } catch (e) {
+    box.textContent = 'تعذر تحميل سجل الكيتونات.';
+  }
+}
+
 async function loadRegimenHistory() {
   const listEl = $('regimenHistoryList');
   if (!listEl) return;
