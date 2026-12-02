@@ -516,7 +516,7 @@ function createPageStructure(child, start, end, pageNum, totalPages, displayUnit
       </div>
       ${legendHtml}
     </div>
-    <div class="footer">صفحة ${pageNum} من ${totalPages} — تم الإنشاء بواسطة منصة أسيل الطبية لمتابعة سكري الأطفال</div>
+    <div class="footer">صفحة ${pageNum} من ${totalPages} — تم الإنشاء بواسطة منصة أسيل الطبية لمتابعة سكري الأطفال — تحت التدقيق وغير معتمدة طبياً</div>
   `;
   return div;
 }
@@ -668,7 +668,7 @@ function createCoverPage(child, allData, displayUnit, fromDate, toDate, totalPag
       </div>
       <div class="cover-note">هذه إعدادات مسجلة في المنصة وليست توصية علاجية، والقراءات متفرقة وليست حساساً مستمراً. تعديل الجرعات قرار الطبيب المعالج. بعد الغلاف: كل أسبوع في صفحة، ثم صفحة التحليلات والملخص.</div>
     </div>
-    <div class="footer">صفحة 1 من ${totalPages} — بطاقة تعريف الطفل — منصة أسيل لمتابعة سكري الأطفال</div>
+    <div class="footer">صفحة 1 من ${totalPages} — بطاقة تعريف الطفل — منصة أسيل لمتابعة سكري الأطفال — تحت التدقيق وغير معتمدة طبياً</div>
   `;
   return div;
 }
@@ -880,7 +880,7 @@ ${cmpHtml}
       </div>
     </div>
 
-    <div class="footer">صفحة ${totalPages} من ${totalPages} (نهاية التقرير الطبي المعتمد) — منصة أسيل لرعاية أطفال السكري</div>
+    <div class="footer">صفحة ${totalPages} من ${totalPages} (نهاية التقرير الطبي) — منصة أسيل لرعاية أطفال السكري — تحت التدقيق وغير معتمدة طبياً</div>
   `;
   return div;
 }
