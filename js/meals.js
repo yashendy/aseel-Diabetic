@@ -11,6 +11,8 @@ import { app, auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 
 import { collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteField, getDocs, query, where, orderBy, limit, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import * as FS from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { loadFoodLibrary } from './food-cache.js';
 
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
 import {
@@ -677,9 +679,11 @@ async function fetchFoodLibrary() {
 
   try {
 
-    const snap = await getDocs(collection(db, "admin/global/foodItems"));
+    let all;
+    try { all = (await loadFoodLibrary(db, FS)).foods; }
+    catch (_) { const snap = await getDocs(collection(db, "admin/global/foodItems")); all = snap.docs.map(d => ({ id: d.id, ...d.data() })); }
 
-    state.globalFoods = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(f => f.isActive !== false);
+    state.globalFoods = all.filter(f => f.isActive !== false);
 
     renderLibrary(); els.loadingLibrary.style.display = 'none';
 
@@ -699,7 +703,7 @@ function renderLibrary() {
 
     if (!f._norm) {
 
-      f._norm = normAr(`${f.name || ''} ${f.category || ''} ${(f.tags || []).join(' ')} ${(f.units || []).map(u => u.label).join(' ')}`);
+      f._norm = normAr(`${f.name || ''} ${f.barcode || ''} ${f.category || ''} ${(f.tags || []).join(' ')} ${(f.units || []).map(u => u.label).join(' ')}`);
 
     }
 
