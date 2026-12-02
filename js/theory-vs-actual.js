@@ -1,4 +1,4 @@
-// قسم "النظري مقابل الواقعي" + تنبيه اكتمال البيانات في التقرير
+// قسم "الهدف مقابل الواقعي" + تنبيه اكتمال البيانات في التقرير
 // للمقارنة والتعليم فقط. لا يقترح جرعات ولا يعدّل أي قيمة في الملف الطبي.
 import { MGDL_PER_MMOL } from './child-protocol.js';
 
@@ -190,13 +190,23 @@ export function renderTheoryVsActual(el, ctx) {
   const cfAppr = approved.cfMmol === null ? '—' : fmt(toU(approved.cfMmol), mg ? 0 : 1);
   const crAppr = Object.entries(MEAL_AR).map(([k, l]) => approved.cr[k] ? `${l}: ${approved.cr[k]}` : null).filter(Boolean).join(' | ') || '—';
 
+  // الهدف حسب الوزن: إرشاد ISPAD العام لإجمالي الجرعة اليومية للأطفال قبل البلوغ (0.7–1.0 وحدة/كجم/يوم) — للمقارنة فقط
+  const wKg = n(ctx.proto?.weightKg);
+  const tddTarget = wKg
+    ? 'حوالي ' + fmt(wKg * 0.7, 1) + '–' + fmt(wKg * 1.0, 1) + ' وحدة/يوم<br><small>الوزن المسجل ' + wKg + ' كجم × 0.7–1.0 وحدة/كجم (إرشاد ISPAD العام، والطبيب يحدد الهدف الفعلي)</small>'
+    : 'غير متاح: الوزن غير مسجل<br><small>سجّل الوزن في ملف الطفل ليظهر الهدف حسب الوزن</small>';
+  const goalCell = (appr, theoryHtml) =>
+    (appr !== '—' ? '<b>' + appr + '</b> <small>(ملف الطفل)</small>' : 'غير مسجل في ملف الطفل') + '<br><small>تقدير ISPAD: ' + theoryHtml + '</small>';
+
   const cp = corrEvents.filter(e => e.perUnit !== undefined).map(e => e.perUnit);
   const medPer = median(cp);
   const ip = mealEvents.filter(e => e.icr !== undefined).map(e => e.icr);
   const rs = mealEvents.filter(e => e.rise !== undefined).map(e => e.rise);
 
-  const corrRows = corrEvents.map(e => `<tr><td style="${td}">${e.date} ${e.time}</td><td style="${td}">${e.units}</td><td style="${td}">${fmt(toU(e.before), dd)}</td><td style="${td}">${fmt(toU(e.after), dd)}</td><td style="${td}">${e.perUnit === undefined ? 'لا قياس بعد 2–3 س' : fmt(toU(e.perUnit), dd)}</td></tr>`).join('');
-  const mealRows = mealEvents.map(e => `<tr><td style="${td}">${e.date} ${e.time}</td><td style="${td}">${MEAL_AR[e.meal] || '—'}</td><td style="${td}">${fmt(e.carbs, 0)}</td><td style="${td}">${e.carbDose ?? '—'}</td><td style="${td}">${e.icr === undefined ? '—' : fmt(e.icr, 1)}</td><td style="${td}">${e.rise === undefined ? '—' : fmt(toU(e.rise), dd)}</td></tr>`).join('');
+  const maxDet = ctx.print ? 4 : Infinity;
+  const truncNote = (list, label) => list.length > maxDet ? `<div style="font-size:11px;color:#64748b;margin-top:3px;">يُعرض أول ${maxDet} ${label} في الطباعة — القائمة الكاملة على شاشة التقارير.</div>` : '';
+  const corrRows = corrEvents.slice(0, maxDet).map(e => `<tr><td style="${td}">${e.date} ${e.time}</td><td style="${td}">${e.units}</td><td style="${td}">${fmt(toU(e.before), dd)}</td><td style="${td}">${fmt(toU(e.after), dd)}</td><td style="${td}">${e.perUnit === undefined ? 'لا قياس بعد 2–3 س' : fmt(toU(e.perUnit), dd)}</td></tr>`).join('');
+  const mealRows = mealEvents.slice(0, maxDet).map(e => `<tr><td style="${td}">${e.date} ${e.time}</td><td style="${td}">${MEAL_AR[e.meal] || '—'}</td><td style="${td}">${fmt(e.carbs, 0)}</td><td style="${td}">${e.carbDose ?? '—'}</td><td style="${td}">${e.icr === undefined ? '—' : fmt(e.icr, 1)}</td><td style="${td}">${e.rise === undefined ? '—' : fmt(toU(e.rise), dd)}</td></tr>`).join('');
 
   const noteHtml = notes.length
     ? `<ul style="margin:6px 0 0 0;padding-inline-start:20px;line-height:1.9;">${notes.map(x => `<li>${x.text}</li>`).join('')}</ul>`
@@ -204,7 +214,7 @@ export function renderTheoryVsActual(el, ctx) {
 
   el.innerHTML = `
   <div style="${box}">
-    <h3 style="margin:0 0 6px 0;">📐 النظري مقابل الواقعي (للمقارنة والتعليم فقط)</h3>
+    <h3 style="margin:0 0 6px 0;">📐 الهدف مقابل الواقعي (للمقارنة والتعليم فقط)</h3>
     <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px;">
       هذا القسم مقارنة تعليمية ولمناقشة الدكتور، وليس توصية بجرعة. لا يغيّر أي قيمة في ملف الطفل. الجرعات المعتمدة هي التي كتبها الدكتور.
       المرجع: <a href="ispad-reference.html" target="_blank" rel="noopener">صفحة مرجع ISPAD</a>.
@@ -214,19 +224,19 @@ export function renderTheoryVsActual(el, ctx) {
     </div>
     <div style="overflow-x:auto;">
     <table style="width:100%;border-collapse:collapse;min-width:520px;">
-      <thead><tr><th style="${th}"></th><th style="${th}">النظري (ISPAD)</th><th style="${th}">المعتمد (ملف الطفل)</th><th style="${th}">الواقعي (من التسجيل)</th></tr></thead>
+      <thead><tr><th style="${th}"></th><th style="${th}">الهدف</th><th style="${th}">الواقعي (من التسجيل)</th></tr></thead>
       <tbody>
-        <tr><td style="${td}"><b>إجمالي الجرعة اليومية</b></td><td style="${td}">${theory ? theory.tdd + ' وحدة (متوسط ' + theory.n + ' يوم)' : 'لا أيام مكتملة'}</td><td style="${td}">—</td><td style="${td}">—</td></tr>
-        <tr><td style="${td}"><b>معامل الكارب</b> (جم لكل وحدة)<br><small>500 ÷ الجرعة اليومية</small></td><td style="${td}">${icrTheory}</td><td style="${td}">${crAppr}</td><td style="${td}">${ip.length ? fmt(median(ip), 1) + ' (وسيط ' + ip.length + ' وجبة)' : 'لا وجبات بجرعة وكارب مسجلين'}</td></tr>
-        <tr><td style="${td}"><b>معامل التصحيح</b> (${mg ? 'مجم/دل' : 'مليمول'} لكل وحدة)<br><small>${mg ? '1800 ÷ الجرعة اليومية' : '100 ÷ الجرعة اليومية'}</small></td><td style="${td}">${isfTheory}</td><td style="${td}">${cfAppr}</td><td style="${td}">${medPer === null ? 'لا تصحيحات بقياس بعدها' : fmt(toU(medPer), dd) + ' (وسيط ' + cp.length + ' تصحيح)'}</td></tr>
-        <tr><td style="${td}"><b>ارتفاع بعد الوجبة</b> (بعد 1.5–3 س)</td><td style="${td}">—</td><td style="${td}">—</td><td style="${td}">${rs.length ? fmt(toU(median(rs)), dd) + ' (وسيط ' + rs.length + ' وجبة)' : '—'}</td></tr>
+        <tr><td style="${td}"><b>إجمالي الجرعة اليومية</b></td><td style="${td}">${tddTarget}</td><td style="${td}">${theory ? theory.tdd + ' وحدة (متوسط ' + theory.n + ' يوم)' : 'لا أيام مكتملة'}</td></tr>
+        <tr><td style="${td}"><b>معامل الكارب</b> (جم لكل وحدة)</td><td style="${td}">${goalCell(crAppr, icrTheory)}</td><td style="${td}">${ip.length ? fmt(median(ip), 1) + ' (وسيط ' + ip.length + ' وجبة)' : 'لا وجبات بجرعة وكارب مسجلين'}</td></tr>
+        <tr><td style="${td}"><b>معامل التصحيح</b> (${mg ? 'مجم/دل' : 'مليمول'} لكل وحدة)</td><td style="${td}">${goalCell(cfAppr, isfTheory)}</td><td style="${td}">${medPer === null ? 'لا تصحيحات بقياس بعدها' : fmt(toU(medPer), dd) + ' (وسيط ' + cp.length + ' تصحيح)'}</td></tr>
+        <tr><td style="${td}"><b>ارتفاع بعد الوجبة</b> (بعد 1.5–3 س)</td><td style="${td}">—</td><td style="${td}">${rs.length ? fmt(toU(median(rs)), dd) + ' (وسيط ' + rs.length + ' وجبة)' : '—'}</td></tr>
       </tbody>
     </table></div>
     <div style="font-size:12px;color:#64748b;margin-top:6px;line-height:1.7;">
-      الواقعي يتأثر بالأكل والنشاط والقاعدي والتأخر في القياس، فهو تقريب وليس قياساً دقيقاً. التصحيح الخالص فقط (بدون وجبة) يدخل الحساب. النظري يعتمد على اكتمال تسجيل الجرعات السريعة والقاعدي.
+      الهدف هو المكتوب في ملف الطفل أو إرشاد ISPAD العام (حسب الوزن أو متوسط الجرعة اليومية)، وهو للمقارنة والمناقشة مع الطبيب فقط وليس توصية بجرعة. الواقعي يتأثر بالأكل والنشاط والقاعدي والتأخر في القياس، فهو تقريب وليس قياساً دقيقاً. التصحيح الخالص فقط (بدون وجبة) يدخل الحساب.
     </div>
-    ${corrRows ? `<h4 style="margin:14px 0 6px;">التصحيحات المسجلة</h4><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;min-width:480px;"><thead><tr><th style="${th}">الوقت</th><th style="${th}">الوحدات</th><th style="${th}">قبل</th><th style="${th}">بعد 2–3 س</th><th style="${th}">الانخفاض لكل وحدة</th></tr></thead><tbody>${corrRows}</tbody></table></div>` : ''}
-    ${mealRows ? `<h4 style="margin:14px 0 6px;">الوجبات المسجلة بنشويات</h4><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;min-width:520px;"><thead><tr><th style="${th}">الوقت</th><th style="${th}">الوجبة</th><th style="${th}">نشويات (جم)</th><th style="${th}">جرعة الوجبة</th><th style="${th}">جم/وحدة</th><th style="${th}">الارتفاع بعدها</th></tr></thead><tbody>${mealRows}</tbody></table></div>` : ''}
+    ${corrRows ? `<h4 style="margin:14px 0 6px;">التصحيحات المسجلة</h4><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;min-width:480px;"><thead><tr><th style="${th}">الوقت</th><th style="${th}">الوحدات</th><th style="${th}">قبل</th><th style="${th}">بعد 2–3 س</th><th style="${th}">الانخفاض لكل وحدة</th></tr></thead><tbody>${corrRows}</tbody></table></div>${truncNote(corrEvents, 'تصحيحات')}` : ''}
+    ${mealRows ? `<h4 style="margin:14px 0 6px;">الوجبات المسجلة بنشويات</h4><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;min-width:520px;"><thead><tr><th style="${th}">الوقت</th><th style="${th}">الوجبة</th><th style="${th}">نشويات (جم)</th><th style="${th}">جرعة الوجبة</th><th style="${th}">جم/وحدة</th><th style="${th}">الارتفاع بعدها</th></tr></thead><tbody>${mealRows}</tbody></table></div>${truncNote(mealEvents, 'وجبات')}` : ''}
   </div>
   <div style="${box}border:1px solid ${notes.length ? '#fdba74' : '#bbf7d0'};">
     <h3 style="margin:0 0 4px 0;">🧾 اكتمال البيانات</h3>

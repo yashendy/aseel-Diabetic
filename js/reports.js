@@ -6,7 +6,7 @@ import {
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose } from './child-protocol.js';
 import { esc } from './ui-utils.js';
-import { renderTheoryVsActual, dayCompleteness, docInsulin } from './theory-vs-actual.js';
+import { renderTheoryVsActual, dayCompleteness, docInsulin } from './theory-vs-actual.js?v=2';
 
 function formatDecHour(dec) {
   const h = Math.floor(dec);
@@ -1287,4 +1287,4 @@ function closeDetail() {
   m.classList.add('hidden');
   document.body.style.overflow = '';
   if (_lastFocus && _lastFocus.focus) _lastFocus.focus();
-                }
+      }
