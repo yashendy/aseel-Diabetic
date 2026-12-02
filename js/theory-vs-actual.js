@@ -245,6 +245,113 @@ export function renderTheoryVsActual(el, ctx) {
   </div>`;
 }
 
+// ---------------- المقارنة اليومية لآخر 7 أيام (للطبيب) ----------------
+// جدول إضافي: صف لكل يوم، بدون تفاصيل وجبات. الهدف محسوب من معاملات ملف الطفل
+// (أو قواعد 500/100 التقديرية مع علامة "تقديري")، والواقعي من التسجيل. ليس توصية بجرعة.
+export function renderDailyComparison(el, ctx) {
+  if (!el) return;
+  const { data, days, proto, unit, todayISO } = ctx;
+  const mg = unit === 'mg/dL';
+  const toU = v => v === null || v === undefined ? null : (mg ? v * MGDL_PER_MMOL : v);
+  const dd = mg ? 0 : 1;
+
+  const t0 = n(proto?.limits?.target);
+  const tgtMmol = !(t0 > 0) ? 8.0 : (proto.unit === 'mg/dL' ? t0 / MGDL_PER_MMOL : t0);
+  const lo0 = n(proto?.limits?.low), hi0 = n(proto?.limits?.high);
+  const loM = !(lo0 > 0) ? 3.9 : (proto.unit === 'mg/dL' ? lo0 / MGDL_PER_MMOL : lo0);
+  const hiM = !(hi0 > 0) ? 10.0 : (proto.unit === 'mg/dL' ? hi0 / MGDL_PER_MMOL : hi0);
+  const cfRaw = n(proto?.CF);
+  const cfFile = cfRaw === null ? null : (proto.unit === 'mg/dL' ? cfRaw / MGDL_PER_MMOL : cfRaw);
+  const crFile = proto?.CR || {};
+
+  // متوسط الجرعة اليومية من الأيام المكتملة (للتقدير 500/100 عند غياب المعاملات)
+  const tddDays = (days || []).filter(d => d.key !== todayISO && d.basalConfirmed && d.dailyTDD > 0);
+  const tddAvg = mean(tddDays.map(d => d.dailyTDD));
+  const icrEst = tddAvg ? r1(500 / tddAvg) : null;
+  const isfEst = tddAvg ? r2(100 / tddAvg) : null;
+  let estUsed = false;
+
+  const week = (days || []).filter(d => d.key !== todayISO).slice(-7);
+  if (!week.length) { el.innerHTML = ''; return; }
+
+  const rowsHtml = week.map(d => {
+    let rowEst = false;
+    const rows = (data || []).filter(r => r.date === d.key);
+    const carbs = r1(rows.reduce((a, r) => a + (n(r.raw?.carbs) || 0), 0));
+    const actMeal = r1(rows.reduce((a, r) => a + (n(r.raw?.carbDose) ?? n(r.raw?.mealDose) ?? 0), 0));
+    const actCorr = r1(rows.reduce((a, r) => a + (n(r.raw?.correctionDose) || 0), 0));
+    const actBolus = d.dailyBolus ? r1(d.dailyBolus) : (actMeal + actCorr ? r1(actMeal + actCorr) : 0);
+
+    // هدف الوجبات: كارب كل وجبة ÷ معاملها (أو التقدير)
+    let tMeal = null;
+    for (const r of rows) {
+      const c = n(r.raw?.carbs);
+      if (!(c > 0)) continue;
+      const meal = mealOfSlot(r.slot);
+      let icr = meal ? n(crFile[meal]) : null;
+      if (icr === null) { icr = icrEst; estUsed = true; rowEst = true; }
+      if (icr === null || !(icr > 0)) continue;
+      tMeal = (tMeal || 0) + c / icr;
+    }
+    // هدف التصحيح: (السكر قبل الوجبة − الهدف) ÷ معامل التصحيح
+    let tCorr = null;
+    for (const r of rows) {
+      if (!String(r.slot).startsWith('PRE_')) continue;
+      if (!hasReading(r)) continue;
+      const g = mmolOf(r);
+      if (g === null || g <= tgtMmol) continue;
+      let cf = cfFile;
+      if (cf === null) { cf = isfEst; estUsed = true; rowEst = true; }
+      if (cf === null || !(cf > 0)) continue;
+      tCorr = (tCorr || 0) + (g - tgtMmol) / cf;
+    }
+    const tTot = (tMeal !== null || tCorr !== null) ? r1((tMeal || 0) + (tCorr || 0)) : null;
+
+    const gs = rows.filter(hasReading).map(mmolOf).filter(v => v !== null);
+    const lows = gs.filter(v => v < loM).length;
+    const highs = gs.filter(v => v > hiM).length;
+    const avg = gs.length ? fmt(toU(mean(gs)), dd) : '—';
+
+    const miss = dayCompleteness(d, hiM).primary;
+    const ex = miss.length > 0;
+    const dim = ex ? ' style="opacity:.55;"' : '';
+    const star = rowEst ? '*' : '';
+    const status = ex ? ('<span style="color:#b91c1c;">خارج المقارنة: ' + miss.join('، ') + '</span>') : '<span style="color:#166534;">مكتمل ✅</span>';
+
+    return `<tr${dim}><td style="${td}">${d.key.slice(5)}</td><td style="${td}">${carbs || '—'}</td>`
+      + `<td style="${td}">${ex || tMeal === null ? '—' : r1(tMeal) + star}</td><td style="${td}">${actMeal || '—'}</td>`
+      + `<td style="${td}">${ex || tCorr === null ? '—' : r1(tCorr) + star}</td><td style="${td}">${actCorr || '—'}</td>`
+      + `<td style="${td}"><b>${ex || tTot === null ? '—' : tTot + star}</b> / ${actBolus || '—'}</td>`
+      + `<td style="${td}">${d.basalConfirmed ? r1(d.dailyBasal) : 'غير مؤكدة'}</td>`
+      + `<td style="${td}">${lows ? '<span style="color:#b91c1c;">' + lows + '</span>' : '0'} / ${highs ? '<span style="color:#b45309;">' + highs + '</span>' : '0'}</td>`
+      + `<td style="${td}">${avg}</td><td style="${td};font-size:11px;">${status}</td></tr>`;
+  }).join('');
+
+  el.innerHTML = `
+  <div style="${box}">
+    <h3 style="margin:0 0 6px 0;">📅 المقارنة اليومية — آخر 7 أيام (للطبيب)</h3>
+    <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px;">
+      مقارنة تعليمية تساعد الدكتور في القرار، وليست توصية بجرعة ولا تغيّر أي قيمة في ملف الطفل.
+      الهدف محسوب من معاملات ملف الطفل (معامل الكارب لكل وجبة، ومعامل التصحيح مقابل هدف ${fmt(toU(tgtMmol), dd)} ${mg ? 'مجم/دل' : 'مليمول'}).
+    </div>
+    <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;min-width:640px;">
+      <thead><tr>
+        <th style="${th}">اليوم</th><th style="${th}">كارب (جم)</th>
+        <th style="${th}">هدف الوجبات</th><th style="${th}">واقعي الوجبات</th>
+        <th style="${th}">هدف التصحيح</th><th style="${th}">واقعي التصحيح</th>
+        <th style="${th}">إجمالي السريع هدف/واقعي</th><th style="${th}">قاعدي (تريسيبا)</th>
+        <th style="${th}">تحت ${fmt(toU(loM), dd)} / فوق ${fmt(toU(hiM), dd)}</th><th style="${th}">متوسط السكر</th><th style="${th}">الحالة</th>
+      </tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table></div>
+    <div style="font-size:12px;color:#64748b;margin-top:6px;line-height:1.7;">
+      ${estUsed ? '* تقديري: المعامل غير مسجل في ملف الطفل، فحُسب بقاعدة 500 ÷ الجرعة اليومية للكارب و100 ÷ الجرعة اليومية للتصحيح (بالمليمول). ' : ''}
+      الأيام ناقصة التسجيل تظهر باهتة وخارج المقارنة. هدف التصحيح يُحسب من قراءات قبل الوجبات فقط.
+    </div>
+  </div>`;
+}
+
 // محوّل لصفحة الطباعة: وثائق القياس الخام -> نفس شكل صفوف/أيام التقرير على الشاشة
 export function adaptRawDocs(docs) {
   return (docs || []).map((x, i) => ({

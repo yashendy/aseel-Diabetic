@@ -6,7 +6,7 @@ import {
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose } from './child-protocol.js';
 import { esc } from './ui-utils.js';
-import { renderTheoryVsActual, dayCompleteness, docInsulin } from './theory-vs-actual.js?v=2';
+import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, docInsulin } from './theory-vs-actual.js?v=3';
 
 function formatDecHour(dec) {
   const h = Math.floor(dec);
@@ -518,6 +518,7 @@ async function renderReport() {
     drawModalDayProfile([], unit);
     buildAI([], unit, []);
     try { renderTheoryVsActual($('tvaBox'), { data: [], days: [], proto: childProto, unit, todayISO: isoLocal(new Date()) }); } catch (e) { console.warn('tva', e); }
+    try { renderDailyComparison($('dailyBox'), { data: [], days: [], proto: childProto, unit, todayISO: isoLocal(new Date()) }); } catch (e) { console.warn('daily', e); }
     showLoader(false);
     return;
   }
@@ -559,6 +560,7 @@ async function renderReport() {
   drawModalDayProfile(data, unit);
   buildAI(data, unit, days);
   try { renderTheoryVsActual($('tvaBox'), { data, days, proto: childProto, unit, todayISO: isoLocal(new Date()) }); } catch (e) { console.warn('tva', e); }
+  try { renderDailyComparison($('dailyBox'), { data, days, proto: childProto, unit, todayISO: isoLocal(new Date()) }); } catch (e) { console.warn('daily', e); }
   showLoader(false);
 }
 
@@ -1287,4 +1289,4 @@ function closeDetail() {
   m.classList.add('hidden');
   document.body.style.overflow = '';
   if (_lastFocus && _lastFocus.focus) _lastFocus.focus();
-      }
+}
