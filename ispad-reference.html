@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مرجع ISPAD: معامل الكارب ومعامل التصحيح</title>
+  <style>
+    body{font-family:Tahoma,Arial,sans-serif;background:#f1f5f9;margin:0;color:#0f172a;line-height:1.9}
+    main{max-width:820px;margin:0 auto;padding:16px}
+    .card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(15,23,42,.08);padding:16px;margin:14px 0}
+    h1{font-size:20px;margin:8px 0}
+    h2{font-size:16px;margin:0 0 6px}
+    .warn{background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;padding:10px 12px;font-size:14px}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{border-bottom:1px solid #e2e8f0;padding:6px 8px;text-align:center}
+    th{background:#f8fafc}
+    code{background:#f1f5f9;padding:1px 6px;border-radius:6px;direction:ltr;unicode-bidi:embed}
+    a{color:#0369a1}
+  </style>
+</head>
+<body>
+<main>
+  <a href="javascript:history.back()">← رجوع</a>
+  <h1>📐 مرجع: كيف يُحسب معامل الكارب ومعامل التصحيح</h1>
+  <div class="warn">
+    هذه الصفحة للتعليم والمقارنة فقط، وليست توصية بجرعة. هذه القواعد نقطة بداية تقريبية، والدكتور هو الذي يحدد القيم الخاصة بالطفل ويعدّلها. المنصة لا تغيّر أي قيمة في ملف الطفل تلقائياً.
+  </div>
+
+  <div class="card">
+    <h2>1) معامل الكارب (ICR): كم جرام نشويات تغطيها وحدة واحدة</h2>
+    <p><b>قاعدة الـ 500:</b> <code>500 ÷ إجمالي الجرعة اليومية</code> (القاعدي + السريع). تُستخدم كنسبة مبدئية عند بدء عدّ الكارب.</p>
+    <p>قد تحتاج تعديلاً: جرعة أكبر للفطار (مقاومة أعلى للأنسولين) وأقل لوجبة قبل أو بعد الرياضة. للصغار في سن ما قبل المدرسة قد يُستخدم <code>330</code> أو <code>250</code> بدل 500 (يعطي من 50% إلى 100% أنسولين أكثر).</p>
+    <p><b>من الواقع:</b> نسبة وجبة معينة = جرامات الكارب ÷ جرعة الوجبة بالوحدات. وهذه غالباً أدق طريقة لوجبة بعينها، خصوصاً الفطار.</p>
+  </div>
+
+  <div class="card">
+    <h2>2) معامل التصحيح (ISF/CF): كم ينزل السكر بوحدة واحدة</h2>
+    <table>
+      <thead><tr><th>الوحدة</th><th>القاعدة</th></tr></thead>
+      <tbody>
+        <tr><td>مليمول/لتر</td><td><code>100 ÷ إجمالي الجرعة اليومية</code></td></tr>
+        <tr><td>مجم/دل</td><td><code>1800 ÷ إجمالي الجرعة اليومية</code></td></tr>
+        <tr><td>مجم/دل (الأكثر مقاومة للأنسولين)</td><td><code>1500 ÷ إجمالي الجرعة اليومية</code></td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:13px;color:#475569">حسب النص، قاعدة 1500 تُذكر للمجموعات الأكثر مقاومة للأنسولين، وتُستخدم أيضاً مع الأنسولين العادي (Regular) في التصحيح.</p>
+  </div>
+
+  <div class="card">
+    <h2>3) كيف نقارن النظري بالواقعي</h2>
+    <ul>
+      <li>إذا كان الفرق بين قياس ما قبل الوجبة وما بعدها أكثر من 2 إلى 3 مليمول/لتر (36 إلى 54 مجم/دل)، فهذا مؤشر لمراجعة الجرعة مع الدكتور.</li>
+      <li>القياس بعد الوجبة يكون عند ذروة الأنسولين (حوالي 1.5 إلى 2 ساعة بعد الحقنة) لمعرفة أثر جرعة الوجبة.</li>
+      <li>الأنسولين السريع يُنتج معظم أثره خلال 2 إلى 3 ساعات.</li>
+      <li>الدهون والبروتين يؤثران على الاحتياج، فتُراعى عند الحكم على جرعة الوجبة.</li>
+      <li>التعديلات تُبنى على نمط يتكرر عبر عدة أيام، لا على قراءة واحدة.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>المصدر</h2>
+    <p>ISPAD Clinical Practice Consensus Guidelines 2022: Insulin treatment in children and adolescents with diabetes (Cengiz وآخرون)، الفصل 9.<br>
+    <a href="https://www.ispad.org/static/683e33fd-2575-46e6-854de074e692451e/Ch9-InsulinISPAD2022.pdf" target="_blank" rel="noopener">فتح الفصل (PDF)</a></p>
+  </div>
+</main>
+</body>
+</html>

@@ -3,6 +3,7 @@ import { auth, db } from './firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where, orderBy } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit, classifyGlucose } from './child-protocol.js';
+import { renderTheoryVsActual, dayCompleteness, adaptRawDocs, daysFromRows, docInsulin } from './theory-vs-actual.js';
 
 // حقن التنسيق المعتمد لمنصة أسيل تلقائياً داخل الصفحة لضمان ظهوره دائماً بدون مشاكل مسارات أو كاش
 (function injectPrintStyles() {
@@ -371,6 +372,15 @@ onAuthStateChanged(auth, async (user) => {
       renderSummaryPieChart(summaryPage, data, displayUnit);
       renderModalDayPrint(summaryPage, data, displayUnit);
       renderSmartChildReport(summaryPage, data, displayUnit, childData, basalMap, allDates);
+      try {
+        const tvaPage = document.createElement('div');
+        tvaPage.className = 'print-page';
+        tvaPage.innerHTML = '<div id="tvaPrintBox" style="padding:8px 14px;"></div><div class="footer">ملحق: النظري مقابل الواقعي واكتمال البيانات (للمقارنة التعليمية فقط) — منصة أسيل لرعاية أطفال السكري</div>';
+        container.appendChild(tvaPage);
+        const rows = adaptRawDocs(data);
+        const tvaDays = daysFromRows(rows, basalMap, allDates).filter(d => d._n > 0 || d.basalConfirmed);
+        renderTheoryVsActual(tvaPage.querySelector('#tvaPrintBox'), { data: rows, days: tvaDays, proto: childProto || getProtocol(childData), unit: displayUnit, todayISO: localDateISO() });
+      } catch (e) { console.warn('tva print', e); }
     }
 
     sanitizeGlyphs(container);
@@ -530,7 +540,7 @@ function createDayRow(dateStr, dayData, child, displayUnit, basalMap = {}) {
   let dailyCarbs = 0, dailyBolus = 0;
   dayData.forEach(m => {
     dailyCarbs += Number(m.carbs) || 0;
-    dailyBolus += Number(m.totalInsulin || m.correctionDose || m.totalDose || m.dose) || 0;
+    dailyBolus += docInsulin(m) || 0;
   });
 
   const p = childProto || getProtocol(child);
@@ -577,13 +587,13 @@ function createDayRow(dateStr, dayData, child, displayUnit, basalMap = {}) {
     });
 
     if (key === 'NIGHT_AM') {
-      html += `<div class="cell v-cell">${matches.map(x => { const iv = Number(x.totalInsulin || x.correctionDose || x.totalDose || x.dose || 0); return `${x.displayValue !== null ? `<div class="val ${classFor(x.displayValue, displayUnit)}">${x.displayValue}</div>` : ''}${iv > 0 ? `<span class="i-badge">💉 ${round1(iv)}U</span>` : ''}`; }).join('')}</div>`;
+      html += `<div class="cell v-cell">${matches.map(x => { const iv = docInsulin(x); return `${x.displayValue !== null ? `<div class="val ${classFor(x.displayValue, displayUnit)}">${x.displayValue}</div>` : ''}${iv > 0 ? `<span class="i-badge">💉 ${round1(iv)}U</span>` : ''}`; }).join('')}</div>`;
       return;
     }
     const reads = matches.filter(z => !z.doseOnly);
     const m = matches.length ? (reads.length ? reads[reads.length - 1] : matches[matches.length - 1]) : null;
     const extraIns = matches.filter(z => z.doseOnly && z !== m).reduce((s, z) => s + (Number(z.totalDose) || 0), 0);
-    const ins = m ? Number(m.totalInsulin || m.correctionDose || m.totalDose || m.dose || 0) + extraIns : 0;
+    const ins = m ? docInsulin(m) + extraIns : 0;
     const carbs = m ? Number(m.carbs || 0) : 0;
 
     html += `<div class="cell v-cell">
@@ -596,6 +606,22 @@ function createDayRow(dateStr, dayData, child, displayUnit, basalMap = {}) {
   });
 
   row.innerHTML = html;
+  try {
+    if (!isBlank && dayData.length && dateStr !== localDateISO()) {
+      const pp = childProto || getProtocol(child);
+      const hi = pp.limits && pp.limits.high != null ? (pp.unit === 'mg/dL' ? pp.limits.high / MGDL_PER_MMOL : pp.limits.high) : null;
+      const rr = adaptRawDocs(dayData);
+      const dd = daysFromRows(rr, { [dateStr]: basalMap[dateStr] }, [dateStr])[0];
+      const cmp = dayCompleteness(dd, hi);
+      const tc = row.children[1];
+      if (tc && cmp.primary.length) {
+        const w = document.createElement('div');
+        w.style.cssText = 'background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:4px;padding:1px 3px;font-size:8.5px;font-weight:800;line-height:1.2;margin-top:2px;';
+        w.textContent = 'تسجيل ناقص: ' + cmp.primary.join('، ');
+        tc.appendChild(w);
+      }
+    }
+  } catch (e) { console.warn('day completeness', e); }
   return row;
 }
 
@@ -684,7 +710,7 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
   allDates.forEach(dStr => {
     const dayMatches = allData.filter(d => d.date === dStr);
     let dayBolus = 0;
-    dayMatches.forEach(m => { dayBolus += Number(m.totalInsulin || m.correctionDose || m.totalDose || m.dose) || 0; });
+    dayMatches.forEach(m => { dayBolus += docInsulin(m) || 0; });
     const dayBasal = basalMap[dStr] != null ? basalMap[dStr] : defaultBasal;
     if (basalMap[dStr] != null) {
       totalBasalSum += dayBasal;
