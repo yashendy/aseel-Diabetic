@@ -3,7 +3,7 @@ import { auth, db } from './firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where, orderBy } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit, classifyGlucose } from './child-protocol.js';
-import { renderTheoryVsActual, dayCompleteness, adaptRawDocs, daysFromRows, docInsulin } from './theory-vs-actual.js';
+import { renderTheoryVsActual, dayCompleteness, adaptRawDocs, daysFromRows, docInsulin } from './theory-vs-actual.js?v=2';
 
 // حقن التنسيق المعتمد لمنصة أسيل تلقائياً داخل الصفحة لضمان ظهوره دائماً بدون مشاكل مسارات أو كاش
 (function injectPrintStyles() {
@@ -131,6 +131,12 @@ import { renderTheoryVsActual, dayCompleteness, adaptRawDocs, daysFromRows, docI
     .final-page .doctor-sign-row { margin-top: 5px; padding: 4px 10px; font-size: 10px; line-height: 1.3; }
     .final-page .doctor-sign-row div { line-height: 1.3; }
     .final-page .footer { margin-top: 3px; padding-top: 3px; }
+    .print-page #tvaPrintBox > div { padding: 6px 10px !important; margin: 0 0 6px 0 !important; box-shadow: none !important; border: 1px solid #e2e8f0 !important; border-radius: 8px !important; }
+    .print-page #tvaPrintBox div { font-size: 10.5px !important; }
+    .print-page #tvaPrintBox table th, .print-page #tvaPrintBox table td { padding: 2px 4px !important; font-size: 10px !important; }
+    .print-page #tvaPrintBox h3 { font-size: 12px !important; margin: 0 0 3px 0 !important; }
+    .print-page #tvaPrintBox h4 { font-size: 11px !important; margin: 6px 0 3px !important; }
+    .print-page #tvaPrintBox ul { line-height: 1.5 !important; }
     .cmp-card { align-items: stretch !important; justify-content: flex-start !important; text-align: right !important; }
     .cmp-sub { font-size: 8.5px; color: #64748b; margin-bottom: 2px; }
     .cmp-mini { width: 100%; border-collapse: collapse; font-size: 9.5px; }
@@ -337,7 +343,7 @@ onAuthStateChanged(auth, async (user) => {
 
     const weeks = isBlank ? [buildBlankSevenDays()] : chunkIntoWeeks(fromDate, toDate);
     const allDates = weeks.flat();
-    const totalPagesCount = isBlank ? weeks.length : (weeks.length + 2);
+    const totalPagesCount = isBlank ? weeks.length : (weeks.length + 3);
 
     if (!isBlank) container.appendChild(createCoverPage(childData, data, displayUnit, fromDate, toDate, totalPagesCount));
 
@@ -374,12 +380,13 @@ onAuthStateChanged(auth, async (user) => {
       renderSmartChildReport(summaryPage, data, displayUnit, childData, basalMap, allDates);
       try {
         const tvaPage = document.createElement('div');
+        tvaPage.style.padding = '6mm 10mm';
         tvaPage.className = 'print-page';
-        tvaPage.innerHTML = '<div id="tvaPrintBox" style="padding:8px 14px;"></div><div class="footer">ملحق: النظري مقابل الواقعي واكتمال البيانات (للمقارنة التعليمية فقط) — منصة أسيل لرعاية أطفال السكري</div>';
+        tvaPage.innerHTML = '<div id="tvaPrintBox" style="padding:4px 10px;"></div><div class="footer">صفحة ' + totalPagesCount + ' من ' + totalPagesCount + ' — ملحق: الهدف مقابل الواقعي واكتمال البيانات (للمقارنة التعليمية فقط) — منصة أسيل لرعاية أطفال السكري</div>';
         container.appendChild(tvaPage);
         const rows = adaptRawDocs(data);
         const tvaDays = daysFromRows(rows, basalMap, allDates).filter(d => d._n > 0 || d.basalConfirmed);
-        renderTheoryVsActual(tvaPage.querySelector('#tvaPrintBox'), { data: rows, days: tvaDays, proto: childProto || getProtocol(childData), unit: displayUnit, todayISO: localDateISO() });
+        renderTheoryVsActual(tvaPage.querySelector('#tvaPrintBox'), { data: rows, days: tvaDays, proto: childProto || getProtocol(childData), unit: displayUnit, todayISO: localDateISO(), print: true });
       } catch (e) { console.warn('tva print', e); }
     }
 
@@ -906,7 +913,7 @@ ${cmpHtml}
       </div>
     </div>
 
-    <div class="footer">صفحة ${totalPages} من ${totalPages} (نهاية التقرير الطبي) — منصة أسيل لرعاية أطفال السكري</div>
+    <div class="footer">صفحة ${totalPages - 1} من ${totalPages} — منصة أسيل لرعاية أطفال السكري</div>
   `;
   return div;
 }
@@ -1129,4 +1136,4 @@ function renderSmartChildReport(summaryPage, list, displayUnit, child, basalMap,
       <div style="color:#1d4ed8; font-size:11px; font-weight:700;">💡 التوصية: ${p.rec}</div>
     </div>
   `).join('');
-}
+        }
