@@ -25,11 +25,18 @@ export function loadZXing() {
   if (typeof window !== 'undefined' && window.ZXing) return Promise.resolve(window.ZXing);
   if (!zxingPromise) {
     zxingPromise = new Promise((resolve, reject) => {
-      const el = document.createElement('script');
-      el.src = new URL('./vendor/zxing-library.min.js', import.meta.url).href;
-      el.onload = () => (window.ZXing ? resolve(window.ZXing) : reject(new Error('zxing missing')));
-      el.onerror = () => { zxingPromise = null; reject(new Error('zxing load failed')); };
-      document.head.appendChild(el);
+      // The library is stored as two same-origin text parts (GitHub upload size limit). Join them and load as one script.
+      const parts = ['zxing-library.part1.js', 'zxing-library.part2.js'].map(n => new URL('./vendor/' + n, import.meta.url).href);
+      Promise.all(parts.map(u => fetch(u).then(r => { if (!r.ok) throw new Error('zxing part ' + r.status); return r.text(); })))
+        .then(txt => {
+          const el = document.createElement('script');
+          const url = URL.createObjectURL(new Blob([txt.join('')], { type: 'text/javascript' }));
+          el.src = url;
+          el.onload = () => { URL.revokeObjectURL(url); window.ZXing ? resolve(window.ZXing) : reject(new Error('zxing missing')); };
+          el.onerror = () => { URL.revokeObjectURL(url); zxingPromise = null; reject(new Error('zxing load failed')); };
+          document.head.appendChild(el);
+        })
+        .catch(e => { zxingPromise = null; reject(e); });
     });
   }
   return zxingPromise;
