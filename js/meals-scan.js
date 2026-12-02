@@ -40,7 +40,9 @@ function showCard(info, { fromLibrary, onAdd, onRequest }) {
 }
 
 async function findLibraryItem(code) {
-  const snap = await getDocs(query(collection(db, 'admin', 'global', 'foodItems'), where('barcode', '==', code), limit(1)));
+  const col = collection(db, 'admin', 'global', 'foodItems');
+  let snap = await getDocs(query(col, where('barcode', '==', code), limit(1)));
+  if (snap.empty) snap = await getDocs(query(col, where('barcodes', 'array-contains', code), limit(1)));  // extra codes (box / bag)
   if (snap.empty) return null;
   return { id: snap.docs[0].id, data: snap.docs[0].data() };
 }
@@ -62,6 +64,8 @@ async function applyCode(raw) {
     const hit = await findLibraryItem(code);
     if (hit) {
       info.textContent = 'موجود في المكتبة.';
+      // The list search matches the main barcode only. When the scanned code is an extra one, search by the main code so the item is listed.
+      if (hit.data.barcode && hit.data.barcode !== code) { box.value = hit.data.barcode; box.dispatchEvent(new Event('input')); }
       showCard(libraryToInfo({ ...hit.data, barcode: code }), {
         fromLibrary: true,
         onAdd: b => {
