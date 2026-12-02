@@ -1,7 +1,7 @@
 // js/food-items.js — إدارة مكتبة الطعام (الأدمن)
 
 import { db, auth } from './firebase-config.js';
-import { isValidBarcode, normalizeBarcode } from './barcode.js';
+import { isValidBarcode, normalizeBarcode, scan, scannerSupported, lookupOpenFoodFacts } from './barcode.js';
 
 import {
 
@@ -1900,3 +1900,37 @@ async function handleAddCustomCategory() {
   }
 
 }
+
+// ===== Barcode -> Open Food Facts prefill (admin form). Only the barcode number leaves the device.
+// Fills name / carbs per 100 g / barcode, marks source 'import' and verified OFF. Never saves: the admin reviews and presses save.
+(function initBarcodeFetch() {
+  const info = $('offInfo'); if (!info) return;
+  let session = null;
+  const stopScan = () => { try { session?.stop(); } catch { /* ignore */ } session = null; $('offVideo').style.display = 'none'; };
+  const fire = id => $(id).dispatchEvent(new Event('input', { bubbles: true }));
+  async function fetchAndFill(raw) {
+    const code = normalizeBarcode(raw);
+    if (!isValidBarcode(code)) { info.textContent = 'رقم الباركود غير صحيح'; return; }
+    $('barcode').value = code;
+    info.textContent = 'جاري البحث في Open Food Facts...';
+    let r;
+    try { r = await lookupOpenFoodFacts(code); } catch { info.textContent = 'تعذر الاتصال بـ Open Food Facts'; return; }
+    if (!r || !r.name) { info.textContent = 'غير موجود في Open Food Facts. أدخل البيانات يدوياً.'; return; }
+    if ($('name').value.trim() && !confirm('استبدال الاسم والكربوهيدرات بقيم Open Food Facts؟')) { info.textContent = 'لم يتغير شيء'; return; }
+    setVal('name', r.name); fire('name');
+    if (r.carbs100g != null) { setVal('carbs_g', r.carbs100g); fire('carbs_g'); }
+    ensureOption($('source'), 'import', 'استيراد خارجي'); $('source').value = 'import';
+    $('verified').checked = false;
+    info.textContent = `تم الملء من Open Food Facts (غير موثّق)${r.carbs100g == null ? '، الكربوهيدرات غير متوفرة فأدخلها يدوياً' : ''}. راجع القيم مع ملصق العبوة ثم احفظ.`;
+  }
+  $('btnBarcodeFetch').onclick = () => fetchAndFill($('barcode').value);
+  $('barcode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fetchAndFill($('barcode').value); } });
+  $('btnBarcodeScan').onclick = async () => {
+    if (session) { stopScan(); return; }
+    if (!scannerSupported()) { info.textContent = 'الكاميرا غير مدعومة هنا، اكتب الرقم.'; return; }
+    $('offVideo').style.display = 'block'; info.textContent = '';
+    try { session = scan($('offVideo')); const code = await session.promise; stopScan(); if (code) await fetchAndFill(code); }
+    catch { stopScan(); info.textContent = 'تعذر تشغيل الكاميرا، اكتب الرقم.'; }
+  };
+  $('edit-dialog')?.addEventListener('close', stopScan);
+})();
