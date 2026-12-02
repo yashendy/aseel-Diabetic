@@ -1,6 +1,7 @@
 // js/food-items.js — إدارة مكتبة الطعام (الأدمن)
 
 import { db, auth } from './firebase-config.js';
+import { isValidBarcode, normalizeBarcode } from './barcode.js';
 
 import {
 
@@ -843,12 +844,14 @@ function openEditor(id, opts = {}) {
     ensureOption($('source'), storedSrc, storedSrc);
 
     $('source').value = storedSrc;
+    $('barcode').value = typeof f.barcode === 'string' ? f.barcode : '';
 
   } else {
 
     $('category').value = 'أخرى';
 
     $('source').value = editing.kind === 'recipe' ? 'recipe' : 'manual';
+    $('barcode').value = '';
 
   }
 
@@ -920,7 +923,7 @@ function collectForm() {
 
     units: units.length ? units : [{ label: '100 جرام', grams: 100 }],
 
-    tags: activeTags(), allergens: activeAllergens(), source: $('source').value, verified: $('verified').checked,
+    tags: activeTags(), allergens: activeAllergens(), source: $('source').value, verified: $('verified').checked, barcode: normalizeBarcode($('barcode').value),
 
     kind: editing.kind, recipe: null
 
@@ -1169,6 +1172,10 @@ async function onSave(e) {
   const dup = cache.find(x => x.id !== editing.id && !isArchived(x) && (x.normalizedName || normAr(x.name)) === nn);
 
   if (dup) warnings.push(`يوجد صنف بنفس الاسم بالفعل ("${dup.name}").`);
+  if (f.barcode) {
+    if (!isValidBarcode(f.barcode)) errors.push('الباركود غير صحيح (يجب أن يكون EAN-13 أو EAN-8 أو UPC-A برقم تحقق سليم).');
+    else { const bd = cache.find(x => x.id !== editing.id && x.barcode === f.barcode); if (bd) errors.push(`هذا الباركود مسجل لصنف آخر ("${bd.name}").`); }
+  }
 
   if (editing.kind === 'recipe' && editing.ingredients.length === 0) errors.push('أضف مكوناً واحداً على الأقل للوصفة.');
 
@@ -1210,7 +1217,7 @@ async function onSave(e) {
 
       name: f.name, category: f.category, kind: f.kind, per100, units: f.units, tags: f.tags, allergens: f.allergens, source: f.source,
 
-      verified: f.verified, kcalEstimated, recipe: f.recipe,
+      verified: f.verified, kcalEstimated, recipe: f.recipe, barcode: f.barcode || null,
 
       image: { path: editing.imagePath || '', url: safeUrl($('imageUrl').value), thumb: editing.thumb || '' },
 
@@ -1314,7 +1321,7 @@ async function onDelete() {
 
 // ============================================================
 
-const FIELD_LABEL = { name: 'الاسم', category: 'الفئة', per100: 'القيم الغذائية', units: 'المقادير', tags: 'الوسوم', allergens: 'الحساسية', isActive: 'الحالة', verified: 'التوثيق', source: 'المصدر', kind: 'النوع', recipe: 'الوصفة', '*': 'الصنف كاملاً' };
+const FIELD_LABEL = { name: 'الاسم', category: 'الفئة', per100: 'القيم الغذائية', units: 'المقادير', tags: 'الوسوم', allergens: 'الحساسية', isActive: 'الحالة', verified: 'التوثيق', source: 'المصدر', kind: 'النوع', recipe: 'الوصفة', barcode: 'الباركود', '*': 'الصنف كاملاً' };
 
 const ACTION_LABEL = { create: '➕ إنشاء', update: '✏️ تعديل', archive: '🗄️ أرشفة', restore: '♻️ استرجاع', verify: '✅ توثيق', delete: '🗑️ حذف', import: '📥 استيراد' };
 
@@ -1893,4 +1900,3 @@ async function handleAddCustomCategory() {
   }
 
 }
-
