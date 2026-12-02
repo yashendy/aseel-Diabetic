@@ -34,9 +34,8 @@
 |---|---|
 | `index`, `register`, `forgot`, `pending` | الدخول، إنشاء حساب، استعادة كلمة المرور، انتظار اعتماد الطبيب |
 | `parent`, `add-child`, `child-edit`, `child` | لوحة الأهل، إضافة طفل، الملف الطبي، لوحة الطفل |
-| `measurements`, `meals`, `labs`, `visits`, `analytics` | القياسات، حاسبة الوجبات، التحاليل، الزيارات، التحليلات |
+| `measurements`, `meals`, `labs`, `visits` | القياسات، حاسبة الوجبات، التحاليل، الزيارات |
 | `reports`, `reports-print` | التقرير السريري وصفحة الطباعة/PDF |
-| `share-access` | مشاركة بيانات الطفل مع الطبيب بكود ربط |
 | `doctor-dashboard`, `doctor-child` | بوابة الطبيب ومحطة المريض |
 | `admin`, `food-items`, `admin-import` | الإدارة: اعتماد الأطباء، مكتبة الأغذية، استيراد USDA |
 
