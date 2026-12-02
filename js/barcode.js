@@ -1,6 +1,6 @@
 // js/barcode.js - barcode helpers for the food library. No Firebase.
 // scan(): uses the browser BarcodeDetector API (Chrome/Android, some others). If it is missing the caller
-// shows manual entry. lookupOpenFoodFacts(): public product lookup, sends ONLY the barcode number.
+// shows manual entry.  No network requests.
 
 export const normalizeBarcode = s => String(s ?? '').replace(/\D/g, '');
 
@@ -34,17 +34,4 @@ export function scan(videoEl) {
     return null;
   })();
   return { promise, stop };
-}
-
-// Info only (never saved automatically). Per-100g carbs may be missing; names can be wrong.
-export async function lookupOpenFoodFacts(code, fetchFn = fetch) {
-  const c = normalizeBarcode(code);
-  if (!isValidBarcode(c)) return null;
-  const url = `https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=product_name,nutriments`;
-  const r = await fetchFn(url);
-  if (!r.ok) return null;
-  const j = await r.json();
-  if (j.status !== 1 || !j.product) return null;
-  const carbs = Number(j.product.nutriments?.carbohydrates_100g);
-  return { code: c, name: j.product.product_name || '', carbs100g: Number.isFinite(carbs) ? carbs : null };
 }
