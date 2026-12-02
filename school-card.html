@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>بطاقة طوارئ السكري للمدرسة</title>
+  <link rel="icon" href="favicon.png" />
+  <style>
+    body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f4f6fb;margin:0;color:#0f172a}
+    .wrap{max-width:820px;margin:0 auto;padding:14px}
+    .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+    .bar a,.bar button{padding:8px 14px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#334155;text-decoration:none;font:inherit;cursor:pointer}
+    .bar .primary{background:#2563eb;color:#fff;border-color:#2563eb}
+    .sheet{background:#fff;border:2px solid #0f172a;border-radius:12px;padding:16px}
+    h1{font-size:20px;margin:0 0 4px;text-align:center} .sub{text-align:center;color:#475569;font-size:12px;margin-bottom:10px}
+    h2{font-size:14px;margin:10px 0 4px;padding:3px 8px;background:#0f172a;color:#fff;border-radius:6px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+    .f{display:flex;gap:6px;align-items:baseline;font-size:13px}
+    .f b{white-space:nowrap}
+    .f input,.f textarea{flex:1;min-width:0;border:0;border-bottom:1px solid #94a3b8;font:inherit;padding:2px 4px;background:transparent}
+    .full{grid-column:1 / -1}
+    ul{margin:4px 0;padding-inline-start:18px;font-size:13px;line-height:1.6}
+    .red{border:2px solid #b91c1c;border-radius:8px;padding:6px 10px;background:#fef2f2}
+    .red h3{margin:0 0 3px;font-size:14px;color:#b91c1c}
+    .foot{font-size:10.5px;color:#475569;margin-top:8px}
+    .lim{display:flex;gap:10px;font-size:13px;flex-wrap:wrap}
+    .lim span{border:1px solid #cbd5e1;border-radius:8px;padding:3px 8px}
+    @page{size:A4;margin:10mm}
+    @media print{
+      body{background:#fff} .bar,.noprint{display:none!important} .wrap{padding:0;max-width:none}
+      .sheet{border-radius:0;padding:8px;font-size:12px} .f input,.f textarea{border-bottom:1px solid #000}
+      h2{-webkit-print-color-adjust:exact;print-color-adjust:exact} .red{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <a href="child.html" id="back">⬅️ رجوع</a>
+    <button class="primary" id="printBtn">🖨️ طباعة / حفظ PDF</button>
+    <span class="noprint" style="font-size:12px;color:#64748b">الحقول الفارغة تعبّئها بخط اليد أو هنا. تُحفظ على هذا الجهاز فقط.</span>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <h1>بطاقة طوارئ السكري للمدرسة / الحضانة</h1>
+    <div class="sub">هذه البطاقة لا تحتوي سجلاً طبياً أو قراءات أو جرعات. القرارات العلاجية من خطة الطبيب المكتوبة.</div>
+
+    <h2>الطفل</h2>
+    <div class="grid">
+      <div class="f"><b>الاسم:</b><input id="name"></div>
+      <div class="f"><b>العمر:</b><input id="age"></div>
+      <div class="f full"><b>الحالة:</b><span>مصاب/ة بالسكري ويستخدم/تستخدم الإنسولين</span></div>
+      <div class="f full"><b>حساسية أو ملاحظات مهمة:</b><input id="allergy"></div>
+    </div>
+
+    <h2>أرقام التواصل (اتصل أولاً)</h2>
+    <div class="grid">
+      <div class="f"><b>ولي الأمر 1:</b><input id="p1" inputmode="tel" dir="ltr"></div>
+      <div class="f"><b>ولي الأمر 2:</b><input id="p2" inputmode="tel" dir="ltr"></div>
+      <div class="f"><b>الطبيب المعالج:</b><input id="doc"></div>
+      <div class="f"><b>رقم الطبيب/العيادة:</b><input id="docPhone" inputmode="tel" dir="ltr"></div>
+      <div class="f full"><b>الطوارئ:</b><input id="emerg" placeholder="رقم الطوارئ المحلي"></div>
+    </div>
+
+    <h2>حدود الجلوكوز (من إعدادات الطفل)</h2>
+    <div class="lim" id="limits">—</div>
+
+    <h2>انخفاض السكر (هبوط)</h2>
+    <ul>
+      <li>الأعراض: جوع، رعشة، تعرق، شحوب، عصبية، دوخة، ثم ضعف وارتباك.</li>
+      <li>افحص السكر فوراً. إن لم يمكن الفحص والأعراض موجودة فاعتبره هبوطاً.</li>
+      <li>إذا كان السكر 3.9 مليمول/ل (70 مجم/دل) أو أقل: أعطِ سكراً سريع المفعول (عصير فواكه، أقراص جلوكوز، حلوى صلبة).</li>
+      <li>أعد الفحص بعد 15 دقيقة وكرر العلاج إن استمر الهبوط. لا تترك الطفل وحده حتى يتحسن.</li>
+    </ul>
+    <div class="grid">
+      <div class="f full"><b>كمية السكر السريع حسب خطة الطبيب:</b><input id="hypoAmt"></div>
+    </div>
+
+    <div class="red">
+      <h3>🚨 هبوط شديد (فقدان وعي أو تشنجات)</h3>
+      <ul>
+        <li>ضع الطفل في وضع الإفاقة (على الجانب). لا تعطِ شيئاً عن طريق الفم.</li>
+        <li>اتصل بالطوارئ فوراً ثم بولي الأمر.</li>
+        <li>الجلوكاجون هو العلاج الموصى به للهبوط الشديد إن كان متوفراً ومصرحاً به ومن دُرّب عليه.</li>
+      </ul>
+      <div class="grid"><div class="f"><b>مكان الجلوكاجون:</b><input id="glucagon"></div><div class="f"><b>من مدرَّب عليه:</b><input id="trained"></div></div>
+    </div>
+
+    <h2>ارتفاع السكر (فوق 10 مليمول/ل أو 180 مجم/دل)</h2>
+    <ul>
+      <li>إذا كان الطفل بخير: شجعه على شرب الماء بكثرة واسمح له بدخول الحمام.</li>
+      <li>افحص الكيتون حسب خطة الطبيب أو إذا ظهر غثيان.</li>
+      <li>إذا ظهر قيء أو ارتباك أو نَفَس سريع وعميق أو صعوبة تنفس: اتصل بالطوارئ وولي الأمر فوراً.</li>
+    </ul>
+
+    <h2>ملاحظات خاصة</h2>
+    <div class="f full"><textarea id="notes" rows="2"></textarea></div>
+
+    <div class="foot">المصدر: ISPAD Clinical Practice Consensus Guidelines 2022، الفصل 22 (الدعم في المدرسة، الجدول 2). معلومات عامة لا تغني عن خطة الطبيب. لا تتضمن هذه البطاقة أي جرعة إنسولين.</div>
+  </div>
+</div>
+<script type="module" src="js/school-card.js"></script>
+</body>
+</html>
