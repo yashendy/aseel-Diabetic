@@ -49,6 +49,10 @@ async function applyCode(raw) {
   const code = normalizeBarcode(raw);
   const info = $('scanInfo');
   if (!isValidBarcode(code)) { info.textContent = 'رقم الباركود غير صحيح'; return; }
+  // The library list only shows foods on the "all" tab. On favorites / most-used / presets the scanned item is not in the
+  // list, so the card's add button found nothing and added nothing. Switch to "all" first (this also re-renders the list).
+  const allTab = document.querySelector('#libTabs .lib-tab[data-tab="all"]');
+  if (allTab && !allTab.classList.contains('active')) allTab.click();
   const box = $('searchBox');
   box.value = code;
   box.dispatchEvent(new Event('input'));   // meals.js re-renders the list
@@ -62,7 +66,7 @@ async function applyCode(raw) {
         fromLibrary: true,
         onAdd: b => {
           const add = document.querySelector(`#itemsGrid [data-id="${CSS.escape(hit.id)}"] button[data-act="add"]`);
-          if (add) { add.click(); b.disabled = true; b.textContent = 'تمت الإضافة'; } else { info.textContent = 'اختر الصنف من القائمة بالأسفل لإضافته.'; }
+          if (add) { add.click(); b.disabled = true; b.textContent = 'تمت الإضافة'; } else { info.textContent = 'تعذر إضافة الصنف من هنا. اضغط زر الإضافة على الصنف في القائمة بالأسفل.'; }
         }
       });
       return;
