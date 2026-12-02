@@ -51,7 +51,10 @@ function ean13Modules(code) {
   return m + '101';
 }
 test('bundled ZXing decodes an EAN-13 image', () => {
-  const ZX = require('../js/vendor/zxing-library.min.js');
+  const fs = require('node:fs'), vm = require('node:vm');
+  const src0 = ['part1', 'part2'].map(n => fs.readFileSync(new URL('../js/vendor/zxing-library.' + n + '.js', import.meta.url), 'utf8')).join('');
+  const sb = { self: {}, window: {} }; sb.globalThis = sb; vm.createContext(sb); vm.runInContext(src0, sb);
+  const ZX = sb.ZXing || sb.window.ZXing || sb.self.ZXing;
   const code = '6281007032261', scale = 3, quiet = 12, h = 120;
   const mods = '0'.repeat(quiet) + ean13Modules(code) + '0'.repeat(quiet);
   const w = mods.length * scale;
