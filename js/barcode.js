@@ -15,6 +15,12 @@ export function isValidBarcode(code) {
   return (10 - (sum % 10)) % 10 === check;
 }
 
+// An item may carry extra barcodes (box, single bag, carton) in the optional `barcodes` array besides its main `barcode`.
+export function hasBarcode(item, code) {
+  if (!item || !code) return false;
+  return item.barcode === code || (Array.isArray(item.barcodes) && item.barcodes.includes(code));
+}
+
 export const hasNativeDetector = () => typeof window !== 'undefined' && 'BarcodeDetector' in window;
 // Camera scanning works when the browser has a camera API: natively (BarcodeDetector) or through the bundled ZXing fallback (iPhone).
 export const scannerSupported = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;

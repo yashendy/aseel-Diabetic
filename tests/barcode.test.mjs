@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { isValidBarcode, normalizeBarcode, offToInfo, libraryToInfo, sourceLabel, lookupOpenFoodFacts } from '../js/barcode.js';
+import { hasBarcode, isValidBarcode, normalizeBarcode, offToInfo, libraryToInfo, sourceLabel, lookupOpenFoodFacts } from '../js/barcode.js';
 
 const require = createRequire(import.meta.url);
 
@@ -71,4 +71,17 @@ test('scan flow switches the library to the all tab before filtering', () => {
   const src = require('node:fs').readFileSync(new URL('../js/meals-scan.js', import.meta.url), 'utf8');
   assert.match(src, /#libTabs \.lib-tab\[data-tab="all"\]/);
   assert.ok(src.indexOf('allTab.click()') < src.indexOf("box.value = code"));
+});
+
+test('hasBarcode matches the main barcode and the extra barcodes array', () => {
+  const item = { barcode: '6291003085871', barcodes: ['6291003085864'] };
+  assert.equal(hasBarcode(item, '6291003085871'), true);
+  assert.equal(hasBarcode(item, '6291003085864'), true);
+  assert.equal(hasBarcode(item, '6291003085000'), false);
+  assert.equal(hasBarcode({ barcode: '6291003085871' }, '6291003085864'), false);
+  assert.equal(hasBarcode(null, '1'), false);
+});
+test('meals-scan looks up barcodes with array-contains', () => {
+  const src = require('node:fs').readFileSync(new URL('../js/meals-scan.js', import.meta.url), 'utf8');
+  assert.match(src, /where\('barcodes', 'array-contains', code\)/);
 });

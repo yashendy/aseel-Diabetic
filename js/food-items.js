@@ -1,7 +1,7 @@
 // js/food-items.js — إدارة مكتبة الطعام (الأدمن)
 
 import { db, auth } from './firebase-config.js';
-import { isValidBarcode, normalizeBarcode, scan, scannerSupported, lookupOpenFoodFacts } from './barcode.js';
+import { isValidBarcode, hasBarcode, normalizeBarcode, scan, scannerSupported, lookupOpenFoodFacts } from './barcode.js';
 
 import {
 
@@ -1174,7 +1174,7 @@ async function onSave(e) {
   if (dup) warnings.push(`يوجد صنف بنفس الاسم بالفعل ("${dup.name}").`);
   if (f.barcode) {
     if (!isValidBarcode(f.barcode)) errors.push('الباركود غير صحيح (يجب أن يكون EAN-13 أو EAN-8 أو UPC-A برقم تحقق سليم).');
-    else { const bd = cache.find(x => x.id !== editing.id && x.barcode === f.barcode); if (bd) errors.push(`هذا الباركود مسجل لصنف آخر ("${bd.name}").`); }
+    else { const bd = cache.find(x => x.id !== editing.id && hasBarcode(x, f.barcode)); if (bd) errors.push(`هذا الباركود مسجل لصنف آخر ("${bd.name}").`); }
   }
 
   if (editing.kind === 'recipe' && editing.ingredients.length === 0) errors.push('أضف مكوناً واحداً على الأقل للوصفة.');
