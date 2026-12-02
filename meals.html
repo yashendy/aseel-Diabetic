@@ -368,6 +368,8 @@
           <button id="btnOpenRequestModal" class="lib-tab req-tab" type="button">➕ طلب صنف</button>
         </div>
 
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button type="button" id="btnScanBarcode" class="btn secondary sm">📷 مسح باركود</button><span id="scanInfo" class="tiny muted"></span></div>
+        <div id="scanBox" style="display:none;margin-bottom:8px"><video id="scanVideo" playsinline muted style="width:100%;max-height:220px;border-radius:10px;background:#000"></video><div style="display:flex;gap:8px;margin-top:6px"><input id="scanManual" class="input" inputmode="numeric" placeholder="أو اكتب رقم الباركود" style="flex:1"><button type="button" id="scanGo" class="btn sm">بحث</button><button type="button" id="scanStop" class="btn secondary sm">إغلاق</button></div></div>
         <input id="searchBox" class="input" type="search" placeholder="ابحث بالاسم أو الفئة أو الوسوم (يتجاهل الهمزات)..." style="width:100%; margin-bottom:12px;" />
         <div id="loadingLibrary" style="text-align:center; color:#64748b;">جاري جلب الأصناف...</div>
         <div id="itemsGrid" style="display:flex; flex-direction:column; gap:10px; max-height:400px; overflow-y:auto; padding-bottom: 20px;"></div>
@@ -506,6 +508,7 @@
   </div>
 
   <div id="loader" class="loader"><div class="spinner"></div></div>
-  <script type="module" src="js/meals.js?v=2026.11.30b"></script>
+  <script type="module" src="js/meals.js?v=2026.12.02a"></script>
+<script type="module" src="js/meals-scan.js"></script>
 </body>
 </html>
