@@ -238,6 +238,7 @@
 
               <label class="field"><span>مصدر القيم الغذائية</span><select id="source"></select></label>
               <label class="field"><span>الباركود (اختياري، للمنتجات المعبأة مثل العلب والأكياس)</span><input id="barcode" type="text" inputmode="numeric" maxlength="14" dir="ltr" class="ltr" placeholder="مثال: 6221234567890" autocomplete="off" /></label>
+              <div class="field" id="offRow"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button type="button" id="btnBarcodeFetch" class="btn secondary sm">🔍 جلب من Open Food Facts</button><button type="button" id="btnBarcodeScan" class="btn secondary sm">📷 مسح</button></div><div id="offInfo" class="tiny muted" style="margin-top:4px"></div><video id="offVideo" playsinline muted style="display:none;width:100%;max-width:320px;margin-top:6px"></video></div>
 
               <label class="check-line"><input id="verified" type="checkbox" /> <span>✅ تمت مراجعة القيم مع مصدر موثوق (ملصق العبوة / مرجع / الطبيب)</span></label>
 
@@ -579,7 +580,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="./js/food-items.js?v=5"></script>
+  <script type="module" src="./js/food-items.js?v=6"></script>
 
 </body>
 
