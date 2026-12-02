@@ -36,7 +36,7 @@ test('openfoodfacts lookup: only the barcode is sent; handles missing carbs', as
   const f = async url => { seen = url; return { ok: true, json: async () => ({ status: 1, product: { product_name: 'X', nutriments: {} } }) }; };
   const r = await lookupOpenFoodFacts('3017620422003', f);
   assert.equal(r.name, 'X'); assert.equal(r.carbs100g, null);
-  assert.match(seen, /product\/3017620422003\.json\?fields=product_name,nutriments$/);
+  assert.match(seen, /product\/3017620422003\.json\?fields=product_name,brands,nutriments$/);
   assert.equal(await lookupOpenFoodFacts('1234567890123', f), null);
 });
 test('admin prefill regex reads the barcode from request notes', () => {
