@@ -1,6 +1,6 @@
 // قسم "الهدف مقابل الواقعي" + تنبيه اكتمال البيانات في التقرير
 // للمقارنة والتعليم فقط. لا يقترح جرعات ولا يعدّل أي قيمة في الملف الطبي.
-import { MGDL_PER_MMOL } from './child-protocol.js';
+import { MGDL_PER_MMOL, glucoseMgdl } from './child-protocol.js';
 
 export const ISPAD_URL = 'https://www.ispad.org/static/683e33fd-2575-46e6-854de074e692451e/Ch9-InsulinISPAD2022.pdf';
 const H = 3600000;
@@ -24,16 +24,10 @@ const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) =
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
 function mmolOf(r) {
-  const x = r.raw || {};
-  let v = n(x.value_mmol);
-  if (v === null) {
-    const base = n(x.value);
-    if (base === null) return null;
-    v = x.unit === 'mg/dL' ? base / MGDL_PER_MMOL : base;
-  }
-  return v;
+  const mg = glucoseMgdl(r.raw || {}, 'mmol/L'); // وحدة غائبة: كما كان سابقاً (mmol/L)
+  return mg === null ? null : mg / MGDL_PER_MMOL;
 }
-const hasReading = r => !r.doseOnly && n(r.raw?.value) !== null || n(r.raw?.value_mmol) !== null;
+const hasReading = r => !r.doseOnly && glucoseMgdl(r.raw || {}, 'mmol/L') !== null;
 
 function mealOfSlot(slot = '') {
   if (slot.includes('BREAKFAST')) return 'breakfast';
