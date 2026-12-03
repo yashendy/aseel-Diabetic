@@ -19,7 +19,7 @@ import {
 
   esc, round, localDateStr, localTimeStr, whenFromParts, toDateObj, convert, mealOfSlot, SLOT_ORDER,
 
-  getTherapy, calcBolus, calcIOB, extractDoseEntries, isMealDoc, glucoseFields, glucoseMgdl, roundToStep
+  getTherapy, calcBolus, calcIOB, extractDoseEntries, isMealDoc, glucoseFields, glucoseMgdl, validateGlucoseEntry, roundToStep
 
 } from './dose-engine.js?v=2';
 
@@ -1525,6 +1525,7 @@ els.btnSaveMeal.onclick = async () => {
   const bg = parseFloat(els.preBg.value);
 
   if (!carbs && isNaN(bg)) { alert("أدخل الكارب أو قراءة السكر للحفظ."); return; }
+  if (String(els.preBg.value ?? '').trim() !== '') { const _chk = validateGlucoseEntry(els.preBg.value, els.preBgUnit.value); if (!_chk.ok) { alert(_chk.error); return; } }
 
   const totalDose = parseFloat(els.doseFinalInput.value) || 0;
 
