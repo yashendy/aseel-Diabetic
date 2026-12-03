@@ -70,8 +70,31 @@ export function glucoseState(val, limits) {
   }
 }
 
+// ---------- التحقق من إدخال قراءة السكر (رقم + وحدة + مدى معقول) ----------
+// لا تُحفظ قراءة بلا قيمة أو بلا وحدة أو خارج المدى: 10–1000 mg/dL (0.6–55.5 mmol/L)
+export const GLUCOSE_RANGE_MGDL = { min: 10, max: 1000 };
+export function validateGlucoseEntry(value, unit) {
+  const raw = typeof value === 'string' ? value.trim() : value;
+  if (raw === '' || raw === null || raw === undefined) return { ok: false, error: 'يرجى إدخال قيمة السكر.' };
+  const v = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(v)) return { ok: false, error: 'قيمة السكر غير صالحة. اكتب رقماً فقط.' };
+  const u = normGlucoseUnit(unit);
+  if (!u) return { ok: false, error: 'يرجى اختيار وحدة القياس (mg/dL أو mmol/L) قبل الحفظ.' };
+  const mg = u === 'mmol/L' ? v * MGDL_PER_MMOL : v;
+  if (!(v > 0) || mg < GLUCOSE_RANGE_MGDL.min || mg > GLUCOSE_RANGE_MGDL.max + 0.5) {
+    const lo = u === 'mmol/L' ? '0.6' : String(GLUCOSE_RANGE_MGDL.min);
+    const hi = u === 'mmol/L' ? '55.5' : String(GLUCOSE_RANGE_MGDL.max);
+    return { ok: false, error: `القيمة ${v} ${u} خارج المدى المعقول (${lo} إلى ${hi} ${u}). راجع الرقم أو الوحدة.` };
+  }
+  return { ok: true, value: v, unit: u };
+}
+
 // حقول القراءة الموحدة (نفس الشكل من كل الصفحات + حقول يقرؤها analytics)
 export function glucoseFields(value, unit, therapy) {
+  // حاجز أخير: لا تُكتب قراءة غير صالحة أبداً (الصفحات تتحقق قبلها وتعرض الرسالة)
+  const chk = validateGlucoseEntry(value, unit);
+  if (!chk.ok) throw new Error('INVALID_GLUCOSE: ' + chk.error);
+  unit = chk.unit;
   const v = Number(value);
   const mg = toMgdl(v, unit);
   const norm = convert(v, unit, therapy.unit);
