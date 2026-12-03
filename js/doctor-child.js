@@ -6,7 +6,7 @@ import {
   doc, getDoc, updateDoc, deleteField, collection, query, where, getDocs, limit, addDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { effectiveUnit, fmtGlucose, normDisplayUnit, loadDisplayPref, saveDisplayPref, mountUnitToggle } from './display-unit.js';
-import { MGDL_PER_MMOL, getProtocol, buildProtocolPatch, toUpdateData, labelOf, classifyGlucose } from './child-protocol.js';
+import { MGDL_PER_MMOL, glucoseMgdl, getProtocol, buildProtocolPatch, toUpdateData, labelOf, classifyGlucose } from './child-protocol.js';
 
 const $ = id => document.getElementById(id);
 const mgdl2mmol = v => v / MGDL_PER_MMOL;
@@ -247,9 +247,8 @@ async function fetchAndRenderData(daysBack) {
     measurementsData = [];
     snap.forEach(d => {
       const x = d.data();
-      let v = sysUnit.includes('mmol')
-        ? (x.value_mmol ?? (x.unit === 'mg/dL' ? mgdl2mmol(x.value) : x.value))
-        : (x.value_mgdl ?? (x.unit === 'mmol/L' ? mmol2mgdl(x.value) : x.value));
+      const mgv = glucoseMgdl(x, sysUnit);
+      const v = mgv === null ? NaN : (sysUnit.includes('mmol') ? mgdl2mmol(mgv) : mgv);
 
       let mWhen = null;
       if (x.when?.toDate) {
