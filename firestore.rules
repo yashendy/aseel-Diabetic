@@ -105,6 +105,28 @@ service cloud.firestore {
       return isFamily(parentId) || doctorOnChild(parentId, childId);
     }
 
+    // ───────────── تحقق أنواع وثيقة التحليل (labs) ─────────────
+    // القيم الرقمية يجب أن تكون رقماً أو null، وأي نص في حقل رقمي يُرفض (يمنع حقن HTML عبر وثيقة تحليل).
+    function numOrNull(v) {
+      return v == null || v is number;
+    }
+    function labGroup(d, g) {
+      let v = d.get(g, null);
+      return v is map ? v : (v == null ? {} : null);
+    }
+    function labNum(d, g, k) {
+      let m = labGroup(d, g);
+      return m != null && numOrNull(m.get(k, null));
+    }
+    function labDocOk() {
+      let d = request.resource.data;
+      return labNum(d, 'hba1c', 'value')
+        && labNum(d, 'thyroid', 'tsh') && labNum(d, 'thyroid', 'ft4')
+        && labNum(d, 'renal', 'microalb_creat') && labNum(d, 'renal', 'creatinine')
+        && labNum(d, 'lipid', 'tc') && labNum(d, 'lipid', 'ldl') && labNum(d, 'lipid', 'hdl') && labNum(d, 'lipid', 'tg')
+        && labNum(d, 'celiac', 'ttg') && labNum(d, 'celiac', 'iga');
+    }
+
     // ═════════════ 1) المستخدمون ═════════════
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
@@ -204,7 +226,7 @@ service cloud.firestore {
 
         match /labs/{docId} {
           allow read: if canReadChild(parentId, childId);
-          allow create, update: if canReadChild(parentId, childId);
+          allow create, update: if canReadChild(parentId, childId) && labDocOk();
           allow delete: if isFamily(parentId);
         }
 
