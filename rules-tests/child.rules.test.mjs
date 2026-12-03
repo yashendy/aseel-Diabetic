@@ -98,3 +98,24 @@ test('null and deleteField clear a value', async () => {
   await reset();
   await assertSucceeds(upd(DOC, { cf: null }));
 });
+
+// ---- display-only unit preference on the doctor's own users doc
+const userUpd = (uid, target, data) => as(env, uid).doc(`users/${target}`).update(data);
+test('doctor can save displayGlucoseUnit on own users doc', async () => {
+  await reset();
+  await assertSucceeds(userUpd(DOC, DOC, { displayGlucoseUnit: 'mmol/L' }));
+});
+test('doctor cannot write the preference on another doctor or change role/isApproved', async () => {
+  await reset();
+  await assertFails(userUpd(DOC, OTHER_DOC, { displayGlucoseUnit: 'mmol/L' }));
+  await assertFails(userUpd(DOC, DOC, { displayGlucoseUnit: 'mmol/L', role: 'admin' }));
+  await assertFails(userUpd(DOC, DOC, { isApproved: false }));
+});
+test('saving the preference does not touch the child doc', async () => {
+  await reset();
+  await assertSucceeds(userUpd(DOC, DOC, { displayGlucoseUnit: 'mmol/L' }));
+  await env.withSecurityRulesDisabled(async (c) => {
+    const d = (await c.firestore().doc(CHILD_PATH).get()).data();
+    if (d.glucoseUnit !== 'mg/dL' || d.cf !== 50 || d.glucose_limits.low !== 70) throw new Error('child changed');
+  });
+});
