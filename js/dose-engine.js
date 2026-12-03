@@ -4,7 +4,8 @@
 // ملاحظة: هذه حسابات مساعدة وليست بديلاً عن تعليمات الطبيب المعالج.
 // ========================================================
 
-import { MGDL_PER_MMOL, getProtocol, toTherapy, classifyGlucose } from './child-protocol.js';
+import { MGDL_PER_MMOL, getProtocol, toTherapy, classifyGlucose, glucoseMgdl, normGlucoseUnit } from './child-protocol.js';
+export { glucoseMgdl };
 export { MGDL_PER_MMOL };
 
 // ---------- أدوات عامة ----------
@@ -31,10 +32,11 @@ export function toDateObj(w) {
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- تحويل الوحدات ----------
-export const toMgdl = (v, unit) => unit === 'mmol/L' ? v * MGDL_PER_MMOL : v;
+export const toMgdl = (v, unit) => normGlucoseUnit(unit) === 'mmol/L' ? v * MGDL_PER_MMOL : v;
 export const convert = (v, from, to) => {
-  if (!from || !to || from === to) return v;
-  return to === 'mmol/L' ? v / MGDL_PER_MMOL : v * MGDL_PER_MMOL;
+  const f = normGlucoseUnit(from), t = normGlucoseUnit(to);
+  if (!f || !t || f === t) return v;
+  return t === 'mmol/L' ? v / MGDL_PER_MMOL : v * MGDL_PER_MMOL;
 };
 
 // ---------- الوجبات والـ Slots ----------
@@ -75,8 +77,8 @@ export function glucoseFields(value, unit, therapy) {
   const norm = convert(v, unit, therapy.unit);
   return {
     value: v, unit,
-    normalizedValue: round(norm, 2),
-    value_mgdl: round(mg, 1),
+    normalizedValue: round(norm, 2), // للتوافق مع النسخ القديمة فقط: القراءة لم تعد تعتمد عليه
+    value_mgdl: round(mg, 1),   // القيمة القانونية (mg/dL). value+unit = ما أُدخل أصلاً
     value_mmol: round(mg / MGDL_PER_MMOL, 2),
     state: glucoseState(norm, therapy.limits).text
   };
