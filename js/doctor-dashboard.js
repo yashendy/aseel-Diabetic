@@ -389,8 +389,6 @@ function evaluatePatientTriage(p) {
 
   if (m) {
     const val = Number(m.normalizedValue || m.value);
-  const childUnit = getProtocol(p).unit;
-  const shown = fmtGlucose(val, childUnit, effectiveUnit(displayPref, childUnit));
     const key = classifyGlucose(val, lim);
     if (key === 'critLow' || key === 'critHigh') isCritical = true;
     else if (key === 'low' || key === 'high') needsAttention = true;
@@ -452,6 +450,8 @@ function getPatientStatusBadge(m, p) {
 
   const lim = getProtocol(p).limits;
   const val = Number(m.normalizedValue || m.value);
+  const childUnit = getProtocol(p).unit;
+  const shown = fmtGlucose(val, childUnit, effectiveUnit(displayPref, childUnit));
 
   const timeStr = m.time || (m.when?.toDate ? m.when.toDate().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '');
   const timeDisplay = timeStr ? `<small style="display:block; font-size:10px; color:#64748b; font-weight:normal;">${escapeHtml(timeStr)}</small>` : '';
