@@ -465,6 +465,13 @@ async function openPdf(labId, childName, data){
 // ============================================================
 // لوحة المتابعة الدورية + منحنى تطور السكر التراكمي
 // ============================================================
+// قيم الفحوصات قد تأتي من وثيقة غير موثوقة: نعرضها كأرقام فقط (أو شرطة) ولا نمرّر نصاً خاماً إلى innerHTML
+function safeNum(v) {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = Number(v);
+  return Number.isFinite(n) ? String(n) : '—';
+}
+
 function renderDueTracker(allDocs) {
   const grid = $('dueGrid');
   if(!grid) return;
@@ -486,19 +493,19 @@ function renderDueTracker(allDocs) {
     if(!w || isNaN(w)) return;
 
     if(d.hba1c?.value != null && (!latest.hba1c || w > latest.hba1c.date)) {
-      latest.hba1c = { date: w, val: `${d.hba1c.value}%`, note: d.hba1c.note };
+      latest.hba1c = { date: w, val: `${safeNum(d.hba1c.value)}%`, note: d.hba1c.note };
     }
     if((d.thyroid?.tsh != null || d.thyroid?.ft4 != null) && (!latest.thyroid || w > latest.thyroid.date)) {
-      latest.thyroid = { date: w, val: `TSH: ${d.thyroid?.tsh ?? '—'}`, note: d.thyroid?.note };
+      latest.thyroid = { date: w, val: `TSH: ${safeNum(d.thyroid?.tsh)}`, note: d.thyroid?.note };
     }
     if((d.celiac?.ttg != null || d.celiac?.result) && (!latest.celiac || w > latest.celiac.date)) {
-      latest.celiac = { date: w, val: d.celiac.result === 'negative' ? 'سلبي (سليم) ✅' : (d.celiac.ttg != null ? `${d.celiac.ttg} U/mL` : 'مسجل'), note: d.celiac.note };
+      latest.celiac = { date: w, val: d.celiac.result === 'negative' ? 'سلبي (سليم) ✅' : (d.celiac.ttg != null ? `${safeNum(d.celiac.ttg)} U/mL` : 'مسجل'), note: d.celiac.note };
     }
     if((d.renal?.microalb_creat != null || d.renal?.creatinine != null) && (!latest.renal || w > latest.renal.date)) {
-      latest.renal = { date: w, val: `الزلال: ${d.renal?.microalb_creat ?? '—'} mg/g`, note: d.renal?.note };
+      latest.renal = { date: w, val: `الزلال: ${safeNum(d.renal?.microalb_creat)} mg/g`, note: d.renal?.note };
     }
     if((d.lipid?.tc != null || d.lipid?.ldl != null) && (!latest.lipid || w > latest.lipid.date)) {
-      latest.lipid = { date: w, val: `الكولسترول: ${d.lipid?.tc ?? '—'} mg/dL`, note: d.lipid?.note };
+      latest.lipid = { date: w, val: `الكولسترول: ${safeNum(d.lipid?.tc)} mg/dL`, note: d.lipid?.note };
     }
     if((d.preventive?.eye_status || d.preventive?.foot_status) && (!latest.preventive || w > latest.preventive.date)) {
       latest.preventive = { date: w, val: d.preventive.eye_status === 'normal' ? 'فحص العيون سليم ✅' : 'متابع', note: d.preventive.eye_note };
@@ -561,7 +568,7 @@ function renderDueTracker(allDocs) {
           <span style="font-size:11.5px; color:#2563eb; font-weight:600;">${cat.target}</span>
         </div>
         <div class="dc-body">
-          <div>آخر نتيجة: <b>${item ? item.val : 'لا توجد بيانات'}</b></div>
+          <div>آخر نتيجة: <b>${item ? esc(item.val) : 'لا توجد بيانات'}</b></div>
           <div class="tiny" style="color:#64748b;">${subText}</div>
         </div>
       </div>
