@@ -4,7 +4,8 @@
 // ملاحظة: هذه حسابات مساعدة وليست بديلاً عن تعليمات الطبيب المعالج.
 // ========================================================
 
-import { MGDL_PER_MMOL, getProtocol, toTherapy, classifyGlucose } from './child-protocol.js';
+import { MGDL_PER_MMOL, getProtocol, toTherapy, classifyGlucose, glucoseMgdl, normGlucoseUnit } from './child-protocol.js';
+export { glucoseMgdl };
 export { MGDL_PER_MMOL };
 
 // ---------- أدوات عامة ----------
@@ -31,10 +32,11 @@ export function toDateObj(w) {
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- تحويل الوحدات ----------
-export const toMgdl = (v, unit) => unit === 'mmol/L' ? v * MGDL_PER_MMOL : v;
+export const toMgdl = (v, unit) => normGlucoseUnit(unit) === 'mmol/L' ? v * MGDL_PER_MMOL : v;
 export const convert = (v, from, to) => {
-  if (!from || !to || from === to) return v;
-  return to === 'mmol/L' ? v / MGDL_PER_MMOL : v * MGDL_PER_MMOL;
+  const f = normGlucoseUnit(from), t = normGlucoseUnit(to);
+  if (!f || !t || f === t) return v;
+  return t === 'mmol/L' ? v / MGDL_PER_MMOL : v * MGDL_PER_MMOL;
 };
 
 // ---------- الوجبات والـ Slots ----------
@@ -68,15 +70,38 @@ export function glucoseState(val, limits) {
   }
 }
 
+// ---------- التحقق من إدخال قراءة السكر (رقم + وحدة + مدى معقول) ----------
+// لا تُحفظ قراءة بلا قيمة أو بلا وحدة أو خارج المدى: 10–1000 mg/dL (0.6–55.5 mmol/L)
+export const GLUCOSE_RANGE_MGDL = { min: 10, max: 1000 };
+export function validateGlucoseEntry(value, unit) {
+  const raw = typeof value === 'string' ? value.trim() : value;
+  if (raw === '' || raw === null || raw === undefined) return { ok: false, error: 'يرجى إدخال قيمة السكر.' };
+  const v = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(v)) return { ok: false, error: 'قيمة السكر غير صالحة. اكتب رقماً فقط.' };
+  const u = normGlucoseUnit(unit);
+  if (!u) return { ok: false, error: 'يرجى اختيار وحدة القياس (mg/dL أو mmol/L) قبل الحفظ.' };
+  const mg = u === 'mmol/L' ? v * MGDL_PER_MMOL : v;
+  if (!(v > 0) || mg < GLUCOSE_RANGE_MGDL.min || mg > GLUCOSE_RANGE_MGDL.max + 0.5) {
+    const lo = u === 'mmol/L' ? '0.6' : String(GLUCOSE_RANGE_MGDL.min);
+    const hi = u === 'mmol/L' ? '55.5' : String(GLUCOSE_RANGE_MGDL.max);
+    return { ok: false, error: `القيمة ${v} ${u} خارج المدى المعقول (${lo} إلى ${hi} ${u}). راجع الرقم أو الوحدة.` };
+  }
+  return { ok: true, value: v, unit: u };
+}
+
 // حقول القراءة الموحدة (نفس الشكل من كل الصفحات + حقول يقرؤها analytics)
 export function glucoseFields(value, unit, therapy) {
+  // حاجز أخير: لا تُكتب قراءة غير صالحة أبداً (الصفحات تتحقق قبلها وتعرض الرسالة)
+  const chk = validateGlucoseEntry(value, unit);
+  if (!chk.ok) throw new Error('INVALID_GLUCOSE: ' + chk.error);
+  unit = chk.unit;
   const v = Number(value);
   const mg = toMgdl(v, unit);
   const norm = convert(v, unit, therapy.unit);
   return {
     value: v, unit,
-    normalizedValue: round(norm, 2),
-    value_mgdl: round(mg, 1),
+    normalizedValue: round(norm, 2), // للتوافق مع النسخ القديمة فقط: القراءة لم تعد تعتمد عليه
+    value_mgdl: round(mg, 1),   // القيمة القانونية (mg/dL). value+unit = ما أُدخل أصلاً
     value_mmol: round(mg / MGDL_PER_MMOL, 2),
     state: glucoseState(norm, therapy.limits).text
   };

@@ -10,10 +10,10 @@ import {
 
   esc, round, localDateStr, localTimeStr, whenFromParts, toDateObj, convert, roundToStep, SLOT_ORDER,
 
-  getTherapy, glucoseState, glucoseFields, calcIOB, extractDoseEntries
+  getTherapy, glucoseState, glucoseFields, validateGlucoseEntry, calcIOB, extractDoseEntries
 
 } from './dose-engine.js?v=2';
-import { classifyGlucose } from './child-protocol.js';
+import { classifyGlucose, glucoseMgdl } from './child-protocol.js';
 
  
 
@@ -368,7 +368,8 @@ async function saveMeasurement() {
 
   const selectedUnit = $('unitSel').value;
 
-  if (!rawVal) { toast("يرجى إدخال قراءة صحيحة"); return; }
+  const _chk = validateGlucoseEntry($('reading').value, selectedUnit);
+  if (!_chk.ok) { toast(_chk.error); return; }
 
  
 
@@ -508,7 +509,8 @@ function renderTimeline(dataArray) {
 
     const mUnit = m.unit || therapy.unit;
 
-    const normalizedVal = m.normalizedValue ?? convert(Number(m.value), mUnit, therapy.unit);
+    const _mg = glucoseMgdl(m, therapy.unit);
+    const normalizedVal = _mg === null ? NaN : convert(_mg, 'mg/dL', therapy.unit);
 
     const css = glucoseState(normalizedVal, therapy.limits);
 

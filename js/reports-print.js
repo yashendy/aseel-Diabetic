@@ -2,7 +2,7 @@
 import { auth, db } from './firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where, orderBy } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit, classifyGlucose } from './child-protocol.js';
+import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit, classifyGlucose, glucoseMgdl } from './child-protocol.js';
 import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, adaptRawDocs, daysFromRows, docInsulin } from './theory-vs-actual.js?v=3';
 
 // حقن التنسيق المعتمد لمنصة أسيل تلقائياً داخل الصفحة لضمان ظهوره دائماً بدون مشاكل مسارات أو كاش
@@ -304,9 +304,8 @@ onAuthStateChanged(auth, async (user) => {
 
       measSnap.forEach(d => {
         const x = d.data();
-        let v = displayUnit.includes('mmol')
-          ? (x.value_mmol ?? (x.unit === 'mg/dL' ? mgdl2mmol(x.value) : x.value))
-          : (x.value_mgdl ?? (x.unit === 'mmol/L' ? mmol2mgdl(x.value) : x.value));
+        const mgv = glucoseMgdl(x, sysUnit);
+        const v = mgv === null ? NaN : (displayUnit.includes('mmol') ? mgdl2mmol(mgv) : mgv);
         x.displayValue = Number.isFinite(+v) ? round1(+v) : null;
         x.normalizedSlot = x.doseOnly ? (x.reportSlot || x.slotKey || 'OTHER') : ((x.slotKey === 'WAKE' || x.slot === 'WAKE') ? 'FASTING' : (x.slotKey || x.slot || 'OTHER'));
         data.push(x);
@@ -321,9 +320,8 @@ onAuthStateChanged(auth, async (user) => {
         const pl = [];
         prevSnap.forEach(d => {
           const x = d.data();
-          const v = displayUnit.includes('mmol')
-            ? (x.value_mmol ?? (x.unit === 'mg/dL' ? mgdl2mmol(x.value) : x.value))
-            : (x.value_mgdl ?? (x.unit === 'mmol/L' ? mmol2mgdl(x.value) : x.value));
+          const mgv = glucoseMgdl(x, sysUnit);
+          const v = mgv === null ? NaN : (displayUnit.includes('mmol') ? mgdl2mmol(mgv) : mgv);
           const dv = Number.isFinite(+v) ? round1(+v) : null;
           if (dv !== null) pl.push(dv);
         });

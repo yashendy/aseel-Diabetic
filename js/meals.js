@@ -19,7 +19,7 @@ import {
 
   esc, round, localDateStr, localTimeStr, whenFromParts, toDateObj, convert, mealOfSlot, SLOT_ORDER,
 
-  getTherapy, calcBolus, calcIOB, extractDoseEntries, isMealDoc, glucoseFields, roundToStep
+  getTherapy, calcBolus, calcIOB, extractDoseEntries, isMealDoc, glucoseFields, glucoseMgdl, validateGlucoseEntry, roundToStep
 
 } from './dose-engine.js?v=2';
 
@@ -1306,11 +1306,11 @@ async function loadTodayMeals() {
 
         const postUnit = postDoc.unit || state.therapy.unit;
 
-        const postNorm = postDoc.normalizedValue ?? convert(postVal, postUnit, state.therapy.unit);
+        const postNorm = ((g) => g === null ? NaN : convert(g, 'mg/dL', state.therapy.unit))(glucoseMgdl(postDoc, state.therapy.unit));
 
         const preVal = (m.value !== undefined && m.value !== null && m.value !== '') ? Number(m.value) : null;
 
-        const preNorm = preVal !== null ? (m.normalizedValue ?? convert(preVal, m.unit || state.therapy.unit, state.therapy.unit)) : null;
+        const preNorm = preVal !== null ? ((g) => g === null ? NaN : convert(g, 'mg/dL', state.therapy.unit))(glucoseMgdl(m, state.therapy.unit)) : null;
 
         let diffStr = '';
 
@@ -1525,6 +1525,7 @@ els.btnSaveMeal.onclick = async () => {
   const bg = parseFloat(els.preBg.value);
 
   if (!carbs && isNaN(bg)) { alert("أدخل الكارب أو قراءة السكر للحفظ."); return; }
+  if (String(els.preBg.value ?? '').trim() !== '') { const _chk = validateGlucoseEntry(els.preBg.value, els.preBgUnit.value); if (!_chk.ok) { alert(_chk.error); return; } }
 
   const totalDose = parseFloat(els.doseFinalInput.value) || 0;
 
@@ -2223,7 +2224,7 @@ function exportDailyMealsCSV() {
 
       const postVal = Number(postDoc.value);
 
-      const postNorm = postDoc.normalizedValue ?? convert(postVal, postDoc.unit || state.therapy.unit, state.therapy.unit);
+      const postNorm = ((g) => g === null ? NaN : convert(g, 'mg/dL', state.therapy.unit))(glucoseMgdl(postDoc, state.therapy.unit));
 
       const L = state.therapy.limits;
 

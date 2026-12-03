@@ -6,7 +6,7 @@ import {
   collection, getDocs, query, where, orderBy, limit, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
-import { MGDL_PER_MMOL, getProtocol, labelOf, classifyGlucose } from './child-protocol.js';
+import { MGDL_PER_MMOL, glucoseMgdl, getProtocol, labelOf, classifyGlucose } from './child-protocol.js';
 import { looksLikeFeatureRequest, openSuggestionBox, offerSuggestion } from './suggest.js?v=1';
 
 /* ---- childId ---- */
@@ -141,17 +141,8 @@ async function renderGlucoseSparkline(uid, child){
   const points = snap.docs.map(d=>{
     const data = d.data();
     let val = null;
-    if (isMmol) {
-      if (data.value_mmol != null) val = Number(data.value_mmol);
-      else if (data.unit === 'mmol/L' && data.value != null) val = Number(data.value);
-      else if (data.value_mgdl != null) val = +(Number(data.value_mgdl) / MGDL_PER_MMOL).toFixed(1);
-      else if (data.value != null) val = +(Number(data.value) / MGDL_PER_MMOL).toFixed(1);
-    } else {
-      if (data.value_mgdl != null) val = Math.round(Number(data.value_mgdl));
-      else if (data.unit === 'mg/dL' && data.value != null) val = Math.round(Number(data.value));
-      else if (data.value_mmol != null) val = Math.round(Number(data.value_mmol) * MGDL_PER_MMOL);
-      else if (data.value != null) val = Math.round(Number(data.value) * MGDL_PER_MMOL);
-    }
+    const mgv = glucoseMgdl(data, unit);
+    if (mgv !== null) val = isMmol ? +(mgv / MGDL_PER_MMOL).toFixed(1) : Math.round(mgv);
     const when = data.when?.toDate ? data.when.toDate() : (data.when ? new Date(data.when) : null);
     return { val, when, slotKey: data.slotKey, state: data.state };
   }).filter(p=>p.val != null && !isNaN(p.val) && p.when).reverse();

@@ -6,7 +6,7 @@ import {
   serverTimestamp, limit
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
-import { MGDL_PER_MMOL, getProtocol, classifyGlucose } from './child-protocol.js';
+import { MGDL_PER_MMOL, glucoseMgdl, getProtocol, classifyGlucose } from './child-protocol.js';
 import { esc } from './food-utils.js';
 import { looksLikeFeatureRequest, openSuggestionBox, offerSuggestion } from './suggest.js?v=1';
 
@@ -31,25 +31,9 @@ function todayStr() { const d = new Date(); return `${d.getFullYear()}-${pad(d.g
 // تحويل أي قراءة مسجلة إلى وحدة الطفل المعتمدة في البروتوكول
 function readingInChildUnit(meas, targetUnit) {
   if (!meas) return null;
-  const isMmol = targetUnit === 'mmol/L';
-  if (isMmol) {
-    if (meas.value_mmol != null && Number.isFinite(+meas.value_mmol)) return +(+meas.value_mmol).toFixed(1);
-    if (meas.unit === 'mmol/L' && meas.value != null && Number.isFinite(+meas.value)) return +(+meas.value).toFixed(1);
-    if (meas.value_mgdl != null && Number.isFinite(+meas.value_mgdl)) return +(+meas.value_mgdl / MGDL_PER_MMOL).toFixed(1);
-    if (meas.value != null && Number.isFinite(+meas.value)) {
-      const v = +meas.value;
-      return v > 35 ? +(v / MGDL_PER_MMOL).toFixed(1) : +v.toFixed(1);
-    }
-  } else {
-    if (meas.value_mgdl != null && Number.isFinite(+meas.value_mgdl)) return Math.round(+meas.value_mgdl);
-    if (meas.unit === 'mg/dL' && meas.value != null && Number.isFinite(+meas.value)) return Math.round(+meas.value);
-    if (meas.value_mmol != null && Number.isFinite(+meas.value_mmol)) return Math.round(+meas.value_mmol * MGDL_PER_MMOL);
-    if (meas.value != null && Number.isFinite(+meas.value)) {
-      const v = +meas.value;
-      return v <= 30 ? Math.round(v * MGDL_PER_MMOL) : Math.round(v);
-    }
-  }
-  return null;
+  const mgv = glucoseMgdl(meas, targetUnit);
+  if (mgv === null) return null;
+  return targetUnit === 'mmol/L' ? +(mgv / MGDL_PER_MMOL).toFixed(1) : Math.round(mgv);
 }
 
 $('logoutBtn').onclick = async () => {
