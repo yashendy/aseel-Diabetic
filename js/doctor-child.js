@@ -7,6 +7,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { effectiveUnit, fmtGlucose, normDisplayUnit, loadDisplayPref, saveDisplayPref, mountUnitToggle } from './display-unit.js';
 import { MGDL_PER_MMOL, glucoseMgdl, getProtocol, buildProtocolPatch, toUpdateData, labelOf, classifyGlucose } from './child-protocol.js';
+import { growthCardHTML } from './who-growth.js';
 
 const $ = id => document.getElementById(id);
 const mgdl2mmol = v => v / MGDL_PER_MMOL;
@@ -108,6 +109,10 @@ async function loadChildProfile() {
 
   childData = snap.data();
   const proto = getProtocol(childData);
+
+  // كارت مؤشرات النمو (عرض استرشادي، WHO 2007)
+  const gcb = $('growthBody');
+  if (gcb) gcb.innerHTML = growthCardHTML(childData);
   sysUnit = proto.unit;
   sysLimits = {
     critLow: proto.limits.critical_low,
