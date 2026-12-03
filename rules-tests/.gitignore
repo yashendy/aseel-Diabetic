@@ -1,0 +1,3 @@
+node_modules/
+firestore.test.rules
+package-lock.json
