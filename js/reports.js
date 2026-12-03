@@ -4,7 +4,7 @@ import {
   collection, doc, getDoc, getDocs, query, where, orderBy, limit
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose } from './child-protocol.js';
+import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose, glucoseMgdl } from './child-protocol.js';
 import { esc } from './ui-utils.js';
 import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, docInsulin } from './theory-vs-actual.js?v=3';
 
@@ -354,9 +354,8 @@ async function fetchRange(fromISO, toISO) {
     const x = s.data();
     if (mType !== 'all' && x.measureMethod && x.measureMethod !== mType) return;
 
-    let v = unit.includes('mmol')
-      ? (x.value_mmol ?? (x.unit === 'mg/dL' ? mgdl2mmol(x.value) : x.value))
-      : (x.value_mgdl ?? (x.unit === 'mmol/L' ? mmol2mgdl(x.value) : x.value));
+    const mgv = glucoseMgdl(x, sysUnit);
+    const v = mgv === null ? NaN : (unit.includes('mmol') ? mgdl2mmol(mgv) : mgv);
 
     let mWhen = null;
     if (x.when?.toDate) mWhen = x.when.toDate();
