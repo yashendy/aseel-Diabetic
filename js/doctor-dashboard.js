@@ -5,6 +5,7 @@ import {
   collection, getDocs, doc, getDoc, updateDoc, setDoc, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp, deleteField
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { MAX_ACTIVE_LINK_CODES, generateExpiryDate } from './app-consts.js';
+import { effectiveUnit, fmtGlucose, normDisplayUnit, mountUnitToggle, saveDisplayPref } from './display-unit.js';
 import { buildProtocolPatch, toUpdateData, getProtocol, classifyGlucose } from './child-protocol.js';
 
 const $ = id => document.getElementById(id);
@@ -61,6 +62,8 @@ async function findLatestRealMeasurement(fetchPage, firstSnap, pageSize = LATEST
 }
 
 // --- 1. التحقق من الدخول وصلاحيات الطبيب ---
+let displayPref = null; // تفضيل الطبيب لوحدة العرض (عرض فقط)
+
 onAuthStateChanged(auth, async (user) => {
   if (!user) { location.href = "index.html"; return; }
   currentUser = user;
@@ -74,8 +77,18 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   currentDoctorData = userSnap.data();
+  displayPref = normDisplayUnit(currentDoctorData.displayGlucoseUnit);
   renderDoctorProfile(currentDoctorData);
   setupProfileModal(currentDoctorData);
+  mountUnitToggle(document.querySelector('.doctor-profile'), {
+    getUnit: () => displayPref || 'حسب وحدة كل طفل',
+    onChange: async (u) => {
+      displayPref = u;
+      renderPatients();
+      try { await saveDisplayPref({ doc, updateDoc }, db, user.uid, u); }
+      catch (e) { console.warn('تعذّر حفظ تفضيل الوحدة:', e); }
+    }
+  });
 
   // تحميل الأكواد والمرضى بالتوازي لتسريع فتح الصفحة
   await Promise.all([
@@ -376,6 +389,8 @@ function evaluatePatientTriage(p) {
 
   if (m) {
     const val = Number(m.normalizedValue || m.value);
+  const childUnit = getProtocol(p).unit;
+  const shown = fmtGlucose(val, childUnit, effectiveUnit(displayPref, childUnit));
     const key = classifyGlucose(val, lim);
     if (key === 'critLow' || key === 'critHigh') isCritical = true;
     else if (key === 'low' || key === 'high') needsAttention = true;
@@ -442,11 +457,11 @@ function getPatientStatusBadge(m, p) {
   const timeDisplay = timeStr ? `<small style="display:block; font-size:10px; color:#64748b; font-weight:normal;">${escapeHtml(timeStr)}</small>` : '';
 
   const key = classifyGlucose(val, lim);
-  if (key === 'critLow') return `<span class="status-badge bg-danger">هبوط حرج 🚨 (${val})</span>${timeDisplay}`;
-  if (key === 'low') return `<span class="status-badge bg-warn">هبوط (${val})</span>${timeDisplay}`;
-  if (key === 'critHigh') return `<span class="status-badge bg-danger">ارتفاع حرج 🚨 (${val})</span>${timeDisplay}`;
-  if (key === 'high') return `<span class="status-badge bg-warn">مرتفع (${val})</span>${timeDisplay}`;
-  return `<span class="status-badge bg-ok">في النطاق (${val})</span>${timeDisplay}`;
+  if (key === 'critLow') return `<span class="status-badge bg-danger">هبوط حرج 🚨 (${shown})</span>${timeDisplay}`;
+  if (key === 'low') return `<span class="status-badge bg-warn">هبوط (${shown})</span>${timeDisplay}`;
+  if (key === 'critHigh') return `<span class="status-badge bg-danger">ارتفاع حرج 🚨 (${shown})</span>${timeDisplay}`;
+  if (key === 'high') return `<span class="status-badge bg-warn">مرتفع (${shown})</span>${timeDisplay}`;
+  return `<span class="status-badge bg-ok">في النطاق (${shown})</span>${timeDisplay}`;
 }
 
 // سطر تنبيه: أسر أوقفت مشاركة بيانات أطفالها (لا تُعرض أي بيانات لهم)
