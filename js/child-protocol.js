@@ -17,6 +17,43 @@ export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'];
 export const MEAL_LABELS = { breakfast: 'الفطار', lunch: 'الغداء', dinner: 'العشاء', snack: 'السناك' };
 export const MGDL_PER_MMOL = 18.0182;
 
+// ========================================================================
+// قراءة السكر المخزّنة: مصدر الحقيقة الوحيد بوحدة mg/dL (للقراءات الجديدة value_mgdl)
+// تقبل الأشكال القديمة كلها: value+unit فقط، normalizedValue فقط، وحدة "mmol" أو "mmol/L"، زوج غير متطابق.
+// childUnit اختياري: يُستخدم فقط حين لا تحمل القراءة وحدتها (لا تخمين بالحجم). تُرجع null إن لم تستطع.
+// ========================================================================
+const _gnum = v => (v === null || v === undefined || v === '' ? null : (Number.isFinite(+v) ? +v : null));
+export function normGlucoseUnit(u) {
+  const s = String(u ?? '').toLowerCase();
+  if (s.includes('mmol')) return 'mmol/L';
+  if (s.includes('mg')) return 'mg/dL';
+  return null;
+}
+export function glucoseMgdl(d, childUnit = null) {
+  if (!d) return null;
+  const mg = _gnum(d.value_mgdl), mm = _gnum(d.value_mmol), val = _gnum(d.value);
+  const u = normGlucoseUnit(d.unit) || normGlucoseUnit(d.glucoseUnit) || normGlucoseUnit(childUnit);
+  const entry = (val !== null && u) ? (u === 'mmol/L' ? val * MGDL_PER_MMOL : val) : null;
+  let fromPair = null;
+  if (mg !== null && mm !== null) {
+    if (Math.abs(mg / MGDL_PER_MMOL - mm) <= 0.06) fromPair = mg;
+    else if (entry !== null) fromPair = Math.abs(mg - entry) <= Math.abs(mm * MGDL_PER_MMOL - entry) ? mg : mm * MGDL_PER_MMOL;
+    else fromPair = mg;
+  } else if (mg !== null) fromPair = mg;
+  else if (mm !== null) fromPair = mm * MGDL_PER_MMOL;
+  if (fromPair !== null) return fromPair;
+  if (entry !== null) return entry;
+  const nv = _gnum(d.normalizedValue), cu = normGlucoseUnit(childUnit);
+  if (nv !== null && cu) return cu === 'mmol/L' ? nv * MGDL_PER_MMOL : nv;
+  return null;
+}
+// القراءة بوحدة معيّنة (قيمة خام غير مقرّبة) أو null
+export function glucoseIn(d, unit, childUnit = null) {
+  const mg = glucoseMgdl(d, childUnit);
+  if (mg === null) return null;
+  return normGlucoseUnit(unit) === 'mmol/L' ? mg / MGDL_PER_MMOL : mg;
+}
+
 // الحدود القياسية للأطفال والمراهقين (النوع الأول): ISPAD 2022 / ADA
 //  - النطاق المستهدف 3.9–10.0 مليمول/لتر (70–180 مجم/ديسيلتر)
 //  - هبوط مستوى 2 (حرج) أقل من 3.0 (54)، وارتفاع شديد أكبر من 13.9 (250)
