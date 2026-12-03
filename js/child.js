@@ -8,6 +8,7 @@ import {
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
 import { MGDL_PER_MMOL, glucoseMgdl, getProtocol, labelOf, classifyGlucose } from './child-protocol.js';
 import { looksLikeFeatureRequest, openSuggestionBox, offerSuggestion } from './suggest.js?v=1';
+import { growthCardHTML } from './who-growth.js';
 
 /* ---- childId ---- */
 const params  = new URLSearchParams(location.search);
@@ -715,6 +716,10 @@ onAuthStateChanged(auth, async (user)=>{
     const c = snap.data();
     const proto = getProtocol(c);
     const isDoctor = parentId !== user.uid;
+
+    /* ---- كارت مؤشرات النمو (عرض استرشادي، WHO 2007) ---- */
+    const gcBody = $('growthBody');
+    if (gcBody) gcBody.innerHTML = growthCardHTML(c);
     localStorage.setItem('selectedParentId', parentId);
     localStorage.setItem('lastChildId', childId);
     localStorage.setItem('selectedChildId', childId);
@@ -1595,4 +1600,4 @@ async function initAiAssistant(parentId, child) {
     const val = $('aiChatInput')?.value;
     if (val) handleAiUserSubmit(val);
   });
-}
+    }
