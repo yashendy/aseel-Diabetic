@@ -6,7 +6,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { MAX_ACTIVE_LINK_CODES, generateExpiryDate } from './app-consts.js';
 import { effectiveUnit, fmtGlucose, normDisplayUnit, mountUnitToggle, saveDisplayPref } from './display-unit.js';
-import { buildProtocolPatch, toUpdateData, getProtocol, classifyGlucose } from './child-protocol.js';
+import { buildProtocolPatch, toUpdateData, getProtocol, classifyGlucose, glucoseMgdl, MGDL_PER_MMOL } from './child-protocol.js';
 
 const $ = id => document.getElementById(id);
 let currentUser = null;
@@ -353,7 +353,7 @@ async function loadPatients() {
       if (weekRes.status === 'fulfilled') {
         weekRes.value.forEach(ws => {
           const wd = ws.data();
-          const val = Number(wd.value_mgdl ?? wd.value ?? 0);
+          const val = glucoseMgdl(wd, getProtocol(p).unit) ?? 0;
           if (val > 0) p.weekReadings.push(val);
         });
       }
@@ -388,7 +388,8 @@ function evaluatePatientTriage(p) {
   let isLabsDue = false;
 
   if (m) {
-    const val = Number(m.normalizedValue || m.value);
+    const _u = getProtocol(p).unit, _mg = glucoseMgdl(m, _u);
+    const val = _mg === null ? NaN : (_u === 'mmol/L' ? Math.round(_mg / MGDL_PER_MMOL * 100) / 100 : _mg);
     const key = classifyGlucose(val, lim);
     if (key === 'critLow' || key === 'critHigh') isCritical = true;
     else if (key === 'low' || key === 'high') needsAttention = true;
@@ -449,7 +450,8 @@ function getPatientStatusBadge(m, p) {
   if (!m) return '<span class="status-badge bg-muted">لا قراءات</span>';
 
   const lim = getProtocol(p).limits;
-  const val = Number(m.normalizedValue || m.value);
+  const _u = getProtocol(p).unit, _mg = glucoseMgdl(m, _u);
+  const val = _mg === null ? NaN : (_u === 'mmol/L' ? Math.round(_mg / MGDL_PER_MMOL * 100) / 100 : _mg);
   const childUnit = getProtocol(p).unit;
   const shown = fmtGlucose(val, childUnit, effectiveUnit(displayPref, childUnit));
 
