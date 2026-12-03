@@ -33,6 +33,7 @@ const {
 } = require("./logic");
 const {
   AiInputError, AiQuotaError, validateInput, nextUsage, callGemini,
+  isAiUserAllowed, guardReply,
 } = require("./gemini");
 
 // المفتاح: firebase functions:secrets:set GEMINI_API_KEY
@@ -115,6 +116,10 @@ exports.askGemini = onCall(
     if (!userSnap.exists) {
       throw new HttpsError("permission-denied", "الحساب غير مسجّل في المنصة.");
     }
+    // ولي أمر أو أدمن أو طبيب معتمد فقط (طبيب بانتظار الاعتماد أو دور غير معروف: مرفوض)
+    if (!isAiUserAllowed(userSnap.data())) {
+      throw new HttpsError("permission-denied", "الحساب غير مفعّل لاستخدام المساعد الذكي.");
+    }
 
     let input;
     try {
@@ -145,12 +150,16 @@ exports.askGemini = onCall(
       throw new HttpsError("unavailable", "المساعد الذكي غير متاح الآن.");
     }
 
+    // فلتر جرعات الأنسولين على الخادم (يعمل حتى لو تجاوز المتصفح قواعده)
+    const guarded = guardReply(result.text, input.feature);
+    if (guarded.blocked) logger.warn("gemini reply blocked by dose filter", { uid, feature: input.feature });
+
     logger.info("gemini ok", {
       uid,
       feature: input.feature,
       model: result.model,
       tokens: result.usage ? result.usage.totalTokenCount : null,
     });
-    return { text: result.text, model: result.model };
+    return { text: guarded.text, model: result.model };
   }
 );
