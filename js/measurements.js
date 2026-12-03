@@ -13,7 +13,7 @@ import {
   getTherapy, glucoseState, glucoseFields, calcIOB, extractDoseEntries
 
 } from './dose-engine.js?v=2';
-import { classifyGlucose } from './child-protocol.js';
+import { classifyGlucose, glucoseMgdl } from './child-protocol.js';
 
  
 
@@ -508,7 +508,8 @@ function renderTimeline(dataArray) {
 
     const mUnit = m.unit || therapy.unit;
 
-    const normalizedVal = m.normalizedValue ?? convert(Number(m.value), mUnit, therapy.unit);
+    const _mg = glucoseMgdl(m, therapy.unit);
+    const normalizedVal = _mg === null ? NaN : convert(_mg, 'mg/dL', therapy.unit);
 
     const css = glucoseState(normalizedVal, therapy.limits);
 
