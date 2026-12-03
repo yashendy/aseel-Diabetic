@@ -1,5 +1,6 @@
 // js/visits.js
 import { auth, db } from './firebase-config.js';
+import { MGDL_PER_MMOL, glucoseMgdl } from './child-protocol.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { collection, addDoc, getDocs, query, orderBy, doc, getDoc, updateDoc, serverTimestamp, where, deleteDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-storage.js";
@@ -886,8 +887,8 @@ async function buildAISuggestions() {
     let lows = 0, highs = 0, total = 0;
     snap.forEach(d => {
       const v = d.data();
-      let val = isMmol ? (v.value_mmol ?? v.value) : (v.value_mgdl ?? v.value);
-      val = Number(val);
+      const _mg = glucoseMgdl(v, unit);
+      const val = _mg === null ? NaN : (isMmol ? _mg / MGDL_PER_MMOL : _mg);
       if (isNaN(val)) return;
       total++;
       if (val < nMin) lows++;
