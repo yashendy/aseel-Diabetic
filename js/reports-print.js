@@ -1140,4 +1140,4 @@ function renderSmartChildReport(summaryPage, list, displayUnit, child, basalMap,
       <div style="color:#1d4ed8; font-size:11px; font-weight:700;">💡 التوصية: ${p.rec}</div>
     </div>
   `).join('');
-    }
+}
