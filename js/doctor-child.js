@@ -5,6 +5,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/fi
 import {
   doc, getDoc, updateDoc, deleteField, collection, query, where, getDocs, limit, addDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { effectiveUnit, fmtGlucose, normDisplayUnit, loadDisplayPref, saveDisplayPref, mountUnitToggle } from './display-unit.js';
 import { MGDL_PER_MMOL, getProtocol, buildProtocolPatch, toUpdateData, labelOf, classifyGlucose } from './child-protocol.js';
 
 const $ = id => document.getElementById(id);
@@ -19,6 +20,9 @@ let currentUser = null;
 let currentDoctorName = 'الطبيب المعالج';
 let childData = {};
 let sysUnit = 'mg/dL';
+let displayPref = null; // تفضيل الطبيب (عرض فقط)
+const dispUnit = () => effectiveUnit(displayPref, sysUnit);
+const showVal = v => fmtGlucose(v, sysUnit, dispUnit());
 let sysLimits = { critLow: 54, low: 70, target: null, high: 180, critHigh: 250 };
 let measurementsData = [];
 
@@ -72,6 +76,7 @@ onAuthStateChanged(auth, async (user) => {
 
     if (docUserSnap && docUserSnap.exists()) {
       const uData = docUserSnap.data();
+      displayPref = normDisplayUnit(uData.displayGlucoseUnit);
       currentDoctorName = uData.name || uData.displayName || user.displayName || childData.assignedDoctorInfo?.name || 'الطبيب المعالج';
     } else {
       currentDoctorName = user.displayName || childData.assignedDoctorInfo?.name || 'الطبيب المعالج';
@@ -86,6 +91,7 @@ onAuthStateChanged(auth, async (user) => {
     ]);
 
     setupEvents();
+    setupDisplayUnit(user.uid);
   } catch (e) {
     console.error("Error loading workstation data:", e);
     alert("حدث خطأ أثناء تحميل بيانات محطة المريض: " + (e.message || e));
@@ -130,7 +136,7 @@ async function loadChildProfile() {
   }
   const genderVal = childData.identity?.gender || childData.gender;
   const genderStr = genderVal === 'female' ? 'أنثى' : 'ذكر';
-  if ($('patientMeta')) $('patientMeta').textContent = `${genderStr} • ${ageStr} • الوحدة: ${sysUnit}`;
+  if ($('patientMeta')) $('patientMeta').textContent = `${genderStr} • ${ageStr} • وحدة الطفل: ${sysUnit}`;
 
   // بيانات ولي الأمر للتواصل (من بيانات الطفل)
   const em = childData.emergencyContact || {};
@@ -558,7 +564,7 @@ function renderTable() {
         ${escapeHtml(m.dateStr)}<br><b style="color:#0f172a;">${escapeHtml(m.timeStr || '—')}</b>
       </td>
       <td><b>${escapeHtml(SLOT_LABELS[m.slotKey] || m.slotKey)}</b></td>
-      <td style="font-weight:800; font-size:16px;">${m.val !== null ? m.val : '—'}</td>
+      <td style="font-weight:800; font-size:16px;">${m.val !== null ? showVal(m.val) : '—'}</td>
       <td>${statusHtml}</td>
       <td style="color:#7c3aed; font-weight:700;">${m.carbs > 0 ? m.carbs + 'g' : '—'}</td>
       <td style="color:#dc2626; font-weight:700;">${m.ins > 0 ? m.ins + 'U' : '—'}</td>
@@ -812,7 +818,7 @@ async function loadRegimenHistory() {
 // --- 9. تصدير CSV ---
 function exportCsv() {
   const BOM = "\uFEFF";
-  const header = ["التاريخ", "الوقت", "الفترة", "السكر", "الكاربوهيدرات", "الإنسولين", "ملاحظات"];
+  const header = ["التاريخ", "الوقت", "الفترة", `السكر (${dispUnit()})`, "الكاربوهيدرات", "الإنسولين", "ملاحظات"];
   const rows = [header];
 
   measurementsData.forEach(m => {
@@ -820,7 +826,7 @@ function exportCsv() {
       m.dateStr,
       m.timeStr,
       m.slotKey,
-      m.val !== null ? m.val : "",
+      m.val !== null ? showVal(m.val) : "",
       m.carbs || "",
       m.ins || "",
       `"${(m.notes || '').replace(/"/g, '""')}"`
@@ -835,6 +841,26 @@ function exportCsv() {
   document.body.appendChild(a);
   a.click();
   a.remove();
+}
+
+// --- عرض السكر بوحدة الطبيب (عرض فقط، لا يكتب شيئاً في بيانات الطفل) ---
+function paintUnitLabels() {
+  const th = $('thGlucose');
+  if (th) th.textContent = `مستوى الجلوكوز (${dispUnit()})`;
+}
+function setupDisplayUnit(uid) {
+  paintUnitLabels();
+  mountUnitToggle($('patientMeta')?.parentElement, {
+    getUnit: dispUnit,
+    childUnitOf: () => sysUnit,
+    onChange: async (u) => {
+      displayPref = u;
+      paintUnitLabels();
+      renderTable();
+      try { await saveDisplayPref({ doc, updateDoc }, db, uid, u); }
+      catch (e) { console.warn('تعذّر حفظ تفضيل الوحدة (يبقى للعرض الحالي فقط):', e); }
+    }
+  });
 }
 
 // --- 10. إعداد الأحداث ---
