@@ -65,6 +65,53 @@ service cloud.firestore {
       return isLinkedDoctor(child) && consentActive(child) && isApprovedDoctor(request.auth.uid);
     }
 
+    // ───────────── تحقق أنواع ومدى حقول البروتوكول (cf / cr / حدود السكر / الجرعات / الوزن) ─────────────
+    // تُفحص فقط الحقول التي تغيّرت في الكتابة (affectedKeys) فلا تتأثر وثائق قديمة بحفظ لا يمسّها.
+    // المدى يطابق RANGES في js/child-protocol.js. null مسموح (يعني غير مضبوط).
+    function numIn(v, lo, hi) {
+      return v == null || (v is number && v >= lo && v <= hi);
+    }
+    function mapOrEmpty(v) {
+      return v is map ? v : {};
+    }
+    function mapOrNull(v) {
+      return v == null || v is map;
+    }
+    function limitsOk(m, lo, hi) {
+      return numIn(m.get('critical_low', null), lo, hi) && numIn(m.get('low', null), lo, hi)
+        && numIn(m.get('high', null), lo, hi) && numIn(m.get('critical_high', null), lo, hi)
+        && numIn(m.get('target', null), lo, hi);
+    }
+    function crOk(m) {
+      return numIn(m.get('breakfast', null), 1, 150) && numIn(m.get('lunch', null), 1, 150)
+        && numIn(m.get('dinner', null), 1, 150) && numIn(m.get('snack', null), 1, 150);
+    }
+    function vitalsOk(m) {
+      return numIn(m.get('weight', null), 2, 200) && numIn(m.get('height', null), 30, 220)
+        && numIn(m.get('bmi', null), 3, 100);
+    }
+    function protocolOk() {
+      let n = request.resource.data;
+      let a = n.diff(resource.data).affectedKeys();
+      let u = n.get('glucoseUnit', null);
+      let cfLo = u == 'mg/dL' ? 5 : 0.3;
+      let cfHi = u == 'mmol/L' ? 22 : 400;
+      let limLo = u == 'mg/dL' ? 20 : 1;
+      let limHi = u == 'mmol/L' ? 40 : 720;
+      return (!a.hasAny(['cf', 'glucoseUnit']) || numIn(n.get('cf', null), cfLo, cfHi))
+        && (!a.hasAny(['glucose_limits', 'glucoseUnit']) || (mapOrNull(n.get('glucose_limits', null)) && limitsOk(mapOrEmpty(n.get('glucose_limits', null)), limLo, limHi)))
+        && (!a.hasAny(['cr']) || (mapOrNull(n.get('cr', null)) && crOk(mapOrEmpty(n.get('cr', null)))))
+        && (!a.hasAny(['basalDose']) || numIn(n.get('basalDose', null), 0, 100))
+        && (!a.hasAny(['maxDose']) || numIn(n.get('maxDose', null), 0.5, 100))
+        && (!a.hasAny(['insulinStep']) || n.get('insulinStep', null) == null || n.insulinStep in [0.05, 0.1, 0.25, 0.5, 1])
+        && (!a.hasAny(['diaHours']) || numIn(n.get('diaHours', null), 2, 8))
+        && (!a.hasAny(['hypoCarbs']) || numIn(n.get('hypoCarbs', null), 5, 40))
+        && (!a.hasAny(['weight']) || numIn(n.get('weight', null), 2, 200))
+        && (!a.hasAny(['height']) || numIn(n.get('height', null), 30, 220))
+        && (!a.hasAny(['vitals']) || (mapOrNull(n.get('vitals', null)) && vitalsOk(mapOrEmpty(n.get('vitals', null)))))
+        && (!a.hasAny(['insulin']) || (mapOrNull(n.get('insulin', null)) && numIn(mapOrEmpty(n.get('insulin', null)).get('basalDose', null), 0, 100)));
+    }
+
     // الحقول التي يحق للطبيب تعديلها على وثيقة الطفل (شاملة protocolVersion)
     function doctorFieldsOnly() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -75,7 +122,8 @@ service cloud.firestore {
         'glucoseUnit', 'settingsReviewDate'
       ])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['glucoseUnit'])
-            || request.resource.data.glucoseUnit in ['mg/dL', 'mmol/L'])
+            || (resource.data.get('glucoseUnit', null) == null
+                && request.resource.data.glucoseUnit in ['mg/dL', 'mmol/L']))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['settingsReviewDate'])
             || !('settingsReviewDate' in request.resource.data)
             || (request.resource.data.settingsReviewDate is string
@@ -196,8 +244,8 @@ service cloud.firestore {
       match /children/{childId} {
         allow read: if isFamily(parentId) || doctorCanView(resource.data);
         allow create, delete: if isFamily(parentId);
-        allow update: if isFamily(parentId)
-                      || (doctorCanView(resource.data) && doctorFieldsOnly());
+        allow update: if (isFamily(parentId) && protocolOk())
+                      || (doctorCanView(resource.data) && doctorFieldsOnly() && protocolOk());
 
         match /measurements/{docId} {
           allow read: if canReadChild(parentId, childId);
