@@ -1,7 +1,7 @@
 // اختبارات القارئ الموحّد glucoseMgdl وشكل الكتابة glucoseFields. التشغيل: node tests/glucose-mgdl.test.mjs
 import assert from 'node:assert/strict';
 import { glucoseMgdl, glucoseIn, normGlucoseUnit, MGDL_PER_MMOL as K } from '../js/child-protocol.js';
-import { glucoseFields, convert, toMgdl } from '../js/dose-engine.js';
+import { glucoseFields, convert, toMgdl, validateGlucoseEntry } from '../js/dose-engine.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const near = (a, b, e = 0.01) => assert.ok(Math.abs(a - b) <= e, `${a} vs ${b}`);
@@ -77,5 +77,25 @@ t('child unit change later: old readings stay correct (reader ignores normalized
 });
 t('convert/toMgdl accept the "mmol" label', () => {
   near(convert(7.8, 'mmol', 'mg/dL'), 7.8 * K); near(toMgdl(7.8, 'mmol'), 7.8 * K); assert.equal(convert(5, 'mg/dL', 'mg/dL'), 5);
+});
+t('validate: empty / missing value is refused', () => {
+  for (const v of ['', '   ', null, undefined, NaN, 'abc', '7,8x']) { const r = validateGlucoseEntry(v, 'mg/dL'); assert.equal(r.ok, false, String(v)); assert.ok(r.error.length > 5); }
+});
+t('validate: missing or unknown unit is refused', () => {
+  for (const u of ['', null, undefined, 'mg', 'x']) if (u !== 'mg') assert.equal(validateGlucoseEntry(120, u).ok, false, String(u));
+  assert.equal(validateGlucoseEntry(120, 'mg/dL').ok, true);
+});
+t('validate: zero, negative and out-of-range values are refused', () => {
+  for (const [v, u] of [[0, 'mg/dL'], [-5, 'mg/dL'], [9, 'mg/dL'], [1002, "mg/dL"], [0.3, 'mmol/L'], [56, 'mmol/L'], [700, 'mmol/L'], [5, 'mg/dL']]) {
+    const r = validateGlucoseEntry(v, u); assert.equal(r.ok, false, `${v} ${u}`); assert.ok(r.error.includes(u));
+  }
+});
+t('validate: edges and normal values pass, "mmol" is normalized', () => {
+  for (const [v, u] of [[10, 'mg/dL'], [1000, 'mg/dL'], [0.6, 'mmol/L'], [55.5, 'mmol/L'], [7.8, 'mmol/L'], ['140', 'mg/dL'], [54, 'mg/dL']]) assert.equal(validateGlucoseEntry(v, u).ok, true, `${v} ${u}`);
+  assert.equal(validateGlucoseEntry(6.5, 'mmol').unit, 'mmol/L');
+});
+t('glucoseFields is a hard stop: it throws instead of writing an empty/invalid reading', () => {
+  for (const [v, u] of [['', 'mg/dL'], [null, 'mg/dL'], [120, ''], [120, undefined], [0, 'mg/dL'], [5000, 'mg/dL']]) assert.throws(() => glucoseFields(v, u, therapy('mg/dL')), /INVALID_GLUCOSE/);
+  assert.equal(glucoseFields(6.5, 'mmol', therapy('mg/dL')).unit, 'mmol/L');
 });
 console.log(`${n} tests passed`);
