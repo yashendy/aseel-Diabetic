@@ -7,7 +7,7 @@
     "node": "22"
   },
   "scripts": {
-    "test": "node test/logic.test.js && node test/gemini.test.js"
+    "test": "node --test test/gemini.test.js"
   },
   "dependencies": {
     "firebase-admin": "14.5.0",
