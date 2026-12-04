@@ -10,6 +10,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js';
 
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js';
+import { clearSessionData } from './session-clear.js';
 
 import {
 
@@ -109,7 +110,7 @@ onAuthStateChanged(auth, async (user) => {
 
 });
 
-$('btn-logout').onclick = () => signOut(auth).then(() => location.href = 'index.html');
+$('btn-logout').onclick = () => (clearSessionData(), signOut(auth)).then(() => location.href = 'index.html');
 
 
 
