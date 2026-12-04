@@ -6,6 +6,7 @@ import {
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose, glucoseMgdl } from './child-protocol.js';
 import { esc } from './ui-utils.js';
+import { csvCell } from './csv-safe.js';
 import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, docInsulin } from './theory-vs-actual.js?v=3';
 
 function formatDecHour(dec) {
@@ -1112,7 +1113,7 @@ async function exportCSV() {
       const time = d.when.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
       const period = SLOT_LABEL[d.slot] || d.slot;
       const val = d.val !== null ? d.val : '';
-      csv += `${d.date},${time},${period},${val},${unitSel.value},${d.carbs || 0},${d.ins || 0},"${(d.notes || '').replace(/"/g, '""')}"\n`;
+      csv += `${d.date},${time},${period},${val},${unitSel.value},${d.carbs || 0},${d.ins || 0},${csvCell(d.notes || '')}\n`;
     });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
