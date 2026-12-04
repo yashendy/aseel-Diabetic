@@ -2,6 +2,7 @@
 // UI only: it picks links by page, does no permission logic; each page keeps its own guard.
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { clearSessionData } from './session-clear.js';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 const page = location.pathname.split('/').pop().replace('.html', '');
@@ -79,7 +80,7 @@ onAuthStateChanged(auth, async (user) => {
 
   const left = document.createElement('div'); left.className = 'topbar-left';
   const out = document.createElement('button'); out.className = 'btn-logout-outline'; out.textContent = '↪ خروج';
-  out.onclick = async () => { try { await signOut(auth); } catch (e) {} location.href = 'index.html'; };
+  out.onclick = async () => { try { await (clearSessionData(), signOut(auth)); } catch (e) {} location.href = 'index.html'; };
   left.appendChild(out);
 
   bar.append(right, nav, left);
