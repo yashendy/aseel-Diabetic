@@ -5,6 +5,7 @@ import {
   collection, doc, setDoc, addDoc, getDoc, getDocs, query, orderBy, serverTimestamp, deleteDoc, limit
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { clearSessionData } from './session-clear.js';
 
 const $ = id => document.getElementById(id);
 const setText = (el, v) => { if (el) el.textContent = (v == null || v === '') ? '—' : v; };
@@ -126,7 +127,7 @@ onAuthStateChanged(auth, async user => {
   }
   if(fileBackBtn) fileBackBtn.onclick = () => location.href = backUrl;
 
-  $('logoutBtn')?.addEventListener('click', () => signOut(auth).catch(() => {}));
+  $('logoutBtn')?.addEventListener('click', () => (clearSessionData(), signOut(auth)).catch(() => {}));
 
   let cref = doc(db, `parents/${parentId}/children/${childId}`);
   let csnp = await getDoc(cref);
@@ -329,6 +330,7 @@ async function saveLab(uid, childId, childName, andPdf=false){
     } else {
       const added = await addDoc(col, {
         ...data,
+        createdByUid: auth.currentUser.uid,
         when: data.when,
         nextDue: data.nextDue
       });
