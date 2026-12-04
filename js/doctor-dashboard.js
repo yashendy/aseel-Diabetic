@@ -1,6 +1,7 @@
 // js/doctor-dashboard.js
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { clearSessionData } from './session-clear.js';
 import {
   collection, getDocs, doc, getDoc, updateDoc, setDoc, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp, deleteField
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
@@ -320,7 +321,7 @@ async function loadPatients() {
       // تحقق احتياطي: الطفل ما زال مرتبطاً بهذا الطبيب والموافقة غير موقوفة
       const linkedToMe = data.assignedDoctor === currentUser.uid || data.assignedDoctorInfo?.uid === currentUser.uid;
       if (!linkedToMe) return null;
-      if (data.sharingConsent === false || (data.sharingConsent && data.sharingConsent.doctor === false)) {
+      if (!(data.sharingConsent === true || (data.sharingConsent && data.sharingConsent.doctor === true))) {
         pausedCount++;
         return null;
       }
@@ -703,7 +704,7 @@ if ($('medical-form')) {
 
 function setupEvents() {
   if ($('btnLogout')) {
-    $('btnLogout').onclick = async () => { await signOut(auth); location.href = "index.html"; };
+    $('btnLogout').onclick = async () => { await (clearSessionData(), signOut(auth)); location.href = "index.html"; };
   }
   if ($('btnRefresh')) {
     $('btnRefresh').onclick = async () => { await Promise.all([loadCodes(), loadPatients()]); };
