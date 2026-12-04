@@ -778,9 +778,11 @@ async function loadRegimenHistory() {
     docs.slice(0, 10).forEach(({ h }) => {
       const dtObj = h.timestamp?.toDate?.() || h.at?.toDate?.();
       const dt = h.dateStr || (dtObj ? dtObj.toLocaleString('ar-EG') : '—');
-      const actor = h.doctorName
-        ? `👨‍⚕️ د. ${h.doctorName.replace(/^د\.\s*/, '')}`
-        : (h.byRole === 'parent' ? `👪 ${h.byName || 'ولي الأمر'}` : `⚙️ ${h.byName || 'تحديث النظام'}`);
+      const actor = h.byRole === 'parent'
+        ? `👪 ${h.byName || 'ولي الأمر'}`
+        : (h.doctorName
+          ? `👨‍⚕️ د. ${h.doctorName.replace(/^د\.\s*/, '')}`
+          : `⚙️ ${h.byName || 'تحديث النظام'}`);
       const note = h.doctorNote ? `<div style="color:#1d4ed8; font-weight:600; margin-top:3px;">📝 ${escapeHtml(h.doctorNote)}</div>` : '';
 
       let detailsHtml = '';
