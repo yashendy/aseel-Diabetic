@@ -18,7 +18,7 @@ export async function setup(childOverrides = {}) {
     await db.doc(`users/${STRANGER}`).set({ role: 'parent' });
     await db.doc(CHILD_PATH).set({
       name: 'test', gender: 'female', birthDate: '2014-04-26',
-      assignedDoctor: DOC, glucoseUnit: 'mg/dL', cf: 50,
+      assignedDoctor: DOC, sharingConsent: { doctor: true }, glucoseUnit: 'mg/dL', cf: 50,
       glucose_limits: { critical_low: 54, low: 70, high: 180, critical_high: 250, target: 110 },
       cr: { breakfast: 12, lunch: 12, dinner: 12, snack: 15 },
       basalDose: 10, weight: 45, height: 140,
