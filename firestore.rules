@@ -196,8 +196,19 @@ service cloud.firestore {
     }
 
     // ═════════════ 2) مكتبة الأغذية وإعدادات المنظومة ═════════════
-    match /admin/global/foodItems/{document=**} {
+    match /admin/global/foodItems/{itemId} {
       allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // سجل تعديلات الصنف (يكشف هوية الأدمن): للأدمن فقط
+    match /admin/global/foodItems/{itemId}/history/{histId} {
+      allow read, write: if isAdmin();
+    }
+
+    // أي مجموعة فرعية أخرى تحت الصنف: نفس السلوك السابق
+    match /admin/global/foodItems/{itemId}/{sub}/{docId=**} {
+      allow read: if isSignedIn() && sub != 'history';
       allow write: if isAdmin();
     }
 
@@ -290,14 +301,21 @@ service cloud.firestore {
           allow update, delete: if isFamily(parentId);
         }
 
-        // سجل تعديلات البروتوكول: يدعم كلا الصيغتين (by == 'parent' أو byRole == 'parent')
+        // سجل تعديلات البروتوكول: الهوية والوقت يُفرضان من الخادم (لا انتحال طبيب ولا وقت مزوّر)
         match /regimen_history/{docId} {
           allow read: if canReadChild(parentId, childId);
-          allow create: if doctorOnChild(parentId, childId) || isAdmin()
-                        || (isFamily(parentId) && (
-                             request.resource.data.get('by', '') == 'parent' ||
-                             request.resource.data.get('byRole', '') == 'parent'
-                           ));
+          allow create: if isAdmin()
+                        || (doctorOnChild(parentId, childId)
+                            && request.resource.data.get('by', '') == request.auth.uid
+                            && request.resource.data.get('byRole', '') == 'doctor'
+                            && request.resource.data.get('doctorId', request.auth.uid) == request.auth.uid
+                            && request.resource.data.get('at', null) == request.time)
+                        || (isOwner(parentId)
+                            && request.resource.data.get('by', '') == request.auth.uid
+                            && request.resource.data.get('byRole', '') == 'parent'
+                            && !('doctorName' in request.resource.data)
+                            && !('doctorId' in request.resource.data)
+                            && request.resource.data.get('at', null) == request.time);
           allow update, delete: if isAdmin();
         }
       }

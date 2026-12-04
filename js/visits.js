@@ -3,6 +3,7 @@ import { auth, db } from './firebase-config.js';
 import { MGDL_PER_MMOL, glucoseMgdl } from './child-protocol.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { collection, addDoc, getDocs, query, orderBy, doc, getDoc, updateDoc, serverTimestamp, where, deleteDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { csvCell } from './csv-safe.js';
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-storage.js";
 
 const $ = id => document.getElementById(id);
@@ -512,7 +513,9 @@ async function toggleLabDone(v, labName, chipEl) {
 
 async function deleteVisit(id) {
   if (!confirm('هل أنت متأكد من حذف الزيارة نهائياً؟')) return;
+  const paths = ((allVisits.find(x => x.id === id) || {}).attachments || []).map(a => a && a.path).filter(Boolean);
   await deleteDoc(doc(db, `parents/${activeParentId}/children/${childId}/visits`, id));
+  for (const p of paths) { try { await deleteObject(sRef(getStorage(), p)); } catch (e) { console.warn('attachment cleanup', p, e); } }
   loadVisits();
 }
 
@@ -760,14 +763,9 @@ async function showViewerFile(i) {
     img.onerror = () => viewerMessage(stage, '⚠️ تعذّر تحميل الصورة.', url);
     img.src = url;
     stage.appendChild(img);
-  } else if (kind === 'pdf' && !isMobile) {
-    const fr = document.createElement('iframe');
-    fr.className = 'viewer-frame';
-    fr.title = f.name || 'PDF';
-    fr.src = url;
-    stage.appendChild(fr);
   } else if (kind === 'pdf') {
-    viewerMessage(stage, 'ملفات PDF تُفتح بشكل أفضل في تبويب مستقل على الهاتف.', url);
+    // بدون iframe: فتح الملف في تبويب مستقل (بدون عرض مضمّن داخل الصفحة)
+    viewerMessage(stage, 'ملفات PDF تُفتح في تبويب مستقل.', url);
   } else {
     viewerMessage(stage, 'لا يمكن معاينة هذا النوع من الملفات هنا.', url);
   }
@@ -924,11 +922,10 @@ function exportCSV() {
 
   filteredVisits.forEach(v => {
     const isApplied = String(v.applied) === 'true' ? 'تم التطبيق' : 'بانتظار التطبيق';
-    const reason = (v.reason || '').replace(/"/g, '""').replace(/\n/g, ' ');
-    const summary = (v.summary || '').replace(/"/g, '""').replace(/\n/g, ' ');
-    const rec = (v.recommendations || '').replace(/"/g, '""').replace(/\n/g, ' ');
+    const flat = s => String(s || '').replace(/\r?\n/g, ' ');
+    const reason = flat(v.reason), summary = flat(v.summary), rec = flat(v.recommendations);
 
-    csv += `${v.date},${v.time || ''},${v.type},${v.doctorName},${v.weight || ''},${v.height || ''},${v.bmi || ''},${v.bloodPressure || ''},"${reason}","${summary}","${rec}",${isApplied}\n`;
+    csv += [v.date, v.time || '', v.type, v.doctorName, v.weight || '', v.height || '', v.bmi || '', v.bloodPressure || '', reason, summary, rec, isApplied].map(csvCell).join(',') + '\n';
   });
 
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

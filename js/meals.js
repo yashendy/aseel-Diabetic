@@ -24,6 +24,7 @@ import {
 } from './dose-engine.js?v=2';
 
 import { normAr } from './food-utils.js';
+import { csvCell } from './csv-safe.js';
 
 // ========================================================
 
@@ -2186,7 +2187,7 @@ function exportDailyMealsCSV() {
 
   ];
 
-  const cell = str => `"${String(str || '').replace(/"/g, '""')}"`;
+  const cell = str => csvCell(str || '');
 
   const rows = state.validDocs.map(m => {
 
