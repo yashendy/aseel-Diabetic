@@ -4,6 +4,7 @@ import {
   collection, doc, getDoc, getDocs, query, where, orderBy, limit
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { clearSessionData } from './session-clear.js';
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose, glucoseMgdl } from './child-protocol.js';
 import { esc } from './ui-utils.js';
 import { csvCell } from './csv-safe.js';
@@ -147,7 +148,7 @@ onAuthStateChanged(auth, async (u) => {
   const isDoctorMode = urlParams.has('parentId') && parentIdForQuery !== u.uid;
   setupRoleNavigation(isDoctorMode, parentIdForQuery, childId);
 
-  $('logoutBtn')?.addEventListener('click', () => signOut(auth).then(() => location.href = 'index.html').catch(() => {}));
+  $('logoutBtn')?.addEventListener('click', () => (clearSessionData(), signOut(auth)).then(() => location.href = 'index.html').catch(() => {}));
 
   wire();
   showLoader(true);
