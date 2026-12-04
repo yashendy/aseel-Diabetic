@@ -44,8 +44,8 @@ test('merge-update with a bad value is rejected, with a good value allowed', asy
 });
 test('linked doctor can write a valid lab, a bad one is rejected', async () => {
   const db = as(env, DOC);
-  await assertSucceeds(db.doc(`${CHILD_PATH}/labs/d1`).set(lab()));
-  await assertFails(db.doc(`${CHILD_PATH}/labs/d2`).set(lab({ hba1c: { value: 'x' } })));
+  await assertSucceeds(db.doc(`${CHILD_PATH}/labs/d1`).set({ ...lab(), createdByUid: DOC }));
+  await assertFails(db.doc(`${CHILD_PATH}/labs/d2`).set({ ...lab({ hba1c: { value: "x" } }), createdByUid: DOC }));
 });
 test('unlinked doctor and stranger still cannot write or read', async () => {
   await assertFails(as(env, OTHER_DOC).doc(`${CHILD_PATH}/labs/z1`).set(lab()));
