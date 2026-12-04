@@ -2,6 +2,7 @@
 
 import { app, auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { clearSessionData } from './session-clear.js';
 import {
   collection, getDocs, query, where, orderBy, limit, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
@@ -669,7 +670,7 @@ function initEmergencyCard(user, child, ctx = {}) {
   }
 }
 
-document.getElementById('logoutBtn')?.addEventListener('click',()=>signOut(auth).catch(()=>{}));
+document.getElementById('logoutBtn')?.addEventListener('click',()=>(clearSessionData(), signOut(auth)).catch(()=>{}));
 
 onAuthStateChanged(auth, async (user)=>{
   if(!user){ location.href='index.html'; return; }

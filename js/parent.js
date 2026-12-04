@@ -1,8 +1,9 @@
 // js/parent.js
 import { app, auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { clearSessionData } from './session-clear.js';
 import {
-  collection, getDocs, query, orderBy, doc, getDoc, writeBatch,
+  collection, getDocs, query, orderBy, doc, getDoc, writeBatch, updateDoc,
   serverTimestamp, limit
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
@@ -38,7 +39,7 @@ function readingInChildUnit(meas, targetUnit) {
 
 $('logoutBtn').onclick = async () => {
   await signOut(auth);
-  localStorage.clear();
+  clearSessionData();
   location.href = 'index.html';
 };
 
@@ -197,6 +198,7 @@ function render() {
         <span class="factor-chip">الهدف: 🎯 <b>${esc(k._limits.target)}</b></span>
       </div>
 
+      ${linked ? `<label class="tiny" style="display:block;margin:6px 0"><input type="checkbox" class="consent-toggle" ${(k.sharingConsent === true || k.sharingConsent?.doctor === true) ? 'checked' : ''}> مشاركة بيانات الطفل مع الطبيب المعالج</label>` : ''}
       <div class="kc-actions">
         <a class="btn primary" href="child.html?child=${k.id}">فتح الملف 📂</a>
         <a class="btn secondary" href="child.html?child=${k.id}&openEmergency=1" title="عرض وطباعة بطاقة الطوارئ والمدرسة">🪪 كارت الطوارئ</a>
@@ -205,6 +207,14 @@ function render() {
     `;
 
     card.querySelector('.open-ai').onclick = () => openAIForChild(k);
+    const ct = card.querySelector('.consent-toggle');
+    if (ct) ct.onchange = async () => {
+      const on = ct.checked;
+      try {
+        await updateDoc(doc(db, `parents/${currentUser.uid}/children/${k.id}`), { sharingConsent: { doctor: on } });
+        k.sharingConsent = { doctor: on };
+      } catch (e) { console.error('consent error:', e); ct.checked = !on; alert('تعذر حفظ الاختيار. حاول مرة أخرى.'); }
+    };
     if (gs?.alert) showCriticalAlert(k, gs);
     grid.appendChild(card);
   });
@@ -224,7 +234,13 @@ function showCriticalAlert(child, gs) {
 }
 
 // ------ ربط الطبيب ------
-$('openLinkDlg').onclick = () => { $('linkMsg').textContent=''; $('linkCodeInput').value=''; $('linkDlg').classList.remove('hidden'); };
+$('openLinkDlg').onclick = () => {
+  $('linkMsg').textContent=''; $('linkCodeInput').value='';
+  // اختيار الأطفال المراد ربطهم بالطبيب (لا يُحدَّد أحد افتراضياً)
+  $('linkKids').innerHTML = '<div class="muted" style="margin-bottom:6px">اختر الطفل/الأطفال الذين سيراهم الطبيب:</div>' +
+    kids.map(k => `<label style="display:block;margin:4px 0"><input type="checkbox" class="link-kid" value="${esc(k.id)}"> ${esc(k.identity?.name || k.name || 'الطفل')}</label>`).join('');
+  $('linkDlg').classList.remove('hidden');
+};
 $('linkCancel').onclick = () => $('linkDlg').classList.add('hidden');
 $('linkSubmit').onclick = async () => {
   const code = $('linkCodeInput').value.trim().toUpperCase();
@@ -246,12 +262,16 @@ $('linkSubmit').onclick = async () => {
       return;
     }
 
+    const picked = new Set([...document.querySelectorAll('.link-kid:checked')].map(x => x.value));
+    if (!picked.size) { $('linkMsg').textContent = 'اختر طفلاً واحداً على الأقل لربطه بالطبيب.'; return; }
+
     const batch = writeBatch(db);
-    kids.forEach(k => {
+    kids.filter(k => picked.has(k.id)).forEach(k => {
       batch.update(doc(db, `parents/${currentUser.uid}/children/${k.id}`), {
         assignedDoctor: d.doctorId,
         assignedDoctorInfo: { uid: d.doctorId, name: d.doctorName || null, center: d.doctorCenter || null },
         parentId: currentUser.uid,
+        linkCode: code,
         sharingConsent: { doctor: true }
       });
     });

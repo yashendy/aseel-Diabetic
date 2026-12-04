@@ -51,8 +51,8 @@ service firebase.storage {
         c.get('assignedDoctor', '') == request.auth.uid ||
         (c.get('assignedDoctorInfo', null) is map && c.assignedDoctorInfo.get('uid', '') == request.auth.uid)
       );
-      let consent = c.get('sharingConsent', true);
-      let consentOk = !(consent == false || (consent is map && consent.get('doctor', true) == false));
+      let consent = c.get('sharingConsent', null);
+      let consentOk = consent == true || (consent is map && consent.get('doctor', false) == true);
       return linked && consentOk;
     }
 
@@ -71,25 +71,13 @@ service firebase.storage {
     function validUpload() {
       return request.resource.size < 15 * 1024 * 1024
         && request.resource.contentType != null
+        && request.resource.name.lower().matches('.*[.](png|jpe?g|webp|gif|heic|heif|pdf)')
         && (request.resource.contentType.matches('^image/(png|jpeg|jpg|webp|gif|heic|heif)$')
             || request.resource.contentType == 'application/pdf');
     }
 
     // 1) جميع مرفقات الطفل (الزيارات visits + التحاليل labs + التقارير المرفوعة)
     match /parents/{parentId}/children/{childId}/{allPaths=**} {
-      allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
-      allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
-      allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات
-    }
-
-    // 2) دعم المسارات المختصرة القديمة للمرفقات إن وُجدت (visits/... أو labs/...)
-    match /visits/{parentId}/{childId}/{allPaths=**} {
-      allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
-      allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
-      allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات
-    }
-
-    match /labs/{parentId}/{childId}/{allPaths=**} {
       allow read: if isFamily(parentId) || doctorCanView(parentId, childId);
       allow create, update: if (isFamily(parentId) || doctorCanView(parentId, childId)) && validUpload();
       allow delete: if isFamily(parentId); // الأسرة والأدمن فقط (isFamily يشمل الأدمن) - الطبيب لا يحذف المرفقات

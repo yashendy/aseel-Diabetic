@@ -48,9 +48,10 @@ service cloud.firestore {
     }
 
     // ───────────── الموافقة وربط الطبيب ─────────────
+    // موافقة صريحة (opt-in): تُعتبر مفعّلة فقط إذا كانت true أو {doctor: true}. الغياب = لا مشاركة.
     function consentActive(child) {
-      let v = child.get('sharingConsent', true);
-      return !(v == false || (v is map && v.get('doctor', true) == false));
+      let v = child.get('sharingConsent', null);
+      return v == true || (v is map && v.get('doctor', false) == true);
     }
 
     function isLinkedDoctor(child) {
@@ -110,6 +111,23 @@ service cloud.firestore {
         && (!a.hasAny(['height']) || numIn(n.get('height', null), 30, 220))
         && (!a.hasAny(['vitals']) || (mapOrNull(n.get('vitals', null)) && vitalsOk(mapOrEmpty(n.get('vitals', null)))))
         && (!a.hasAny(['insulin']) || (mapOrNull(n.get('insulin', null)) && numIn(mapOrEmpty(n.get('insulin', null)).get('basalDose', null), 0, 100)));
+    }
+
+    // ربط الطبيب: ولي الأمر لا يضع assignedDoctor إلا بإثبات كود ربط استُخدم من حسابه في نفس الدفعة
+    // (يُسمح بالإزالة، والأدمن بلا قيد).
+    function doctorLinkOk() {
+      let n = request.resource.data;
+      let a = n.diff(resource.data).affectedKeys();
+      let code = n.get('linkCode', '');
+      return !a.hasAny(['assignedDoctor', 'assignedDoctorInfo'])
+        || isAdmin()
+        || (n.get('assignedDoctor', null) == null && n.get('assignedDoctorInfo', null) == null)
+        || (code is string && code.matches('^DOC-[A-HJ-NP-Z2-9]{8}$')
+            && n.get('assignedDoctor', '') is string && n.get('assignedDoctor', '') != ''
+            && getAfter(/databases/$(database)/documents/linkCodes/$(code)).data.get('used', false) == true
+            && getAfter(/databases/$(database)/documents/linkCodes/$(code)).data.get('parentId', '') == request.auth.uid
+            && getAfter(/databases/$(database)/documents/linkCodes/$(code)).data.get('doctorId', '') == n.get('assignedDoctor', '')
+            && n.get('assignedDoctorInfo', {}).get('uid', n.get('assignedDoctor', '')) == n.get('assignedDoctor', ''));
     }
 
     // الحقول التي يحق للطبيب تعديلها على وثيقة الطفل (شاملة protocolVersion)
@@ -255,7 +273,7 @@ service cloud.firestore {
       match /children/{childId} {
         allow read: if isFamily(parentId) || doctorCanView(resource.data);
         allow create, delete: if isFamily(parentId);
-        allow update: if (isFamily(parentId) && protocolOk())
+        allow update: if (isFamily(parentId) && protocolOk() && doctorLinkOk())
                       || (doctorCanView(resource.data) && doctorFieldsOnly() && protocolOk());
 
         match /measurements/{docId} {
@@ -285,13 +303,24 @@ service cloud.firestore {
 
         match /labs/{docId} {
           allow read: if canReadChild(parentId, childId);
-          allow create, update: if canReadChild(parentId, childId) && labDocOk();
+          // الطبيب ينشئ بتوقيعه (createdByUid) ويعدّل ما أنشأه فقط؛ الوثائق القديمة للأسرة فقط
+          allow create: if canReadChild(parentId, childId) && labDocOk()
+                        && (isFamily(parentId) || request.resource.data.get('createdByUid', '') == request.auth.uid);
+          allow update: if labDocOk() && (isFamily(parentId)
+                        || (doctorOnChild(parentId, childId)
+                            && resource.data.get('createdByUid', '') == request.auth.uid
+                            && request.resource.data.get('createdByUid', '') == request.auth.uid));
           allow delete: if isFamily(parentId);
         }
 
         match /visits/{docId} {
           allow read: if canReadChild(parentId, childId);
-          allow create, update: if canReadChild(parentId, childId);
+          allow create: if canReadChild(parentId, childId)
+                        && (isFamily(parentId) || request.resource.data.get('createdByUid', '') == request.auth.uid);
+          allow update: if isFamily(parentId)
+                        || (doctorOnChild(parentId, childId)
+                            && resource.data.get('createdByUid', '') == request.auth.uid
+                            && request.resource.data.get('createdByUid', '') == request.auth.uid);
           allow delete: if isFamily(parentId);
         }
 
@@ -336,7 +365,11 @@ service cloud.firestore {
 
     // ═════════════ 6) أكواد الربط ═════════════
     match /linkCodes/{codeId} {
-      allow get: if isSignedIn();
+      // يُقرأ الكود وهو غير مستخدم (لازم لولي الأمر عند الربط)، وبعد الاستخدام لصاحبه والطبيب والأدمن فقط
+      allow get: if isSignedIn() && (resource.data.get('used', false) == false
+                                     || resource.data.get('parentId', '') == request.auth.uid
+                                     || resource.data.get('doctorId', '') == request.auth.uid
+                                     || isAdmin());
       allow list: if isSignedIn() && (resource.data.doctorId == request.auth.uid || isAdmin());
 
       allow create: if isSignedIn()

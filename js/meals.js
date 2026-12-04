@@ -9,6 +9,7 @@
 import { app, auth, db } from './firebase-config.js';
 
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { clearSessionData } from './session-clear.js';
 
 import { collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteField, getDocs, query, where, orderBy, limit, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import * as FS from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
@@ -1717,7 +1718,7 @@ function showPostMealReminder(timeStr, slotKey, dateStr, splitInfo = null) {
 
 function setupEvents() {
 
-  $('logoutBtn').onclick = () => signOut(auth);
+  $('logoutBtn').onclick = () => (clearSessionData(), signOut(auth));
 
   if (els.pmDismissBtn) {
 

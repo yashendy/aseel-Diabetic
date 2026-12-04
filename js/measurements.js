@@ -5,6 +5,7 @@ import { auth, db } from './firebase-config.js';
 import { collection, doc, getDoc, getDocs, addDoc, setDoc, deleteField, deleteDoc, arrayUnion, arrayRemove, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { clearSessionData } from './session-clear.js';
 
 import {
 
@@ -190,7 +191,7 @@ async function loadChildSettings() {
       }
       $('breadChildName')?.setAttribute('href', `child.html${qChild}`);
     }
-    $('logoutBtn')?.addEventListener('click', () => signOut(auth).then(() => location.href = 'index.html').catch(() => {}));
+    $('logoutBtn')?.addEventListener('click', () => (clearSessionData(), signOut(auth)).then(() => location.href = 'index.html').catch(() => {}));
 
   } catch (e) { console.error(e); }
 

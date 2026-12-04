@@ -23,10 +23,10 @@ function doctorOf(child) {
 // هل مشاركة البيانات مع الطبيب مفعّلة؟
 function consentActive(child) {
   if (!child) return false;
+  // موافقة صريحة (opt-in): true أو {doctor: true} فقط
   const v = child.sharingConsent;
-  if (v === false) return false;
-  if (v && typeof v === "object" && v.doctor === false) return false;
-  return true;
+  if (v === true) return true;
+  return !!(v && typeof v === "object" && v.doctor === true);
 }
 
 // اسم الطفل (يُستخدم فقط عند تفعيل الموافقة)
