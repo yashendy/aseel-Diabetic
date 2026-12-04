@@ -2,6 +2,7 @@
 import { auth, db } from './firebase-config.js';
 import { MGDL_PER_MMOL, glucoseMgdl } from './child-protocol.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { clearSessionData } from './session-clear.js';
 import { collection, addDoc, getDocs, query, orderBy, doc, getDoc, updateDoc, serverTimestamp, where, deleteDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { csvCell } from './csv-safe.js';
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-storage.js";
@@ -125,7 +126,7 @@ onAuthStateChanged(auth, async (user) => {
     activeParentId = parentIdParam || localStorage.getItem('selectedParentId') || user.uid;
     isDoctorMode = Boolean(parentIdParam && parentIdParam !== user.uid);
 
-    $('logoutBtn')?.addEventListener('click', () => signOut(auth).then(() => location.href = 'index.html').catch(() => {}));
+    $('logoutBtn')?.addEventListener('click', () => (clearSessionData(), signOut(auth)).then(() => location.href = 'index.html').catch(() => {}));
 
     let snap = await getDoc(doc(db, `parents/${activeParentId}/children/${childId}`));
     if (!snap.exists() && activeParentId !== user.uid) {
@@ -814,6 +815,7 @@ async function handleSaveVisit(e) {
     let vId = editingId;
     if (!vId) {
       payload.createdAt = serverTimestamp();
+      payload.createdByUid = currentUser.uid;
       const added = await addDoc(colRef, payload);
       vId = added.id;
     } else {
