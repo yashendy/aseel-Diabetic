@@ -1,5 +1,6 @@
 import { app, auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { clearSessionData } from './session-clear.js';
 import { collection, collectionGroup, query, where, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, deleteField, serverTimestamp, orderBy, limit } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
 
@@ -11,13 +12,12 @@ let ALL_CHILDREN = [];
 let DOCTOR_PATIENT_COUNTS = {};
 let ACTIVE_CHILD_FILTER = 'all';
 
-// الموافقة: مفعّلة ما لم تكن false صراحةً أو sharingConsent.doctor === false
+// الموافقة صريحة (opt-in): مفعّلة فقط إذا كانت true أو sharingConsent.doctor === true
 // (نفس منطق قواعد Firestore والـ Cloud Function)
 function consentActive(child) {
   const v = child?.sharingConsent;
-  if (v === false) return false;
-  if (v && typeof v === 'object' && v.doctor === false) return false;
-  return true;
+  if (v === true) return true;
+  return !!(v && typeof v === 'object' && v.doctor === true);
 }
 
 // --- نظام اللايت/دارك مود ---
@@ -76,7 +76,7 @@ onAuthStateChanged(auth, async (user) => {
 
 /* 2. ربط الأحداث */
 function wireEvents() {
-  if ($('btnSignOut')) $('btnSignOut').onclick = () => signOut(auth);
+  if ($('btnSignOut')) $('btnSignOut').onclick = () => (clearSessionData(), signOut(auth));
   if ($('btnRefreshLists')) $('btnRefreshLists').onclick = loadLists;
   if ($('btnOpenAssign')) $('btnOpenAssign').onclick = openAssignModal;
   if ($('btnCloseModal')) $('btnCloseModal').onclick = closeAssignModal;
@@ -554,7 +554,6 @@ async function assignNow() {
       assignedDoctor: doctorUid,
       assignedDoctorInfo: { uid: doctorUid, name: doctorName || null, email: doctorEmail || null },
       parentId: parentId,
-      sharingConsent: { doctor: true },
       shareDoctor: deleteField(),      // حقل قديم لم يعد يُستخدم
       updatedAt: serverTimestamp()
     });
