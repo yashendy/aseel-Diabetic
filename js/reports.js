@@ -5,7 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { clearSessionData } from './session-clear.js';
-import { initFollower } from './caregiver.js?v=1';
+import { initFollower } from './caregiver.js?v=2';
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose, glucoseMgdl } from './child-protocol.js';
 import { esc } from './ui-utils.js';
 import { csvCell } from './csv-safe.js';
