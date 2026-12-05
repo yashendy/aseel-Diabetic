@@ -24,8 +24,10 @@ if (!childId) { /* not a child page */ } else {
   const st = () => load(SK, { late: 0, out: 0, outId: '', review: {}, meal: 0, mealDone: {} });
   const saveSt = s => localStorage.setItem(SK, JSON.stringify(s));
 
-  function kw(now) { // Kuwait wall clock
-    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuwait', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  // Wall clock in the device's own time zone; Asia/Kuwait only if the device does not report a valid one.
+  const TZ = (() => { try { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; if (z) { new Intl.DateTimeFormat('en-CA', { timeZone: z }); return z; } } catch (e) {} return 'Asia/Kuwait'; })();
+  function kw(now) {
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
     const g = t => p.find(x => x.type === t).value;
     return { date: `${g('year')}-${g('month')}-${g('day')}`, min: Number(g('hour')) * 60 + Number(g('minute')) };
   }
@@ -71,7 +73,7 @@ if (!childId) { /* not a child page */ } else {
         && (nowMs - whenMs(last)) <= OUT_FRESH_MS && (nowMs - s.out) >= CAP_MS) {
       if (await notify('out')) { s.out = nowMs; s.outId = last.id; fired.push('out'); }
     }
-    // 3) dose-settings review date: day before and on the day, from 10:00 Kuwait
+    // 3) dose-settings review date: day before and on the day, from 10:00 local time
     if (c.review && !quiet && k.min >= 600) {
       if (nowMs - childCache.at > 5 * 60e3 || nowDate) {
         try { const cs = await getDoc(doc(db, 'parents', parentId, 'children', childId)); childCache = { at: nowMs, review: (cs.data() || {}).settingsReviewDate || '' }; } catch (e) {}
