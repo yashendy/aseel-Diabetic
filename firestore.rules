@@ -249,7 +249,9 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 120
         && request.resource.data.get('notes', '') is string
-        && request.resource.data.get('notes', '').size() <= 500;
+        && request.resource.data.get('notes', '').size() <= 500
+        && request.resource.data.get('per100', {}) is map
+        && request.resource.data.get('per100', {}).size() <= 12;
       allow update, delete: if isAdmin();
     }
 
