@@ -6,6 +6,7 @@ import { collection, doc, getDoc, getDocs, addDoc, setDoc, deleteField, deleteDo
 
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { clearSessionData } from './session-clear.js';
+import { stamp, initFollower } from './caregiver.js?v=1';
 
 import {
 
@@ -191,6 +192,7 @@ async function loadChildSettings() {
       }
       $('breadChildName')?.setAttribute('href', `child.html${qChild}`);
     }
+    await initFollower(parentId, childId);
     $('logoutBtn')?.addEventListener('click', () => (clearSessionData(), signOut(auth)).then(() => location.href = 'index.html').catch(() => {}));
 
   } catch (e) { console.error(e); }
@@ -427,7 +429,7 @@ async function saveMeasurement() {
 
   try {
 
-    await addDoc(measRef(), payload);
+    await addDoc(measRef(), stamp(payload));
 
     const isPreMeal = ['PRE_BREAKFAST', 'PRE_LUNCH', 'PRE_DINNER', 'SNACK', 'FASTING'].includes(slotKey);
 
@@ -611,6 +613,7 @@ function renderTimeline(dataArray) {
 
         ${detailsHTML}
 
+        ${m.createdBy && m.createdByName && m.createdBy !== currentUser?.uid ? `<div class="tl-notes">👤 سجّلها: ${esc(m.createdByName)}</div>` : ''}
         ${m.notes ? `<div class="tl-notes">📝 ${esc(m.notes)}</div>` : ''}
 
         ${actionsHTML}
@@ -742,7 +745,7 @@ async function saveDoseOnly() {
   try {
     await addDoc(measRef(), {
       date: day, time, when: whenFromParts(day, time),
-      slotKey: 'OTHER', slotOrder: 200, reportSlot: slotKey,
+      ...stamp(), slotKey: 'OTHER', slotOrder: 200, reportSlot: slotKey,
       totalDose: units, doseOnly: true, doseSource: 'user_reported',
       notes: notes || null, createdAt: serverTimestamp()
     });
