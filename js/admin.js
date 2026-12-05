@@ -391,7 +391,7 @@ function renderApprovedDoctors(list) {
         <div style="font-size:11px; color:var(--success); margin-top:3px; font-weight:bold;">👶 المرضى المسندين: <b>${patientCount}</b></div>
       </td>
       <td style="text-align:center; vertical-align:middle;">
-        <input type="radio" name="doctorPick" value="${escapeHtml(`${d.uid}|${d.name}|${d.email}`)}" style="transform: scale(1.4); cursor:pointer;">
+        <input type="radio" name="doctorPick" value="${escapeHtml(d.uid)}" data-name="${escapeHtml(d.name||'')}" data-email="${escapeHtml(d.email||'')}" style="transform: scale(1.4); cursor:pointer;">
       </td>
     `;
     tr.querySelector('[data-act="revoke"]').addEventListener('click', () => window.revokeDoctorApproval(d.uid, d.name));
@@ -444,7 +444,7 @@ function renderChildrenTable(list) {
         </div>
       </td>
       <td style="text-align:center; vertical-align:middle;">
-        <input type="radio" name="childPick" value="${escapeHtml(`${c.parentId}|${c.childId}|${c.name}`)}" style="transform: scale(1.4); cursor:pointer;">
+        <input type="radio" name="childPick" value="${escapeHtml(`${c.parentId}|${c.childId}`)}" data-name="${escapeHtml(c.name||'')}" style="transform: scale(1.4); cursor:pointer;">
       </td>
     `;
     const unBtn = tr.querySelector('[data-act="unassign"]');
@@ -530,11 +530,19 @@ function openAssignModal() {
 
   $('childSelect').innerHTML = ''; $('doctorSelect').innerHTML = '';
 
-  const [parentId, childId, childName] = childSel.value.split('|');
-  const [doctorUid, doctorName, doctorEmail] = docSel.value.split('|');
+  const [parentId, childId] = childSel.value.split('|');
+  const childName = childSel.dataset.name || '';
+  const doctorUid = docSel.value;
+  const doctorName = docSel.dataset.name || '';
+  const doctorEmail = docSel.dataset.email || '';
 
-  $('childSelect').innerHTML = `<option value="${escapeHtml(`${parentId}|${childId}`)}">${escapeHtml(childName)}</option>`;
-  $('doctorSelect').innerHTML = `<option value="${escapeHtml(`${doctorUid}|${doctorName}|${doctorEmail}`)}">${escapeHtml(doctorName)} (${escapeHtml(doctorEmail)})</option>`;
+  const cOpt = document.createElement('option');
+  cOpt.value = `${parentId}|${childId}`; cOpt.textContent = childName;
+  $('childSelect').appendChild(cOpt);
+  const dOpt = document.createElement('option');
+  dOpt.value = doctorUid; dOpt.dataset.name = doctorName; dOpt.dataset.email = doctorEmail;
+  dOpt.textContent = `${doctorName} (${doctorEmail})`;
+  $('doctorSelect').appendChild(dOpt);
 
   $('modalStatus').textContent = '';
   $('assignModal').classList.remove('hidden');
@@ -544,7 +552,10 @@ function closeAssignModal() { $('assignModal').classList.add('hidden'); }
 
 async function assignNow() {
   const [parentId, childId] = $('childSelect').value.split('|');
-  const [doctorUid, doctorName, doctorEmail] = $('doctorSelect').value.split('|');
+  const dSel = $('doctorSelect');
+  const doctorUid = dSel.value;
+  const doctorName = dSel.selectedOptions[0]?.dataset.name || '';
+  const doctorEmail = dSel.selectedOptions[0]?.dataset.email || '';
 
   try {
     $('btnAssign').disabled = true; $('btnAssign').textContent = "جاري الاعتماد...";
