@@ -123,7 +123,7 @@ btnSignup?.addEventListener("click", async ()=>{
       role,
       createdAt: serverTimestamp(),
       termsAcceptedAt: serverTimestamp(),
-      termsVersion: "draft-2026-12"
+      termsVersion: "temp-notice-2026-12"
     }, { merge: true });
 
     show(signupOk, "تم إنشاء الحساب، سيتم تحويلك الآن…");
