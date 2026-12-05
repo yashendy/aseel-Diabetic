@@ -94,6 +94,7 @@ btnSignup?.addEventListener("click", async ()=>{
   if (phone && !/^\+?\d{7,15}$/.test(phone)) { show(signupErr, "رقم الهاتف غير صحيح. اكتب أرقاماً فقط (من 7 إلى 15 رقماً)."); return; }
   if (acct === "parent" && !phone) { show(signupErr, "أدخل رقم الهاتف (يظهر في بطاقة الطوارئ للطفل)."); return; }
   if (!["parent","doctor"].includes(acct)) { show(signupErr, "اختر نوع الحساب."); return; }
+  if (!document.getElementById("suConsent")?.checked) { show(signupErr, "لازم تضع علامة في خانة الإقرار عشان تكمل."); return; }
 
   // ✅ تفعيل وضع التحميل وإيقاف التوجيه التلقائي
   isSigningUp = true; 
@@ -115,7 +116,9 @@ btnSignup?.addEventListener("click", async ()=>{
       displayName: name,
       phone: phone || null,
       role,
-      createdAt: serverTimestamp()
+      createdAt: serverTimestamp(),
+      termsAcceptedAt: serverTimestamp(),
+      termsVersion: "temp-notice-2026-12"
     }, { merge: true });
 
     show(signupOk, "تم إنشاء الحساب، سيتم تحويلك الآن…");
