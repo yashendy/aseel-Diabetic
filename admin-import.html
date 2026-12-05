@@ -76,7 +76,7 @@
     import { db, auth } from "./js/firebase-config.js";
     import { parseCSVObjects } from "./js/csv-objects.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-    import { collection, query, where, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+    import { collection, query, where, getDocs, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
     // عناصر
     const $file = document.getElementById('file');
@@ -186,8 +186,8 @@
           if(dryRun){ log(`🛈 فحص: ${refDoc.id} — nutrMapUSDA + dietFlags`); continue; }
 
           const payload = flagsOnly
-            ? { dietFlags, updatedAt: new Date().toISOString() }
-            : { nutrMapUSDA, dietFlags, updatedAt: new Date().toISOString() };
+            ? { dietFlags, updatedAt: serverTimestamp() }
+            : { nutrMapUSDA, dietFlags, updatedAt: serverTimestamp() };
 
           await updateDoc(doc(db, "admin/global/foodItems", refDoc.id), payload);
           ok++; log(`✅ تم: ${r.name_ar||r.name_en||refDoc.id}`);
