@@ -97,6 +97,13 @@ a{text-decoration:none}
 .modal{position:fixed;inset:0;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;z-index:999;padding:20px}
 .modal-content{background:var(--card);padding:24px;border-radius:16px;width:100%;max-width:400px;box-shadow:0 20px 25px -5px rgba(0,0,0,0.1)}
 .modal-content h3{margin-top:0;color:var(--primary)}
+.modal-content{max-height:92vh;overflow-y:auto}
+.modal-content .fld-lbl{display:block;font-weight:700;font-size:14px;color:#334155;margin:12px 0 6px}
+.modal-content select,.modal-content input[type=text]{width:100%;box-sizing:border-box;padding:12px 14px;font-size:16px;min-height:46px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a}
+.modal-content select:focus,.modal-content input[type=text]:focus{outline:2px solid #3b82f6;border-color:#3b82f6}
+#linkKids label{display:flex !important;align-items:center;gap:12px;padding:12px 14px;margin:8px 0 !important;border:1.5px solid #e2e8f0;border-radius:10px;font-size:16px;cursor:pointer}
+#linkKids input[type=checkbox]{width:22px;height:22px;flex:none}
+#shareList .btn{padding:8px 12px;font-size:13px}
 .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
 .alert-msg{margin-top:10px;font-size:13px;padding:8px;border-radius:8px;background:#fef2f2;color:#dc2626}
 

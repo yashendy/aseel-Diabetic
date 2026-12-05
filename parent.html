@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>منصة أسيل - لوحة تحكم الأهل</title>
   <link rel="icon" href="favicon.ico">
-  <link rel="stylesheet" href="css/parent.css?v=3">
+  <link rel="stylesheet" href="css/parent.css?v=4">
 </head>
 <body>
   
@@ -68,8 +68,8 @@
     <div class="modal-content">
       <h3>👪 دعوة شريك للمتابعة</h3>
       <p class="muted">الشريك يرى القياسات والوجبات والتقارير فقط. مشاهد: عرض. مسجّل: عرض مع إضافة قياسات ووجبات وجرعات.</p>
-      <div class="field"><select id="shareKid"></select></div>
-      <div class="field"><select id="shareRole"><option value="logger">مسجّل</option><option value="viewer">مشاهد</option></select></div>
+      <div class="field"><label class="fld-lbl" for="shareKid">الطفل</label><select id="shareKid"></select></div>
+      <div class="field"><label class="fld-lbl" for="shareRole">الدور</label><select id="shareRole"><option value="logger">مسجّل</option><option value="viewer">مشاهد</option></select></div>
       <div class="field"><button id="shareMake" class="btn primary">إنشاء كود دعوة</button></div>
       <div id="shareCode" dir="ltr" style="font-size:22px;font-weight:bold;text-align:center;margin:8px 0"></div>
       <div id="shareMsg" class="alert-msg hidden"></div>
@@ -96,7 +96,8 @@
       <h3>🔗 ربط حساب الطبيب</h3>
       <p class="muted">أدخل الكود المكون من حروف وأرقام الذي أعطاه لك الطبيب.</p>
       <div class="field">
-        <input id="linkCodeInput" type="text" placeholder="مثال: DOC-1234" />
+        <label class="fld-lbl" for="linkCodeInput">كود الطبيب</label>
+        <input id="linkCodeInput" type="text" dir="ltr" placeholder="مثال: DOC-1234" />
       </div>
       <div id="linkKids" class="field"></div>
       <div id="linkMsg" class="alert-msg hidden"></div>
