@@ -60,6 +60,9 @@ a{text-decoration:none}
 .btn.primary:hover{background:var(--primary-hover)}
 .btn.secondary{background:#eff6ff;color:var(--primary);border:1px solid #bfdbfe}
 .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.btn.ghost.danger{color:#dc2626;border-color:#fca5a5}
+.kc-doc-actions{display:flex;gap:8px}
+.kc-doc-actions .btn{flex:1;padding:8px 10px;font-size:13px}
 
 .kids-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
 .kid-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px;transition:0.3s}
