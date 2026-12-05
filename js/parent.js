@@ -2,6 +2,7 @@
 import { app, auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { clearSessionData } from './session-clear.js';
+import './caregiver-ui.js?v=1';
 import {
   collection, getDocs, query, orderBy, doc, getDoc, writeBatch, updateDoc,
   serverTimestamp, limit
