@@ -43,17 +43,51 @@
         <div class="action-btns">
           <a class="btn primary" href="add-child.html">➕ إضافة طفل جديد</a>
           <button id="openLinkDlg" class="btn secondary">🔗 ربط حساب الطبيب</button>
+          <button id="openShareDlg" class="btn secondary">👪 دعوة شريك</button>
+          <button id="openJoinDlg" class="btn secondary">🔑 لدي كود دعوة</button>
         </div>
       </div>
     </section>
 
     <section id="kidsGrid" class="kids-grid"></section>
+
+    <section id="sharedSection" class="hidden" style="margin-top:24px">
+      <h3>👪 أطفال أتابعهم مع أولياء أمور آخرين</h3>
+      <div id="sharedGrid" class="kids-grid"></div>
+    </section>
     
     <div id="empty" class="empty-state hidden">
       <div class="empty-icon">👶</div>
       <h3>لا يوجد أطفال مسجلين بعد</h3>
       <p class="muted">ابدأ الآن بإضافة طفلك الأول لمتابعة قراءاته وجرعاته بذكاء.</p>
       <a class="btn primary" href="add-child.html" style="margin-top:10px; display:inline-block;">إضافة طفل الآن</a>
+    </div>
+  </div>
+
+  <div id="shareDlg" class="modal hidden">
+    <div class="modal-content">
+      <h3>👪 دعوة شريك للمتابعة</h3>
+      <p class="muted">الشريك يرى القياسات والوجبات والتقارير فقط. مشاهد: عرض. مسجّل: عرض مع إضافة قياسات ووجبات وجرعات.</p>
+      <div class="field"><select id="shareKid"></select></div>
+      <div class="field"><select id="shareRole"><option value="logger">مسجّل</option><option value="viewer">مشاهد</option></select></div>
+      <div class="field"><button id="shareMake" class="btn primary">إنشاء كود دعوة</button></div>
+      <div id="shareCode" dir="ltr" style="font-size:22px;font-weight:bold;text-align:center;margin:8px 0"></div>
+      <div id="shareMsg" class="alert-msg hidden"></div>
+      <div id="shareList"></div>
+      <div class="modal-actions"><button id="shareClose" class="btn ghost">إغلاق</button></div>
+    </div>
+  </div>
+
+  <div id="joinDlg" class="modal hidden">
+    <div class="modal-content">
+      <h3>🔑 الانضمام بكود دعوة</h3>
+      <div class="field"><input id="joinCode" type="text" dir="ltr" placeholder="CARE-XXXXXXXX" /></div>
+      <div id="joinMsg" class="alert-msg hidden"></div>
+      <div class="modal-actions">
+        <button id="joinCheck" class="btn secondary">تحقق</button>
+        <button id="joinGo" class="btn primary hidden">قبول</button>
+        <button id="joinClose" class="btn ghost">إغلاق</button>
+      </div>
     </div>
   </div>
 
