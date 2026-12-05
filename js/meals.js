@@ -10,7 +10,7 @@ import { app, auth, db } from './firebase-config.js';
 
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { clearSessionData } from './session-clear.js';
-import { stamp, initFollower } from './caregiver.js?v=1';
+import { stamp, initFollower } from './caregiver.js?v=2';
 
 import { collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteField, getDocs, query, where, orderBy, limit, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import * as FS from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
@@ -1428,7 +1428,7 @@ async function loadTodayMeals() {
 
         <tr>
 
-          <td><b>${getSlotLabel(m.slotKey)}</b><br><span class="muted tiny">🕒 ${esc(m.time || '—')}</span></td>
+          <td><b>${getSlotLabel(m.slotKey)}</b><br><span class="muted tiny">🕒 ${esc(m.time || '—')}</span>${m.createdBy && m.createdByName && m.createdBy !== auth.currentUser?.uid ? `<br><span class="muted tiny">👤 ${esc(m.createdByName)}</span>` : ''}</td>
 
           <td>${esc(m.carbs || 0)}g</td>
 

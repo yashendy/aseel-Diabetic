@@ -6,7 +6,7 @@ import { collection, doc, getDoc, getDocs, addDoc, setDoc, deleteField, deleteDo
 
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { clearSessionData } from './session-clear.js';
-import { stamp, initFollower } from './caregiver.js?v=1';
+import { stamp, initFollower } from './caregiver.js?v=2';
 
 import {
 
