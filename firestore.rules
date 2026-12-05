@@ -171,6 +171,84 @@ service cloud.firestore {
       return isFamily(parentId) || doctorOnChild(parentId, childId);
     }
 
+    // ───────────── شريك الرعاية (متابع بكود دعوة): viewer يقرأ، logger يقرأ ويسجل ─────────────
+    // الدور يُقرأ من وثيقة الطفل (caregivers.<uid>.role). لا يصل لأي مجموعة غير القياسات والوجبات والجرعات.
+    function careRoleOf(child) {
+      let c = child.get('caregivers', {});
+      return (isSignedIn() && c is map && c.get(request.auth.uid, null) is map) ? c[request.auth.uid].get('role', '') : '';
+    }
+    function careRole(parentId, childId) {
+      return (isSignedIn() && childExists(parentId, childId)) ? careRoleOf(childData(parentId, childId)) : '';
+    }
+    function isCaregiver(parentId, childId) {
+      return careRole(parentId, childId) in ['viewer', 'logger'];
+    }
+    function isLogger(parentId, childId) {
+      return careRole(parentId, childId) == 'logger';
+    }
+    // قراءة السجلات (قياسات/وجبات/جرعات): الأسرة والطبيب المرتبط وشريك الرعاية
+    function canReadLogs(parentId, childId) {
+      return canReadChild(parentId, childId) || isCaregiver(parentId, childId);
+    }
+    // الشريك المسجِّل ينشئ سجلاً بتوقيعه، ويعدّل/يحذف ما أنشأه هو فقط
+    function loggerCreates(parentId, childId) {
+      return isLogger(parentId, childId)
+        && request.resource.data.get('createdBy', '') == request.auth.uid;
+    }
+    function loggerOwns(parentId, childId) {
+      return isLogger(parentId, childId)
+        && resource.data.get('createdBy', '') == request.auth.uid
+        && request.resource.data.get('createdBy', '') == request.auth.uid;
+    }
+    function loggerOwnsDelete(parentId, childId) {
+      return isLogger(parentId, childId) && resource.data.get('createdBy', '') == request.auth.uid;
+    }
+
+    // قبول الدعوة: يضيف الشريك مفتاحه هو فقط في caregivers، بدعوة استُخدمت في نفس الدفعة (getAfter)
+    // وتخص هذا الطفل وهذا الدور وهذا الـ uid. الحد الأقصى 5 شركاء.
+    function careOld(child) {
+      let c = child.get('caregivers', {});
+      return c is map ? c : {};
+    }
+    function careJoinOk(parentId, childId) {
+      let a = request.resource.data.diff(resource.data).affectedKeys();
+      let o = careOld(resource.data);
+      let n = request.resource.data.get('caregivers', {});
+      let uid = request.auth.uid;
+      return isSignedIn() && a.hasOnly(['caregivers'])
+        && n is map && n.size() <= 5
+        && n.diff(o).affectedKeys().hasOnly([uid])
+        && !(uid in o) && (uid in n)
+        && n[uid] is map
+        && n[uid].keys().hasOnly(['role', 'name', 'addedAt', 'inviteCode'])
+        && n[uid].keys().hasAll(['role', 'inviteCode'])
+        && n[uid].role in ['viewer', 'logger']
+        && n[uid].inviteCode is string
+        && n[uid].inviteCode.matches('^CARE-[A-HJ-NP-Z2-9]{8}$')
+        && (!('name' in n[uid]) || (n[uid].name is string && n[uid].name.size() <= 80))
+        && (!('addedAt' in n[uid]) || n[uid].addedAt == request.time)
+        && getAfter(/databases/$(database)/documents/caregiverInvites/$(n[uid].inviteCode)).data.get('used', false) == true
+        && getAfter(/databases/$(database)/documents/caregiverInvites/$(n[uid].inviteCode)).data.get('redeemedBy', '') == uid
+        && getAfter(/databases/$(database)/documents/caregiverInvites/$(n[uid].inviteCode)).data.get('parentId', '') == parentId
+        && getAfter(/databases/$(database)/documents/caregiverInvites/$(n[uid].inviteCode)).data.get('childId', '') == childId
+        && getAfter(/databases/$(database)/documents/caregiverInvites/$(n[uid].inviteCode)).data.get('role', '') == n[uid].role;
+    }
+    // الشريك يحذف مفتاحه هو فقط (خروج)
+    function careLeaveOk() {
+      let a = request.resource.data.diff(resource.data).affectedKeys();
+      let o = careOld(resource.data);
+      let n = request.resource.data.get('caregivers', {});
+      let uid = request.auth.uid;
+      return isSignedIn() && a.hasOnly(['caregivers'])
+        && (uid in o) && n is map && !(uid in n)
+        && n.diff(o).affectedKeys().hasOnly([uid]);
+    }
+    // صاحب الحساب: لا يتجاوز 5 شركاء
+    function careCountOk() {
+      let n = request.resource.data.get('caregivers', {});
+      return !(n is map) || n.size() <= 5;
+    }
+
     // ───────────── تحقق أنواع وثيقة التحليل (labs) ─────────────
     // القيم الرقمية يجب أن تكون رقماً أو null، وأي نص في حقل رقمي يُرفض (يمنع حقن HTML عبر وثيقة تحليل).
     function numOrNull(v) {
@@ -273,28 +351,35 @@ service cloud.firestore {
       allow read, write: if isFamily(parentId);
 
       match /children/{childId} {
-        allow read: if isFamily(parentId) || doctorCanView(resource.data);
+        allow read: if isFamily(parentId) || doctorCanView(resource.data) || careRoleOf(resource.data) in ['viewer', 'logger'];
         allow create, delete: if isFamily(parentId);
-        allow update: if (isFamily(parentId) && protocolOk() && doctorLinkOk())
-                      || (doctorCanView(resource.data) && doctorFieldsOnly() && protocolOk());
+        allow update: if (isFamily(parentId) && protocolOk() && doctorLinkOk() && careCountOk())
+                      || (doctorCanView(resource.data) && doctorFieldsOnly() && protocolOk())
+                      || careJoinOk(parentId, childId)
+                      || careLeaveOk();
 
         match /measurements/{docId} {
-          allow read: if canReadChild(parentId, childId);
-          allow create: if canReadChild(parentId, childId);
-          allow update, delete: if isFamily(parentId);
+          allow read: if canReadLogs(parentId, childId);
+          allow create: if canReadChild(parentId, childId) || loggerCreates(parentId, childId);
+          allow update: if isFamily(parentId) || loggerOwns(parentId, childId);
+          allow delete: if isFamily(parentId) || loggerOwnsDelete(parentId, childId);
         }
 
         match /meals/{docId} {
-          allow read: if canReadChild(parentId, childId);
-          allow write: if isFamily(parentId);
+          allow read: if canReadLogs(parentId, childId);
+          allow create: if isFamily(parentId) || loggerCreates(parentId, childId);
+          allow update: if isFamily(parentId) || loggerOwns(parentId, childId);
+          allow delete: if isFamily(parentId) || loggerOwnsDelete(parentId, childId);
         }
         match /presetMeals/{docId} {
-          allow read: if canReadChild(parentId, childId);
+          allow read: if canReadLogs(parentId, childId);
           allow write: if isFamily(parentId);
         }
         match /basalLogs/{docId} {
-          allow read: if canReadChild(parentId, childId);
-          allow write: if isFamily(parentId);
+          allow read: if canReadLogs(parentId, childId);
+          allow create: if isFamily(parentId) || loggerCreates(parentId, childId);
+          allow update: if isFamily(parentId) || loggerOwns(parentId, childId);
+          allow delete: if isFamily(parentId) || loggerOwnsDelete(parentId, childId);
         }
 
         // سجل الكيتونات: الأسرة تكتب، والطبيب المرتبط يقرأ (يحتاج نشر القواعد يدوياً بعد المراجعة)
@@ -399,6 +484,44 @@ service cloud.firestore {
         && (!('expiresAt' in resource.data) || resource.data.expiresAt > request.time);
 
       allow delete: if isSignedIn() && (resource.data.doctorId == request.auth.uid || isAdmin());
+    }
+
+    // ═════════════ 7) دعوات شريك الرعاية (CARE-XXXXXXXX) ═════════════
+    match /caregiverInvites/{codeId} {
+      // معاينة الدعوة (اسم الطفل والداعي) قبل القبول: ما دامت غير مستخدمة، وبعدها لصاحبها ومن قبلها والأدمن
+      allow get: if isSignedIn() && (resource.data.get('used', false) == false
+                                     || resource.data.get('parentId', '') == request.auth.uid
+                                     || resource.data.get('redeemedBy', '') == request.auth.uid
+                                     || isAdmin());
+      allow list: if isSignedIn() && (resource.data.get('parentId', '') == request.auth.uid || isAdmin());
+
+      allow create: if isOwner(request.resource.data.get('parentId', ''))
+        && codeId.matches('^CARE-[A-HJ-NP-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly([
+             'parentId', 'childId', 'role', 'inviterName', 'childName', 'createdAt', 'expiresAt', 'used'
+           ])
+        && request.resource.data.keys().hasAll(['parentId', 'childId', 'role', 'createdAt', 'expiresAt', 'used'])
+        && request.resource.data.childId is string
+        && childExists(request.resource.data.parentId, request.resource.data.childId)
+        && request.resource.data.role in ['viewer', 'logger']
+        && request.resource.data.used == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(72, 'h')
+        && (request.resource.data.get('inviterName', null) == null || (request.resource.data.inviterName is string && request.resource.data.inviterName.size() <= 80))
+        && (request.resource.data.get('childName', null) == null || (request.resource.data.childName is string && request.resource.data.childName.size() <= 80));
+
+      // القبول: استخدام واحد، لم تنتهِ، ويُسجَّل القابل والوقت من الخادم
+      allow update: if isSignedIn()
+        && resource.data.get('used', false) == false
+        && request.resource.data.used == true
+        && request.resource.data.get('redeemedBy', '') == request.auth.uid
+        && request.resource.data.get('redeemedAt', null) == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'redeemedBy', 'redeemedAt'])
+        && resource.data.expiresAt > request.time;
+
+      allow delete: if isSignedIn() && (resource.data.get('parentId', '') == request.auth.uid || isAdmin());
     }
   }
 }
