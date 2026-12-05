@@ -10,6 +10,7 @@ import { app, auth, db } from './firebase-config.js';
 
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { clearSessionData } from './session-clear.js';
+import { stamp, initFollower } from './caregiver.js?v=1';
 
 import { collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteField, getDocs, query, where, orderBy, limit, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import * as FS from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
@@ -269,6 +270,7 @@ async function loadChildData() {
   $('topChildMeta').textContent = `${c.gender === 'female' ? 'أنثى' : 'ذكر'} • ${state.therapy.unit}`;
 
   const isDoctor = state.parentId !== auth.currentUser?.uid;
+  if (isDoctor) await initFollower(state.parentId, state.childId);
   const safeChild = encodeURIComponent(state.childId);
   const safeParent = encodeURIComponent(state.parentId);
   const qDoc = `?child=${safeChild}&parentId=${safeParent}`;
@@ -1656,7 +1658,7 @@ els.btnSaveMeal.onclick = async () => {
     if (target && !isMealDoc(target) && !payload.bgTime && target.time) payload.bgTime = target.time;
     if (target) await setDoc(doc(measColl(), target.id), { ...payload, updatedAt: serverTimestamp() }, { merge: true });
 
-    else await addDoc(measColl(), { ...payload, createdAt: serverTimestamp() });
+    else await addDoc(measColl(), stamp({ ...payload, createdAt: serverTimestamp() }));
 
     showPostMealReminder(state.time, state.slot, state.date, payload.splitBolus);
 
