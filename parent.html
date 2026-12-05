@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>منصة أسيل - لوحة تحكم الأهل</title>
   <link rel="icon" href="favicon.ico">
-  <link rel="stylesheet" href="css/parent.css?v=4">
+  <link rel="stylesheet" href="css/parent.css?v=5">
 </head>
 <body>
   
@@ -93,8 +93,8 @@
 
   <div id="linkDlg" class="modal hidden">
     <div class="modal-content">
-      <h3>🔗 ربط حساب الطبيب</h3>
-      <p class="muted">أدخل الكود المكون من حروف وأرقام الذي أعطاه لك الطبيب.</p>
+      <h3 id="linkDlgTitle">🔗 ربط حساب الطبيب</h3>
+      <p class="muted" id="linkDlgHint">أدخل الكود المكون من حروف وأرقام الذي أعطاه لك الطبيب.</p>
       <div class="field">
         <label class="fld-lbl" for="linkCodeInput">كود الطبيب</label>
         <input id="linkCodeInput" type="text" dir="ltr" placeholder="مثال: DOC-1234" />

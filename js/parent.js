@@ -199,7 +199,11 @@ function render() {
         <span class="factor-chip">الهدف: 🎯 <b>${esc(k._limits.target)}</b></span>
       </div>
 
-      ${linked ? `<label class="tiny" style="display:block;margin:6px 0"><input type="checkbox" class="consent-toggle" ${(k.sharingConsent === true || k.sharingConsent?.doctor === true) ? 'checked' : ''}> مشاركة بيانات الطفل مع الطبيب المعالج</label>` : ''}
+      ${linked ? `<label class="tiny" style="display:block;margin:6px 0"><input type="checkbox" class="consent-toggle" ${(k.sharingConsent === true || k.sharingConsent?.doctor === true) ? 'checked' : ''}> مشاركة بيانات الطفل مع الطبيب المعالج</label>
+      <div class="kc-doc-actions">
+        <button class="btn ghost doc-change">🔁 تغيير الطبيب</button>
+        <button class="btn ghost danger doc-unlink">فك الربط</button>
+      </div>` : ''}
       <div class="kc-actions">
         <a class="btn primary" href="child.html?child=${k.id}">فتح الملف 📂</a>
         <a class="btn secondary" href="child.html?child=${k.id}&openEmergency=1" title="عرض وطباعة بطاقة الطوارئ والمدرسة">🪪 كارت الطوارئ</a>
@@ -215,6 +219,21 @@ function render() {
         await updateDoc(doc(db, `parents/${currentUser.uid}/children/${k.id}`), { sharingConsent: { doctor: on } });
         k.sharingConsent = { doctor: on };
       } catch (e) { console.error('consent error:', e); ct.checked = !on; alert('تعذر حفظ الاختيار. حاول مرة أخرى.'); }
+    };
+    const dchg = card.querySelector('.doc-change');
+    if (dchg) dchg.onclick = () => openLinkDialog(k.id);
+    const dunl = card.querySelector('.doc-unlink');
+    if (dunl) dunl.onclick = async () => {
+      if (!confirm(`فك ربط الطبيب عن ${cName}؟ سيفقد الطبيب الحالي الوصول لبيانات الطفل فوراً.`)) return;
+      loader(true);
+      try {
+        await updateDoc(doc(db, `parents/${currentUser.uid}/children/${k.id}`), {
+          assignedDoctor: null, assignedDoctorInfo: null, linkCode: null, sharingConsent: { doctor: false }
+        });
+        alert('تم فك ربط الطبيب ✅');
+        loadKids();
+      } catch (e) { console.error('unlink error:', e); alert('تعذر فك الربط. حاول مرة أخرى.'); }
+      finally { loader(false); }
     };
     if (gs?.alert) showCriticalAlert(k, gs);
     grid.appendChild(card);
@@ -234,15 +253,25 @@ function showCriticalAlert(child, gs) {
   setTimeout(() => div.remove(), 8000);
 }
 
-// ------ ربط الطبيب ------
-$('openLinkDlg').onclick = () => {
-  $('linkMsg').textContent=''; $('linkCodeInput').value='';
-  // اختيار الأطفال المراد ربطهم بالطبيب (لا يُحدَّد أحد افتراضياً)
-  $('linkKids').innerHTML = '<div class="muted" style="margin-bottom:6px">اختر الطفل/الأطفال الذين سيراهم الطبيب:</div>' +
-    kids.map(k => `<label style="display:block;margin:4px 0"><input type="checkbox" class="link-kid" value="${esc(k.id)}"> ${esc(k.identity?.name || k.name || 'الطفل')}</label>`).join('');
+// ------ ربط الطبيب وتغييره ------
+// childId = null: ربط جديد (لا أحد محدد افتراضياً). childId محدد: تغيير الطبيب لطفل واحد (يُحدَّد مسبقاً)
+let linkDlgChildId = null;
+function openLinkDialog(childId = null) {
+  linkDlgChildId = childId;
+  const change = !!childId;
+  $('linkMsg').textContent=''; $('linkMsg').classList.add('hidden'); $('linkCodeInput').value='';
+  $('linkDlgTitle').textContent = change ? '🔁 تغيير الطبيب' : '🔗 ربط حساب الطبيب';
+  $('linkDlgHint').textContent = change
+    ? 'أدخل الكود الذي أعطاه لك الطبيب الجديد. سيفقد الطبيب الحالي الوصول فوراً.'
+    : 'أدخل الكود المكون من حروف وأرقام الذي أعطاه لك الطبيب.';
+  $('linkSubmit').textContent = change ? 'تأكيد التغيير' : 'تأكيد الربط';
+  const list = change ? kids.filter(k => k.id === childId) : kids;
+  $('linkKids').innerHTML = (change ? '' : '<div class="muted" style="margin-bottom:6px">اختر الطفل/الأطفال الذين سيراهم الطبيب:</div>') +
+    list.map(k => `<label style="display:block;margin:4px 0"><input type="checkbox" class="link-kid" value="${esc(k.id)}" ${change ? 'checked' : ''}> ${esc(k.identity?.name || k.name || 'الطفل')}</label>`).join('');
   $('linkDlg').classList.remove('hidden');
-};
-$('linkCancel').onclick = () => $('linkDlg').classList.add('hidden');
+}
+$('openLinkDlg').onclick = () => openLinkDialog(null);
+$('linkCancel').onclick = () => { linkDlgChildId = null; $('linkDlg').classList.add('hidden'); };
 $('linkSubmit').onclick = async () => {
   const code = $('linkCodeInput').value.trim().toUpperCase();
   if(!code) return;
@@ -278,8 +307,9 @@ $('linkSubmit').onclick = async () => {
     });
     batch.update(codeRef, { used: true, parentId: currentUser.uid, usedAt: serverTimestamp() });
     await batch.commit();
+    const wasChange = !!linkDlgChildId; linkDlgChildId = null;
     $('linkDlg').classList.add('hidden');
-    loadKids(); alert('تم ربط حساب الطبيب بنجاح ✅');
+    loadKids(); alert(wasChange ? 'تم تغيير الطبيب بنجاح ✅' : 'تم ربط حساب الطبيب بنجاح ✅');
   } catch(e) { console.error('link error:', e); $('linkMsg').textContent='حدث خطأ أثناء الربط.'; }
   finally { loader(false); }
 };
