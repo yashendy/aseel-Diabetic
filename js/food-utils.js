@@ -184,7 +184,7 @@ export function safeUrl(url) {
 
   const trimmed = url.trim();
 
-  if (/^(https?:\/\/|data:image\/|\/|\.\/)/i.test(trimmed)) {
+  if (/^(https:\/\/|data:image\/(png|jpe?g|webp|gif)[;,]|\/(?!\/)|\.\/)/i.test(trimmed)) {
 
     return trimmed;
 
