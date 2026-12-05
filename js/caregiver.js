@@ -33,6 +33,13 @@ function paint(role, parentId, childId) {
   const br = $('breadRootLink'); if (br) { br.textContent = 'الأطفال المشاركون معي'; br.href = 'parent.html'; }
   $('breadChildName')?.removeAttribute('href');
   $('doctorQuickBanner')?.classList.add('hidden');
+  if (role === 'viewer') {
+    const MARK = ['🩸 تسجيل', '💉 جرعة بدون', '🧮', '🍱 مطبخ'];
+    document.querySelectorAll('section').forEach(s => {
+      const h = s.querySelector('h2,h3');
+      if (h && MARK.some(m => h.textContent.includes(m))) s.style.display = 'none';
+    });
+  }
   if (!$('careBanner')) {
     const d = document.createElement('div');
     d.id = 'careBanner';
