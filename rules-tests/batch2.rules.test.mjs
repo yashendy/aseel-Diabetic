@@ -1,4 +1,5 @@
 import test from 'node:test';
+import assert from 'node:assert/strict';
 import { assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
@@ -82,6 +83,11 @@ test('parent removes assignedDoctor: allowed', async () => {
 });
 test('admin assigns a doctor with no code: allowed', async () => {
   await assertSucceeds(as(env, 'adminUid').doc(`parents/${PARENT}/children/c2`).update({ assignedDoctor: DOC, assignedDoctorInfo: { uid: DOC } }));
+});
+test('nonexistent link code: get is a clean miss for a signed-in user, denied when signed out', async () => {
+  const snap = await assertSucceeds(as(env, STRANGER).doc('linkCodes/DOC-NOSUCHXX').get());
+  assert.equal(snap.exists, false);
+  await assertFails(env.unauthenticatedContext().firestore().doc('linkCodes/DOC-NOSUCHXX').get());
 });
 test('unused code is readable by any signed-in user (needed to redeem)', async () => {
   await env.withSecurityRulesDisabled(async (c) => c.firestore().doc('linkCodes/DOC-FRESHFRE').set({ doctorId: DOC, used: false }));
