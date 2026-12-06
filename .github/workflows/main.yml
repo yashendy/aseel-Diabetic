@@ -11,3 +11,5 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/*.test.mjs
+      - name: Functions tests
+        run: node --test functions/test/*.test.js
