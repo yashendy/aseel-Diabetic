@@ -1,4 +1,5 @@
 import test from 'node:test';
+import assert from 'node:assert/strict';
 import { assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
@@ -47,6 +48,11 @@ const join = (uid, code, role, extra = {}, entry = {}) => {
 };
 
 // ---- reading
+test('nonexistent invite code: get is a clean miss for a signed-in user, denied when signed out', async () => {
+  const snap = await assertSucceeds(as(env, STRANGER).doc('caregiverInvites/CARE-NOSUCHXX').get());
+  assert.equal(snap.exists, false);
+  await assertFails(env.unauthenticatedContext().firestore().doc('caregiverInvites/CARE-NOSUCHXX').get());
+});
 test('viewer and logger read child, measurements, meals, basal, presets', async () => {
   await fresh();
   for (const uid of [VIEW, LOG]) {
