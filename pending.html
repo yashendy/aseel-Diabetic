@@ -18,10 +18,12 @@
   <script type="module">
     import { auth, db } from './js/firebase-config.js';
     import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+    import { clearSessionData } from './js/session-clear.js';
     import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
     document.getElementById('btnLogout').addEventListener('click', async ()=>{
       try { await signOut(auth); } catch(e) {}
+      clearSessionData();
       location.href = 'index.html';
     });
 
