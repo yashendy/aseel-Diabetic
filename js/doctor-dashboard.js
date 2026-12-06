@@ -354,8 +354,9 @@ async function loadPatients() {
       if (weekRes.status === 'fulfilled') {
         weekRes.value.forEach(ws => {
           const wd = ws.data();
-          const val = glucoseMgdl(wd, getProtocol(p).unit) ?? 0;
-          if (val > 0) p.weekReadings.push(val);
+          // glucoseMgdl يرجع mg/dL دائماً؛ الحدود بوحدة الطفل فنحوّل القراءة لنفس الوحدة قبل حساب TIR
+          const wu = getProtocol(p).unit, wmg = glucoseMgdl(wd, wu);
+          if (wmg !== null && wmg > 0) p.weekReadings.push(wu === 'mmol/L' ? Math.round(wmg / MGDL_PER_MMOL * 100) / 100 : wmg);
         });
       }
 
@@ -470,7 +471,7 @@ function getPatientStatusBadge(m, p) {
 // سطر تنبيه: أسر أوقفت مشاركة بيانات أطفالها (لا تُعرض أي بيانات لهم)
 function pausedNoticeHtml() {
   if (!pausedCount) return '';
-  return `<tr><td colspan="6" style="text-align:center; padding:14px; color:#64748b; font-size:13px;">ℹ️ ${pausedCount} مريض أوقفت أسرته مشاركة البيانات، ولا تظهر بياناته هنا.</td></tr>`;
+  return `<tr><td colspan="6" style="text-align:center; padding:14px; color:#64748b; font-size:13px;">ℹ️ ${pausedCount} مريض في انتظار موافقة الأسرة على مشاركة البيانات (لم تُفعَّل بعد أو أُوقفت)، ولا تظهر بياناتهم هنا حتى تفعّل الأسرة المشاركة.</td></tr>`;
 }
 
 function renderPatients() {
