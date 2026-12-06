@@ -10,6 +10,7 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 import { MGDL_PER_MMOL, glucoseMgdl, getProtocol, labelOf, classifyGlucose } from './child-protocol.js';
 import { looksLikeFeatureRequest, openSuggestionBox, offerSuggestion } from './suggest.js?v=1';
 import { growthCardHTML } from './who-growth.js';
+import { isMealDoc } from './dose-engine.js';
 
 /* ---- childId ---- */
 const params  = new URLSearchParams(location.search);
@@ -837,15 +838,15 @@ onAuthStateChanged(auth, async (user)=>{
     const todayStrFormat = todayStr();
 
     const measRef  = collection(db,`parents/${parentId}/children/${childId}/measurements`);
-    const mealsRef = collection(db,`parents/${parentId}/children/${childId}/meals`);
     const visRef   = collection(db,`parents/${parentId}/children/${childId}/visits`);
 
     onSnapshot(query(measRef, where('when', '>=', startOfDay), where('when', '<', endOfDay)), (snap) => {
       setText(todayMeasuresEl, snap.docs.filter(d => !d.data().doseOnly).length);
     });
 
-    onSnapshot(query(mealsRef, where('date', '==', todayStrFormat)), (snap) => {
-      setText(todayMealsEl, snap.size);
+    // الوجبات تُخزَّن داخل measurements (وليس مجموعة meals)
+    onSnapshot(query(measRef, where('date', '==', todayStrFormat)), (snap) => {
+      setText(todayMealsEl, snap.docs.filter(d => isMealDoc(d.data())).length);
     });
 
     const snapVisit = await getDocs(query(visRef, where('date','>=',todayStrFormat), orderBy('date','asc'), limit(1)));

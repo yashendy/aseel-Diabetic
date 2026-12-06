@@ -493,8 +493,13 @@ function renderVisits() {
 
 async function toggleApplied(v) {
   const newVal = String(v.applied) !== 'true';
-  await updateDoc(doc(db, `parents/${activeParentId}/children/${childId}/visits`, v.id), { applied: newVal });
-  loadVisits();
+  try {
+    await updateDoc(doc(db, `parents/${activeParentId}/children/${childId}/visits`, v.id), { applied: newVal });
+    loadVisits();
+  } catch (e) {
+    console.error('toggleApplied', e);
+    alert('تعذر تحديث الحالة. حاول مرة أخرى.');
+  }
 }
 
 async function toggleLabDone(v, labName, chipEl) {
@@ -508,8 +513,13 @@ async function toggleLabDone(v, labName, chipEl) {
       window.location.href = `labs.html${qParams}`;
     }
   }
-  await updateDoc(doc(db, `parents/${activeParentId}/children/${childId}/visits`, v.id), { labsCompleted: Array.from(done) });
-  chipEl.classList.toggle('done');
+  try {
+    await updateDoc(doc(db, `parents/${activeParentId}/children/${childId}/visits`, v.id), { labsCompleted: Array.from(done) });
+    chipEl.classList.toggle('done');
+  } catch (e) {
+    console.error('toggleLabDone', e);
+    alert('تعذر حفظ حالة الفحص. حاول مرة أخرى.');
+  }
 }
 
 async function deleteVisit(id) {
