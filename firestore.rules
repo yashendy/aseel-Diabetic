@@ -453,7 +453,9 @@ service cloud.firestore {
     // ═════════════ 6) أكواد الربط ═════════════
     match /linkCodes/{codeId} {
       // يُقرأ الكود وهو غير مستخدم (لازم لولي الأمر عند الربط)، وبعد الاستخدام لصاحبه والطبيب والأدمن فقط
-      allow get: if isSignedIn() && (resource.data.get('used', false) == false
+      // resource == null: كود غير موجود يرجع وثيقة غير موجودة (رسالة واضحة) بدل permission-denied
+      allow get: if isSignedIn() && (resource == null
+                                     || resource.data.get('used', false) == false
                                      || resource.data.get('parentId', '') == request.auth.uid
                                      || resource.data.get('doctorId', '') == request.auth.uid
                                      || isAdmin());
@@ -489,7 +491,9 @@ service cloud.firestore {
     // ═════════════ 7) دعوات شريك الرعاية (CARE-XXXXXXXX) ═════════════
     match /caregiverInvites/{codeId} {
       // معاينة الدعوة (اسم الطفل والداعي) قبل القبول: ما دامت غير مستخدمة، وبعدها لصاحبها ومن قبلها والأدمن
-      allow get: if isSignedIn() && (resource.data.get('used', false) == false
+      // resource == null: دعوة غير موجودة ترجع وثيقة غير موجودة (رسالة واضحة) بدل permission-denied
+      allow get: if isSignedIn() && (resource == null
+                                     || resource.data.get('used', false) == false
                                      || resource.data.get('parentId', '') == request.auth.uid
                                      || resource.data.get('redeemedBy', '') == request.auth.uid
                                      || isAdmin());
