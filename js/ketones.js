@@ -4,11 +4,13 @@ import { esc } from './ui-utils.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, addDoc, query, orderBy, limit, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { classifyKetone, formatKetone, DANGER_SIGNS } from './ketone-ref.js';
+import { getProtocol } from './child-protocol.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const childId = params.get('child') || localStorage.getItem('selectedChildId') || localStorage.getItem('lastChildId');
 let parentId = null;
+let glucoseUnit = 'mmol/L'; // وحدة سكر الطفل (تُحدَّث من ملفه)
 const SICK = { illness: 'مرض أو حمى', vomiting: 'قيء أو إسهال', high_bg: 'ارتفاع جلوكوز', pump_issue: 'مشكلة في المضخة أو الإبرة', routine: 'فحص روتيني' };
 const pad = n => String(n).padStart(2, '0');
 const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -33,7 +35,7 @@ async function loadList() {
     const ts = w ? `${w.getFullYear()}-${pad(w.getMonth() + 1)}-${pad(w.getDate())} ${pad(w.getHours())}:${pad(w.getMinutes())}` : '';
     return `<div class="item"><div><span class="chip ${c ? c.tone : ''}">${esc(c ? c.ar : '—')}</span> <b>${esc(formatKetone(e))}</b>
       <span class="muted">${esc(ts)}</span></div>
-      ${e.glucose != null ? `<div class="muted">الجلوكوز: ${esc(e.glucose)} mmol/L</div>` : ''}
+      ${e.glucose != null ? `<div class="muted">الجلوكوز: ${esc(e.glucose)} ${esc(e.glucoseUnit || 'mmol/L')}</div>` : ''}
       ${e.context ? `<div class="muted">${esc(SICK[e.context] || e.context)}</div>` : ''}
       ${e.notes ? `<div class="muted">📝 ${esc(e.notes)}</div>` : ''}</div>`;
   }).join('');
@@ -54,7 +56,7 @@ $('f').onsubmit = async ev => {
   const when = $('when').value ? new Date($('when').value) : new Date();
   const payload = {
     ...entry, state: c.key,
-    glucose: Number.isFinite(g) ? g : null, glucoseUnit: 'mmol/L',
+    glucose: Number.isFinite(g) ? g : null, glucoseUnit,
     context: $('sick').value || null, notes: $('notes').value.trim() || null,
     when: Timestamp.fromDate(when), createdAt: serverTimestamp(), createdBy: auth.currentUser?.uid || null,
   };
@@ -76,7 +78,12 @@ onAuthStateChanged(auth, async user => {
   $('navHome').href = 'child.html' + q; $('navMeas').href = 'measurements.html' + q; $('navRep').href = 'reports.html' + q;
   try {
     const c = await getDoc(doc(db, 'parents', parentId, 'children', childId));
-    if (c.exists()) $('childName').textContent = '· ' + (c.data().name || '');
+    if (c.exists()) {
+      $('childName').textContent = '· ' + (c.data().name || '');
+      glucoseUnit = getProtocol(c.data()).unit === 'mg/dL' ? 'mg/dL' : 'mmol/L';
+      const gl = document.querySelector('label[for="glucose"]');
+      if (gl) gl.textContent = `الجلوكوز وقت الفحص (اختياري، ${glucoseUnit})`;
+    }
     await loadList();
   } catch (e) { $('list').innerHTML = `<div class="muted">تعذر التحميل: ${esc(e.message || e)}</div>`; }
 });
