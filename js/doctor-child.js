@@ -8,6 +8,7 @@ import {
 import { effectiveUnit, fmtGlucose, normDisplayUnit, loadDisplayPref, saveDisplayPref, mountUnitToggle } from './display-unit.js';
 import { MGDL_PER_MMOL, glucoseMgdl, getProtocol, buildProtocolPatch, toUpdateData, labelOf, classifyGlucose } from './child-protocol.js';
 import { growthCardHTML } from './who-growth.js';
+import { readCivil } from './civil-id.js';
 
 const $ = id => document.getElementById(id);
 const mgdl2mmol = v => v / MGDL_PER_MMOL;
@@ -159,7 +160,7 @@ async function loadChildProfile() {
   }
 
   // الرقم المدني: مُقنَّع افتراضياً (آخر 4 أرقام) مع زر إظهار ونسخ
-  const civil = String(childData.identity?.civilId || childData.civilId || childData.nationalId || '').trim();
+  const civil = await readCivil(db, parentId, childId, childData);
   if (civil && $('civilRow')) {
     let shown = false;
     const masked = civil.length > 4 ? '•'.repeat(civil.length - 4) + civil.slice(-4) : civil;
