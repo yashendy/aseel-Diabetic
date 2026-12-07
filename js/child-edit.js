@@ -3,6 +3,7 @@ import { auth, db } from "./firebase-config.js";
 import { doc, getDoc, setDoc, collection, addDoc, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, getProtocol, buildProtocolPatch, toMergeData } from "./child-protocol.js";
+import { readCivil, writeCivil } from "./civil-id.js";
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -155,7 +156,7 @@ async function loadChildData() {
 
     // الهوية والنمو
     $('#f_name').value = d.identity?.name || d.name || '';
-    $('#f_civil').value = d.identity?.civilId || d.nationalId || '';
+    $('#f_civil').value = await readCivil(db, currentUser.uid, childId, d);
 
     // بيانات ولي الأمر للطوارئ
     const ec = d.emergencyContact || {};
@@ -313,7 +314,7 @@ async function saveChildData() {
       // 1. الهوية
       identity: {
         name: $('#f_name').value,
-        civilId: civil,
+        civilId: deleteField(), // الرقم المدني في وثيقة خاصة (civil-id.js)
         dob: $('#f_dob').value,
         gender: $('#f_gender').value
       },
@@ -358,6 +359,7 @@ async function saveChildData() {
     };
 
     const ref = doc(db, "parents", currentUser.uid, "children", childId);
+    await writeCivil(db, currentUser.uid, childId, civil); // أولاً: لا يضيع الرقم لو فشل حفظ الباقي
     await setDoc(ref, payload, { merge: true }); 
 
     // تسجيل التعديلات العلاجية في سجل التغييرات (regimen_history)
