@@ -4,7 +4,9 @@
   "description": "أدوات صيانة بيانات البروتوكول العلاجي (تُشغَّل من Cloud Shell)",
   "scripts": {
     "dry-run": "node migrate.mjs",
-    "apply": "node migrate.mjs --apply"
+    "apply": "node migrate.mjs --apply",
+    "civil-dry-run": "node migrate-civil.mjs",
+    "civil-apply": "node migrate-civil.mjs --apply"
   },
   "dependencies": {
     "firebase-admin": "14.5.0"
