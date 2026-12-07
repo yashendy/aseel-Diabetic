@@ -358,6 +358,16 @@ service cloud.firestore {
                       || careJoinOk(parentId, childId)
                       || careLeaveOk();
 
+        // وثيقة الهوية الخاصة (الرقم المدني): الأسرة والإدارة والطبيب المرتبط بموافقة فقط. شريك الرعاية لا يقرؤها.
+        match /private/{docId} {
+          allow read: if docId == 'identity' && canReadChild(parentId, childId);
+          allow create, update: if docId == 'identity' && isFamily(parentId)
+                                && request.resource.data.keys().hasOnly(['civilId', 'updatedAt'])
+                                && request.resource.data.get('civilId', null) is string
+                                && request.resource.data.civilId.matches('^[0-9]{6,20}$');
+          allow delete: if docId == 'identity' && isFamily(parentId);
+        }
+
         match /measurements/{docId} {
           allow read: if canReadLogs(parentId, childId);
           allow create: if canReadChild(parentId, childId) || loggerCreates(parentId, childId);
