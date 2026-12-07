@@ -1,6 +1,8 @@
 import { app, auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { clearSessionData } from './session-clear.js';
+import { civilRef, legacyCivil } from './civil-id.js';
+import { getDoc as getDocCivil } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { collection, collectionGroup, query, where, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, deleteField, serverTimestamp, orderBy, limit } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
 
@@ -273,7 +275,7 @@ async function loadChildren() {
         parentId, 
         childId, 
         name: d?.name || '—', 
-        civilId: String(d?.identity?.civilId || d?.civilId || d?.nationalId || '').trim(),
+        civilId: legacyCivil(d),
         parentPhone: String(d?.emergencyContact?.phone || '').trim(),
         parentName: parentName, 
         assignedDoctor: docUid,
@@ -282,6 +284,14 @@ async function loadChildren() {
         consent: !!consent 
       });
     });
+
+    // الرقم المدني من الوثيقة الخاصة (يتغلّب على الحقل القديم إن وُجد)
+    await Promise.all(ALL_CHILDREN.map(async c => {
+      try {
+        const s = await getDocCivil(civilRef(db, c.parentId, c.childId));
+        if (s.exists()) c.civilId = String(s.data().civilId || '').trim();
+      } catch (e) { /* يبقى الحقل القديم إن وُجد */ }
+    }));
 
     // تحديث العدادات الإجمالية
     if ($('assignedChildrenCount')) $('assignedChildrenCount').textContent = assignedCount;
