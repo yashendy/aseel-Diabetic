@@ -32,8 +32,8 @@ const {
   sameEntry,
 } = require("./logic");
 const {
-  AiInputError, AiQuotaError, validateInput, nextUsage, callGemini,
-  isAiUserAllowed, guardReply,
+  AiInputError, AiQuotaError, validateInput, nextUsage, nextGlobal, globalDocId, callGemini,
+  isAiUserAllowed, guardReply, searchDocId, searchAllowed,
 } = require("./gemini");
 
 // المفتاح: firebase functions:secrets:set GEMINI_API_KEY
@@ -132,19 +132,48 @@ exports.askGemini = onCall(
     // حدّ الاستخدام لكل مستخدم (معاملة على aiUsage/{uid}؛ العملاء لا يصلون لهذه المجموعة)
     try {
       const usageRef = db.doc(`aiUsage/${uid}`);
+      const globalRef = db.doc(`aiUsage/${globalDocId(new Date())}`);
       await db.runTransaction(async (tx) => {
-        const snap = await tx.get(usageRef);
-        tx.set(usageRef, nextUsage(snap.exists ? snap.data() : {}, new Date()));
+        const [snap, gsnap] = await Promise.all([tx.get(usageRef), tx.get(globalRef)]);
+        const now = new Date();
+        // الاثنان يُحسبان أو لا شيء: رصيد المستخدم ثم الرصيد اليومي المشترك
+        const u = nextUsage(snap.exists ? snap.data() : {}, now);
+        const gl = nextGlobal(gsnap.exists ? gsnap.data() : {}, now);
+        tx.set(usageRef, u);
+        tx.set(globalRef, gl);
       });
     } catch (e) {
       if (e instanceof AiQuotaError) {
+        if (e.window === "global") {
+          throw new HttpsError("resource-exhausted", "المساعد الذكي وصل للحد اليومي المشترك. يرجع يشتغل غداً بإذن الله.");
+        }
         throw new HttpsError("resource-exhausted", "تجاوزت الحد المسموح من الأسئلة حالياً. حاول لاحقاً.");
       }
       logger.error("quota check failed", { uid, message: e && e.message });
       throw new HttpsError("internal", "تعذّر التحقق من الحد المسموح.");
     }
 
+    // البحث على الإنترنت: يُفعَّل فقط للميزات المسموحة وطالما العدّاد الشهري العام أقل من الحد.
+    // لو تعذّرت قراءة العدّاد يُمنع البحث (المساعد يجاوب بدونه) كي لا نقترب من الحد المجاني.
+    const searchRef = db.doc(`aiUsage/${searchDocId(new Date())}`);
+    if (input.canSearch) {
+      try {
+        const s = await searchRef.get();
+        input = { ...input, search: searchAllowed(s.exists ? Number(s.data().count) || 0 : 0) };
+      } catch (e) {
+        logger.warn("search counter read failed, search off", { message: e && e.message });
+      }
+    }
+
     const result = await callGemini({ apiKey: String(GEMINI_API_KEY.value() || "").trim(), input });
+    const searchQueries = result.searchQueries || 0;
+    if (searchQueries > 0) {
+      try {
+        await searchRef.set({ count: FieldValue.increment(searchQueries), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      } catch (e) {
+        logger.error("search counter write failed", { message: e && e.message });
+      }
+    }
     if (!result.text) {
       logger.warn("gemini unavailable", { uid, feature: input.feature, status: result.status });
       throw new HttpsError("unavailable", "المساعد الذكي غير متاح الآن.");
@@ -159,7 +188,8 @@ exports.askGemini = onCall(
       feature: input.feature,
       model: result.model,
       tokens: result.usage ? result.usage.totalTokenCount : null,
+      searchQueries,
     });
-    return { text: guarded.text, model: result.model };
+    return { text: guarded.text, model: result.model, searched: searchQueries > 0 };
   }
 );

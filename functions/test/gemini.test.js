@@ -108,3 +108,75 @@ test("existing usage limits still work", () => {
   for (let i = 0; i < g.LIMITS.hourly; i++) u = g.nextUsage(u, now);
   assert.throws(() => g.nextUsage(u, now), g.AiQuotaError);
 });
+
+test("search: only parent_chat and child_assistant can search, meal_chef cannot", () => {
+  const mk = (feature) => g.validateInput({ feature, contents: [{ role: "user", parts: [{ text: "hi" }] }] });
+  assert.equal(mk("parent_chat").canSearch, true);
+  assert.equal(mk("child_assistant").canSearch, true);
+  assert.equal(mk("meal_chef").canSearch, false);
+  assert.equal(mk("parent_chat").search, false); // off until the server turns it on
+});
+
+test("search: buildBody adds google_search tool and the note only when search is on", () => {
+  const input = g.validateInput({ feature: "parent_chat", contents: [{ role: "user", parts: [{ text: "hi" }] }] });
+  const off = g.buildBody(input);
+  assert.equal(off.tools, undefined);
+  assert.ok(!off.systemInstruction.parts[0].text.includes(g.SEARCH_NOTE));
+  const on = g.buildBody({ ...input, search: true });
+  assert.deepEqual(on.tools, [{ google_search: {} }]);
+  assert.ok(on.systemInstruction.parts[0].text.includes(g.SEARCH_NOTE));
+  assert.ok(on.systemInstruction.parts[0].text.startsWith(g.SAFETY_RULES));
+});
+
+test("search counter: limit 4000 stays below the 5000 free quota, fails closed", () => {
+  assert.equal(g.LIMITS.searchMonthly, 4000);
+  assert.equal(g.searchAllowed(0), true);
+  assert.equal(g.searchAllowed(3999), true);
+  assert.equal(g.searchAllowed(4000), false);
+  assert.equal(g.searchAllowed(5000), false);
+  assert.equal(g.searchAllowed(NaN), false);
+  assert.equal(g.searchAllowed(-1), false);
+});
+
+test("search counter doc id is per UTC month", () => {
+  assert.equal(g.searchDocId(new Date("2026-12-08T10:00:00Z")), "_search_2026-12");
+  assert.equal(g.searchDocId(new Date("2027-01-01T00:00:01Z")), "_search_2027-01");
+});
+
+test("extractSearchQueries counts real queries only", () => {
+  assert.equal(g.extractSearchQueries({ candidates: [{ groundingMetadata: { webSearchQueries: ["a", "b"] } }] }), 2);
+  assert.equal(g.extractSearchQueries({ candidates: [{ groundingMetadata: {} }] }), 0);
+  assert.equal(g.extractSearchQueries({ candidates: [{}] }), 0);
+  assert.equal(g.extractSearchQueries(null), 0);
+});
+
+test("callGemini: reports search queries and falls back to no-search when search call fails", async () => {
+  const input = { ...g.validateInput({ feature: "parent_chat", contents: [{ role: "user", parts: [{ text: "hi" }] }] }), search: true };
+  const okJson = { candidates: [{ content: { parts: [{ text: "ok" }] }, groundingMetadata: { webSearchQueries: ["q"] } }] };
+  const r1 = await g.callGemini({ apiKey: "k", input, fetchImpl: async () => ({ ok: true, json: async () => okJson }) });
+  assert.equal(r1.text, "ok");
+  assert.equal(r1.searchQueries, 1);
+  const bodies = [];
+  const r2 = await g.callGemini({
+    apiKey: "k", input,
+    fetchImpl: async (u, o) => {
+      const b = JSON.parse(o.body); bodies.push(!!b.tools);
+      return b.tools ? { ok: false, status: 400, json: async () => ({}) } : { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "plain" }] } }] }) };
+    },
+  });
+  assert.equal(r2.text, "plain");
+  assert.equal(r2.searchQueries, 0);
+  assert.deepEqual(bodies, [true, false]);
+});
+
+test("global daily pool: 500/day shared, resets next UTC day, limits are 30/day per user", () => {
+  assert.equal(g.LIMITS.daily, 30);
+  assert.equal(g.LIMITS.globalDaily, 500);
+  const now = new Date("2026-12-08T10:00:00Z");
+  assert.equal(g.globalDocId(now), "_global_2026-12-08");
+  let s = {};
+  for (let i = 0; i < 500; i++) s = g.nextGlobal(s, now);
+  assert.equal(s.count, 500);
+  assert.throws(() => g.nextGlobal(s, now), (e) => e instanceof g.AiQuotaError && e.window === "global");
+  assert.equal(g.nextGlobal(s, new Date("2026-12-09T00:00:01Z")).count, 1);
+});

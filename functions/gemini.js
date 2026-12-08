@@ -10,8 +10,8 @@
 
 // الميزات المسموحة: النماذج بالترتيب (الأسرع أولاً) وسقف الردّ
 const FEATURES = {
-  parent_chat:     { maxOutputTokens: 600,  models: ["gemini-flash-lite-latest"] },
-  child_assistant: { maxOutputTokens: 1200, models: ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-pro-latest"] },
+  parent_chat:     { maxOutputTokens: 600,  models: ["gemini-flash-lite-latest"], search: true },
+  child_assistant: { maxOutputTokens: 1200, models: ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-pro-latest"], search: true },
   meal_chef:       { maxOutputTokens: 1000, models: ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-pro-latest"] },
 };
 
@@ -20,9 +20,13 @@ const LIMITS = {
   turnChars: 6000,     // رسالة واحدة (قد تكون ردّاً سابقاً من المساعد)
   totalChars: 36000,   // إجمالي الطلب
   maxTurns: 30,        // عدد الرسائل
-  hourly: 40,          // طلبات/ساعة لكل مستخدم
-  daily: 200,          // طلبات/يوم لكل مستخدم
+  hourly: 15,          // طلبات/ساعة لكل مستخدم
+  daily: 30,           // طلبات/يوم لكل مستخدم  (سطر واحد للتعديل)
+  globalDaily: 500,    // رصيد يومي مشترك لكل المستخدمين معاً (سطر واحد للتعديل)
+  searchMonthly: 4000, // حد البحث على الإنترنت شهرياً لكل المنصة (الحد المجاني عند Google = 5000)
 };
+
+const SEARCH_NOTE = "[البحث على الإنترنت متاح لك للمعلومات العامة الحديثة فقط. لا تستخدمه لتفسير قراءات طفل بعينه ولا لأي جرعة. قواعد السلامة أعلاه تسري على نتائج البحث أيضاً.]";
 
 // قواعد السلامة الثابتة: يبنيها الخادم لكل ميزة، ولا يستطيع المتصفح استبدالها أو إلغاءها.
 // أي نص يرسله المتصفح يُلحق بعدها كسياق فقط.
@@ -80,7 +84,7 @@ function validateInput(data) {
   const maxOutputTokens = Number.isInteger(data.maxOutputTokens)
     ? Math.min(Math.max(data.maxOutputTokens, 50), cfg.maxOutputTokens) : cfg.maxOutputTokens;
 
-  return { feature: data.feature, models: cfg.models, system: buildSystemPrompt(data.feature, system), contents, temperature, maxOutputTokens };
+  return { feature: data.feature, models: cfg.models, search: false, canSearch: cfg.search === true, system: buildSystemPrompt(data.feature, system), contents, temperature, maxOutputTokens };
 }
 
 // الخادم هو من يبني تعليمات النظام: قواعد ثابتة + نص المتصفح كسياق فقط
@@ -128,7 +132,11 @@ function buildBody(input) {
     contents: input.contents,
     generationConfig: { temperature: input.temperature, maxOutputTokens: input.maxOutputTokens },
   };
-  if (input.system) body.systemInstruction = { parts: [{ text: input.system }] };
+  if (input.system) {
+    const sys = input.search ? input.system + "\n\n" + SEARCH_NOTE : input.system;
+    body.systemInstruction = { parts: [{ text: sys }] };
+  }
+  if (input.search) body.tools = [{ google_search: {} }];
   return body;
 }
 
@@ -143,6 +151,21 @@ function extractText(json) {
     .trim();
 }
 
+// عدد عمليات بحث Google التي نفّذها النموذج فعلاً (كل استعلام يُحتسب عند Google)
+function extractSearchQueries(json) {
+  const gm = json && json.candidates && json.candidates[0] && json.candidates[0].groundingMetadata;
+  const q = gm && Array.isArray(gm.webSearchQueries) ? gm.webSearchQueries.filter((x) => typeof x === "string" && x) : [];
+  return q.length;
+}
+
+// مفتاح الشهر (UTC) ووثيقة العدّاد العامة للبحث
+function searchMonthKey(now = new Date()) { return now.toISOString().slice(0, 7); }
+function searchDocId(now = new Date()) { return "_search_" + searchMonthKey(now); }
+// البحث مسموح فقط طالما العدّاد أقل من الحد (ويُمنع إن لم نستطع قراءته)
+function searchAllowed(count) {
+  return Number.isFinite(count) && count >= 0 && count < LIMITS.searchMonthly;
+}
+
 // حد الاستخدام: يُرجع الحالة الجديدة أو يرمي AiQuotaError
 function nextUsage(cur, now = new Date()) {
   const iso = now.toISOString();       // 2026-11-02T16:05:00.000Z
@@ -154,6 +177,16 @@ function nextUsage(cur, now = new Date()) {
   if (hourCount >= LIMITS.hourly) throw new AiQuotaError("hour");
   if (dayCount >= LIMITS.daily) throw new AiQuotaError("day");
   return { hourKey, hourCount: hourCount + 1, dayKey, dayCount: dayCount + 1 };
+}
+
+// الرصيد اليومي المشترك لكل المستخدمين (UTC). يرمي AiQuotaError("global") إن انتهى
+function globalDocId(now = new Date()) { return "_global_" + now.toISOString().slice(0, 10); }
+function nextGlobal(cur, now = new Date()) {
+  const dayKey = now.toISOString().slice(0, 10);
+  const c = cur || {};
+  const count = c.dayKey === dayKey ? (Number(c.count) || 0) : 0;
+  if (count >= LIMITS.globalDaily) throw new AiQuotaError("global");
+  return { dayKey, count: count + 1 };
 }
 
 // استدعاء Gemini مع تبديل النماذج. المفتاح في الترويسة (وليس في الرابط) كي لا يظهر في السجلات.
@@ -188,7 +221,7 @@ async function callGemini({ apiKey, input, fetchImpl = fetch, timeoutMs = 15000,
       }
       const json = await res.json();
       const text = extractText(json);
-      if (text) return { text, model, usage: json.usageMetadata || null };
+      if (text) return { text, model, usage: json.usageMetadata || null, searchQueries: input.search ? extractSearchQueries(json) : 0 };
       lastStatus = "empty";
     } catch (e) {
       lastStatus = e && e.name === "AbortError" ? "timeout" : "network";
@@ -196,12 +229,17 @@ async function callGemini({ apiKey, input, fetchImpl = fetch, timeoutMs = 15000,
       clearTimeout(timer);
     }
   }
-  return { text: "", model: null, usage: null, status: lastStatus };
+  // فشل مع البحث: نجرب مرة أخيرة بدونه كي يبقى المساعد شغالاً
+  if (input.search && Date.now() - started < budgetMs - 8000) {
+    return callGemini({ apiKey, input: { ...input, search: false }, fetchImpl, timeoutMs, budgetMs: budgetMs - (Date.now() - started) });
+  }
+  return { text: "", model: null, usage: null, status: lastStatus, searchQueries: 0 };
 }
 
 module.exports = {
   FEATURES, LIMITS, AiInputError, AiQuotaError,
   SAFETY_RULES, SAFE_DOSE_TEXT,
   validateInput, buildSystemPrompt, isAiUserAllowed, guardReply, normalizeDigits,
-  buildBody, extractText, nextUsage, callGemini,
+  buildBody, extractText, nextUsage, nextGlobal, globalDocId, callGemini,
+  extractSearchQueries, searchMonthKey, searchDocId, searchAllowed, SEARCH_NOTE,
 };
