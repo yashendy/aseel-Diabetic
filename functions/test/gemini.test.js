@@ -168,3 +168,15 @@ test("callGemini: reports search queries and falls back to no-search when search
   assert.equal(r2.searchQueries, 0);
   assert.deepEqual(bodies, [true, false]);
 });
+
+test("global daily pool: 500/day shared, resets next UTC day, limits are 30/day per user", () => {
+  assert.equal(g.LIMITS.daily, 30);
+  assert.equal(g.LIMITS.globalDaily, 500);
+  const now = new Date("2026-12-08T10:00:00Z");
+  assert.equal(g.globalDocId(now), "_global_2026-12-08");
+  let s = {};
+  for (let i = 0; i < 500; i++) s = g.nextGlobal(s, now);
+  assert.equal(s.count, 500);
+  assert.throws(() => g.nextGlobal(s, now), (e) => e instanceof g.AiQuotaError && e.window === "global");
+  assert.equal(g.nextGlobal(s, new Date("2026-12-09T00:00:01Z")).count, 1);
+});
