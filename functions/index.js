@@ -32,7 +32,7 @@ const {
   sameEntry,
 } = require("./logic");
 const {
-  AiInputError, AiQuotaError, validateInput, nextUsage, callGemini,
+  AiInputError, AiQuotaError, validateInput, nextUsage, nextGlobal, globalDocId, callGemini,
   isAiUserAllowed, guardReply, searchDocId, searchAllowed,
 } = require("./gemini");
 
@@ -132,12 +132,21 @@ exports.askGemini = onCall(
     // حدّ الاستخدام لكل مستخدم (معاملة على aiUsage/{uid}؛ العملاء لا يصلون لهذه المجموعة)
     try {
       const usageRef = db.doc(`aiUsage/${uid}`);
+      const globalRef = db.doc(`aiUsage/${globalDocId(new Date())}`);
       await db.runTransaction(async (tx) => {
-        const snap = await tx.get(usageRef);
-        tx.set(usageRef, nextUsage(snap.exists ? snap.data() : {}, new Date()));
+        const [snap, gsnap] = await Promise.all([tx.get(usageRef), tx.get(globalRef)]);
+        const now = new Date();
+        // الاثنان يُحسبان أو لا شيء: رصيد المستخدم ثم الرصيد اليومي المشترك
+        const u = nextUsage(snap.exists ? snap.data() : {}, now);
+        const gl = nextGlobal(gsnap.exists ? gsnap.data() : {}, now);
+        tx.set(usageRef, u);
+        tx.set(globalRef, gl);
       });
     } catch (e) {
       if (e instanceof AiQuotaError) {
+        if (e.window === "global") {
+          throw new HttpsError("resource-exhausted", "المساعد الذكي وصل للحد اليومي المشترك. يرجع يشتغل غداً بإذن الله.");
+        }
         throw new HttpsError("resource-exhausted", "تجاوزت الحد المسموح من الأسئلة حالياً. حاول لاحقاً.");
       }
       logger.error("quota check failed", { uid, message: e && e.message });
