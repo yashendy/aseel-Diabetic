@@ -104,7 +104,7 @@ exports.syncDoctorPatientIndex = onDocumentWritten(
 //   الردّ: { text, model }
 // ─────────────────────────────────────────────────────────────────────
 exports.askGemini = onCall(
-  { secrets: [GEMINI_API_KEY], timeoutSeconds: 60, memory: "256MiB", maxInstances: 10 },
+  { secrets: [GEMINI_API_KEY], timeoutSeconds: 60, memory: "256MiB", maxInstances: 10, enforceAppCheck: true },
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "يجب تسجيل الدخول لاستخدام المساعد الذكي.");
