@@ -33,7 +33,7 @@ const {
 } = require("./logic");
 const {
   AiInputError, AiQuotaError, validateInput, nextUsage, callGemini,
-  isAiUserAllowed, guardReply,
+  isAiUserAllowed, guardReply, searchDocId, searchAllowed,
 } = require("./gemini");
 
 // المفتاح: firebase functions:secrets:set GEMINI_API_KEY
@@ -144,7 +144,27 @@ exports.askGemini = onCall(
       throw new HttpsError("internal", "تعذّر التحقق من الحد المسموح.");
     }
 
+    // البحث على الإنترنت: يُفعَّل فقط للميزات المسموحة وطالما العدّاد الشهري العام أقل من الحد.
+    // لو تعذّرت قراءة العدّاد يُمنع البحث (المساعد يجاوب بدونه) كي لا نقترب من الحد المجاني.
+    const searchRef = db.doc(`aiUsage/${searchDocId(new Date())}`);
+    if (input.canSearch) {
+      try {
+        const s = await searchRef.get();
+        input = { ...input, search: searchAllowed(s.exists ? Number(s.data().count) || 0 : 0) };
+      } catch (e) {
+        logger.warn("search counter read failed, search off", { message: e && e.message });
+      }
+    }
+
     const result = await callGemini({ apiKey: String(GEMINI_API_KEY.value() || "").trim(), input });
+    const searchQueries = result.searchQueries || 0;
+    if (searchQueries > 0) {
+      try {
+        await searchRef.set({ count: FieldValue.increment(searchQueries), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      } catch (e) {
+        logger.error("search counter write failed", { message: e && e.message });
+      }
+    }
     if (!result.text) {
       logger.warn("gemini unavailable", { uid, feature: input.feature, status: result.status });
       throw new HttpsError("unavailable", "المساعد الذكي غير متاح الآن.");
@@ -159,7 +179,8 @@ exports.askGemini = onCall(
       feature: input.feature,
       model: result.model,
       tokens: result.usage ? result.usage.totalTokenCount : null,
+      searchQueries,
     });
-    return { text: guarded.text, model: result.model };
+    return { text: guarded.text, model: result.model, searched: searchQueries > 0 };
   }
 );
