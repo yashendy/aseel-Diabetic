@@ -20,8 +20,9 @@ const LIMITS = {
   turnChars: 6000,     // رسالة واحدة (قد تكون ردّاً سابقاً من المساعد)
   totalChars: 36000,   // إجمالي الطلب
   maxTurns: 30,        // عدد الرسائل
-  hourly: 40,          // طلبات/ساعة لكل مستخدم
-  daily: 200,          // طلبات/يوم لكل مستخدم
+  hourly: 15,          // طلبات/ساعة لكل مستخدم
+  daily: 30,           // طلبات/يوم لكل مستخدم  (سطر واحد للتعديل)
+  globalDaily: 500,    // رصيد يومي مشترك لكل المستخدمين معاً (سطر واحد للتعديل)
   searchMonthly: 4000, // حد البحث على الإنترنت شهرياً لكل المنصة (الحد المجاني عند Google = 5000)
 };
 
@@ -178,6 +179,16 @@ function nextUsage(cur, now = new Date()) {
   return { hourKey, hourCount: hourCount + 1, dayKey, dayCount: dayCount + 1 };
 }
 
+// الرصيد اليومي المشترك لكل المستخدمين (UTC). يرمي AiQuotaError("global") إن انتهى
+function globalDocId(now = new Date()) { return "_global_" + now.toISOString().slice(0, 10); }
+function nextGlobal(cur, now = new Date()) {
+  const dayKey = now.toISOString().slice(0, 10);
+  const c = cur || {};
+  const count = c.dayKey === dayKey ? (Number(c.count) || 0) : 0;
+  if (count >= LIMITS.globalDaily) throw new AiQuotaError("global");
+  return { dayKey, count: count + 1 };
+}
+
 // استدعاء Gemini مع تبديل النماذج. المفتاح في الترويسة (وليس في الرابط) كي لا يظهر في السجلات.
 async function callGemini({ apiKey, input, fetchImpl = fetch, timeoutMs = 15000, budgetMs = 50000 }) {
   const started = Date.now();
@@ -229,6 +240,6 @@ module.exports = {
   FEATURES, LIMITS, AiInputError, AiQuotaError,
   SAFETY_RULES, SAFE_DOSE_TEXT,
   validateInput, buildSystemPrompt, isAiUserAllowed, guardReply, normalizeDigits,
-  buildBody, extractText, nextUsage, callGemini,
+  buildBody, extractText, nextUsage, nextGlobal, globalDocId, callGemini,
   extractSearchQueries, searchMonthKey, searchDocId, searchAllowed, SEARCH_NOTE,
 };
