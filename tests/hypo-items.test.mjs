@@ -17,3 +17,17 @@ test('hypoItems keeps only active tagged foods with carbs, with grams for 15 g',
   assert.equal(r.find(x => x.id === 'b').grams, 15);
   assert.deepEqual(hypoItems(null), []);
 });
+
+import { pieceText, countUnit } from '../js/food-utils.js';
+test('pieceText uses natural count units', () => {
+  const tabs = { units: [{ label: '100 جرام', grams: 100 }, { label: '3 أقراص', grams: 17.25 }] };
+  assert.deepEqual(countUnit(tabs), { noun: 'قرص', gramsPer: 5.75 });
+  assert.equal(pieceText(tabs, 16.48), '≈ 2.9 قرص (~3)');
+  const gel = { units: [{ label: '100 جرام', grams: 100 }, { label: 'أنبوب 25 جم', grams: 25 }] };
+  assert.equal(pieceText(gel, 37.5), '≈ 1.5 أنبوب');
+  const dates = { units: [{ label: '100 جرام', grams: 100 }, { label: '3 حبات', grams: 21 }, { label: 'تمرة (USDA)', grams: 7.1 }] };
+  assert.equal(pieceText(dates, 20), '≈ 2.9 حبة (~3)');
+  const juice = { units: [{ label: '100 جرام/مل', grams: 100 }, { label: 'علبة 250 مل', grams: 250 }] };
+  assert.equal(pieceText(juice, 125), null);
+  assert.equal(pieceText({}, 10), null);
+});
