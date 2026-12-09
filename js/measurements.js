@@ -136,7 +136,7 @@ async function loadChildSettings() {
 
     if ($('therapyChips')) {
       $('therapyChips').innerHTML =
-        `<span class="chip">🎯 الهدف: ${esc(therapy.target ?? '—')}</span><span class="chip">💉 CF: ${esc(therapy.CF ?? '—')}</span><span class="chip">📊 ${esc(therapy.unit)}</span>` +
+        `<span class="chip">🎯 الهدف: ${esc(therapy.target ?? '—')}</span><span class="chip">💉 التصحيحي: ${esc(therapy.CF ?? '—')}</span><span class="chip">📊 ${esc(therapy.unit)}</span>` +
         (therapy.missing.length ? `<span class="chip" style="background:#fef2f2;color:#991b1b;">⚠️ ناقص: ${esc(therapy.missing.join('، '))}</span>` : '');
     }
 
@@ -866,9 +866,9 @@ async function openHypoFoods() {
     items.forEach(it => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'hypo-item';
       const n = document.createElement('span'); n.textContent = it.name;
-      const g = document.createElement('b'); g.textContent = `≈ ${it.grams} جم/مل`;
+      const g = document.createElement('b'); g.textContent = it.pieces ? `${it.pieces} · ${it.grams} جم` : `≈ ${it.grams} جم/مل`;
       b.append(n, g);
-      b.addEventListener('click', () => { $('hypoTreatment').value = `${it.name} ${it.grams} جم/مل`; dlg.close(); });
+      b.addEventListener('click', () => { $('hypoTreatment').value = it.pieces ? `${it.name} ${it.pieces} (${it.grams} جم)` : `${it.name} ${it.grams} جم/مل`; dlg.close(); });
       list.appendChild(b);
     });
   } catch (e) { console.error(e); list.textContent = 'تعذر تحميل المكتبة. حاول مرة أخرى.'; }
