@@ -346,6 +346,22 @@ function openAIForChild(child) {
   }
 }
 
+// مراجع PubMed (روابط فقط، من الخادم). نبني العناصر بـ textContent ونقبل رابط PubMed فقط.
+function appendRefs(refs) {
+  const box = document.createElement('div');
+  box.className = 'msg sys';
+  const h = document.createElement('div'); h.textContent = '📚 مراجع للقراءة من PubMed (للاطلاع العام، وليست توصية علاجية):';
+  box.appendChild(h);
+  refs.slice(0, 3).forEach(r => {
+    if (!/^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/$/.test(String(r?.url || ''))) return;
+    const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.dir = 'ltr';
+    a.textContent = `${String(r.title || '').slice(0, 200)} (${String(r.journal || '').slice(0, 60)} ${String(r.year || '').slice(0, 4)}, PMID ${String(r.pmid || '').slice(0, 10)})`;
+    a.style.display = 'block'; a.style.marginTop = '4px';
+    box.appendChild(a);
+  });
+  if (box.children.length > 1) $('aiMessages').appendChild(box);
+}
+
 function appendMsg(role, txt, isDisclaimer = false) {
   const div = document.createElement('div');
   div.className = `msg ${role === 'user' ? 'user' : role === 'sys' ? 'sys' : 'assistant'}`;
@@ -412,6 +428,7 @@ async function sendAI() {
   try {
     let reply = null;
 
+    let refs = [];
     if (currentUser) {
       const child = aiState.child;
       const cName = child ? (child.identity?.name || child.name) : 'الطفل';
@@ -432,6 +449,7 @@ async function sendAI() {
           maxOutputTokens: 600
         });
         reply = parentGuardDose(out?.data?.text || null);
+        refs = Array.isArray(out?.data?.references) ? out.data.references : [];
       } catch (err) {
         console.warn('askGemini:', err?.code || err);
       }
@@ -444,6 +462,7 @@ async function sendAI() {
 
     waitEl.remove();
     appendMsg('assistant', reply);
+    if (refs.length) appendRefs(refs);
     if (looksLikeFeatureRequest(text)) offerSuggestion($('aiMessages'), text, 'parent');
   } catch(e) {
     console.warn('AI parent fallback:', e);
