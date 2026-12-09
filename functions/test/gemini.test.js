@@ -180,3 +180,16 @@ test("global daily pool: 500/day shared, resets next UTC day, limits are 30/day 
   assert.throws(() => g.nextGlobal(s, now), (e) => e instanceof g.AiQuotaError && e.window === "global");
   assert.equal(g.nextGlobal(s, new Date("2026-12-09T00:00:01Z")).count, 1);
 });
+
+test("child_assistant is internal-only by uid", () => {
+  assert.equal(g.isInternalAiUid("fFpTi0vN6dgv6POokdpzVojIpUt1"), true);
+  assert.equal(g.isInternalAiUid("W12shbxzIEVTb6aUlNxm9QSYLYr1"), true);
+  assert.equal(g.isInternalAiUid("someoneElse"), false);
+  assert.equal(g.isInternalAiUid(undefined), false);
+});
+
+test("safety rules refuse treatment questions and say not medical advice", () => {
+  const p = g.buildSystemPrompt("parent_chat", "");
+  assert.match(p, /ليس نصيحة طبية/);
+  assert.match(p, /علاج هبوط/);
+});

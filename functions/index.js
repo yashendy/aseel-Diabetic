@@ -33,7 +33,7 @@ const {
 } = require("./logic");
 const {
   AiInputError, AiQuotaError, validateInput, nextUsage, nextGlobal, globalDocId, callGemini,
-  isAiUserAllowed, guardReply, searchDocId, searchAllowed,
+  isAiUserAllowed, isInternalAiUid, guardReply, searchDocId, searchAllowed,
 } = require("./gemini");
 
 // المفتاح: firebase functions:secrets:set GEMINI_API_KEY
@@ -127,6 +127,10 @@ exports.askGemini = onCall(
     } catch (e) {
       if (e instanceof AiInputError) throw new HttpsError("invalid-argument", e.message);
       throw e;
+    }
+    // مساعد صفحة الطفل: داخلي فقط (انظر INTERNAL_AI_UIDS في gemini.js)
+    if (input.feature === "child_assistant" && !isInternalAiUid(uid)) {
+      throw new HttpsError("permission-denied", "هذه الميزة غير متاحة حالياً.");
     }
 
     // حدّ الاستخدام لكل مستخدم (معاملة على aiUsage/{uid}؛ العملاء لا يصلون لهذه المجموعة)
