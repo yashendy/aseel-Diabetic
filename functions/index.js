@@ -35,9 +35,14 @@ const {
   AiInputError, AiQuotaError, validateInput, nextUsage, nextGlobal, globalDocId, callGemini,
   isAiUserAllowed, isInternalAiUid, guardReply, searchDocId, searchAllowed,
 } = require("./gemini");
+const { searchUsda, cleanQuery } = require("./usda");
+const { matchTopic, searchPubMed } = require("./pubmed");
 
 // المفتاح: firebase functions:secrets:set GEMINI_API_KEY
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
+// firebase functions:secrets:set USDA_API_KEY / NCBI_API_KEY
+const USDA_API_KEY = defineSecret("USDA_API_KEY");
+const NCBI_API_KEY = defineSecret("NCBI_API_KEY");
 
 initializeApp();
 const db = getFirestore();
@@ -104,7 +109,7 @@ exports.syncDoctorPatientIndex = onDocumentWritten(
 //   الردّ: { text, model }
 // ─────────────────────────────────────────────────────────────────────
 exports.askGemini = onCall(
-  { secrets: [GEMINI_API_KEY], timeoutSeconds: 60, memory: "256MiB", maxInstances: 10, enforceAppCheck: true },
+  { secrets: [GEMINI_API_KEY, NCBI_API_KEY], timeoutSeconds: 60, memory: "256MiB", maxInstances: 10, enforceAppCheck: true },
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "يجب تسجيل الدخول لاستخدام المساعد الذكي.");
@@ -194,6 +199,64 @@ exports.askGemini = onCall(
       tokens: result.usage ? result.usage.totalTokenCount : null,
       searchQueries,
     });
-    return { text: guarded.text, model: result.model, searched: searchQueries > 0 };
+
+    // مراجع PubMed: محادثة ولي الأمر + حسابات داخلية فقط. الموضوع يُطابَق محلياً من آخر رسالة،
+    // ولا يخرج لـ NCBI إلا استعلام ثابت من قائمة مواضيع (لا نص مستخدم ولا بيانات طفل).
+    // الروابط تُعاد للواجهة فقط ولا تُمرَّر للنموذج. أي فشل = ردّ بلا مراجع.
+    let references = [];
+    if (input.feature === "parent_chat" && isInternalAiUid(uid) && !guarded.blocked) {
+      try {
+        const last = input.contents[input.contents.length - 1];
+        const topic = matchTopic(last && last.parts && last.parts[0] && last.parts[0].text);
+        if (topic) references = await searchPubMed({ apiKey: String(NCBI_API_KEY.value() || "").trim(), topic });
+      } catch (e) {
+        logger.warn("pubmed failed", { message: e && e.message });
+      }
+    }
+    return { text: guarded.text, model: result.model, searched: searchQueries > 0, references };
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────
+// searchUsdaFood — بحث USDA FoodData Central (أدمن فقط)
+//   الطلب: { query }   الردّ: { candidates:[...], totalHits }
+//   مرشّحات للمراجعة فقط؛ لا كتابة في المكتبة. المفتاح لا يصل للمتصفح.
+// ─────────────────────────────────────────────────────────────────────
+exports.searchUsdaFood = onCall(
+  { secrets: [USDA_API_KEY], timeoutSeconds: 30, memory: "256MiB", maxInstances: 3, enforceAppCheck: true },
+  async (request) => {
+    if (!request.auth) throw new HttpsError("unauthenticated", "يجب تسجيل الدخول.");
+    const uid = request.auth.uid;
+    const userSnap = await db.doc(`users/${uid}`).get();
+    if (!userSnap.exists || userSnap.data().role !== "admin") {
+      throw new HttpsError("permission-denied", "للأدمن فقط.");
+    }
+    const q = cleanQuery(request.data && request.data.query);
+    if (!q) throw new HttpsError("invalid-argument", "اكتب اسم الصنف (حرفان على الأقل).");
+
+    // حدّ بسيط لحماية الحصة: 60 بحث/ساعة لكل أدمن
+    try {
+      const ref = db.doc(`aiUsage/usda_${uid}`);
+      const hourKey = new Date().toISOString().slice(0, 13);
+      await db.runTransaction(async (tx) => {
+        const s = await tx.get(ref);
+        const d = s.exists ? s.data() : {};
+        const count = d.hourKey === hourKey ? (d.count || 0) : 0;
+        if (count >= 60) throw new HttpsError("resource-exhausted", "كثرة بحث، حاول بعد قليل.");
+        tx.set(ref, { hourKey, count: count + 1 });
+      });
+    } catch (e) {
+      if (e instanceof HttpsError) throw e;
+      logger.error("usda quota failed", { message: e && e.message });
+      throw new HttpsError("internal", "تعذّر التحقق من الحد.");
+    }
+
+    const r = await searchUsda({ apiKey: String(USDA_API_KEY.value() || "").trim(), query: q });
+    if (r.error) {
+      logger.warn("usda search failed", { error: r.error });
+      throw new HttpsError("unavailable", "خدمة USDA غير متاحة الآن.");
+    }
+    logger.info("usda ok", { count: r.candidates.length });
+    return { candidates: r.candidates, totalHits: r.totalHits };
   }
 );
