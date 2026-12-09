@@ -1,6 +1,8 @@
 // js/food-items.js — إدارة مكتبة الطعام (الأدمن)
 
-import { db, auth } from './firebase-config.js';
+import { db, auth, app } from './firebase-config.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js';
+import { candidateToForm, candidateSummary } from './usda-lookup.js';
 import { isValidBarcode, hasBarcode, normalizeBarcode, scan, scannerSupported, lookupOpenFoodFacts } from './barcode.js';
 
 import {
@@ -1218,7 +1220,7 @@ async function onSave(e) {
 
       name: f.name, category: f.category, kind: f.kind, per100, units: f.units, tags: f.tags, allergens: f.allergens, source: f.source,
 
-      verified: f.verified, kcalEstimated, recipe: f.recipe, barcode: f.barcode || null,
+      verified: f.verified, kcalEstimated, recipe: f.recipe, barcode: f.barcode || null, ...($('src-note')?.value ? { notes: $('src-note').value } : {}),
 
       image: { path: editing.imagePath || '', url: safeUrl($('imageUrl').value), thumb: editing.thumb || '' },
 
@@ -1934,4 +1936,44 @@ async function handleAddCustomCategory() {
     catch { stopScan(); info.textContent = 'تعذر تشغيل الكاميرا، اكتب الرقم.'; }
   };
   $('edit-dialog')?.addEventListener('close', stopScan);
+})();
+
+// ===== USDA FoodData Central lookup (admin only, staged). The key stays on the server (searchUsdaFood).
+// Candidates are listed for review; clicking one only fills the form (source usda, verified OFF, FDC id kept in notes). Never saves.
+(function initUsdaLookup() {
+  const btn = $('btnUsda'); if (!btn) return;
+  const info = $('usdaInfo'), list = $('usdaList');
+  const call = httpsCallable(getFunctions(app, 'europe-west1'), 'searchUsdaFood', { timeout: 25000 });
+  const fire = id => $(id).dispatchEvent(new Event('input', { bubbles: true }));
+  const show = (c) => {
+    const f = candidateToForm(c);
+    if ($('name').value.trim() && !confirm('استبدال الاسم والقيم الغذائية بقيم USDA؟ لن يُحفظ شيء قبل ضغط حفظ.')) return;
+    setVal('name', f.name); fire('name');
+    ['carbs_g', 'fiber_g', 'protein_g', 'fat_g', 'cal_kcal'].forEach(k => { setVal(k, f.per100[k] ?? ''); fire(k); });
+    ensureOption($('source'), 'usda', 'قاعدة بيانات USDA'); $('source').value = 'usda';
+    $('verified').checked = false;
+    $('src-note').value = f.notes;
+    info.textContent = 'تم الملء من USDA (غير موثّق). تأكد أن الصنف نفسه تماماً (النوع والعبوة) ثم احفظ، وتحقق ثم وثّق يدوياً.';
+    list.innerHTML = '';
+  };
+  btn.onclick = async () => {
+    const q = $('name').value.trim();
+    if (q.length < 2) { info.textContent = 'اكتب اسم الصنف أولاً (بالإنجليزية للنتائج الأفضل).'; return; }
+    info.textContent = 'جاري البحث في USDA...'; list.innerHTML = ''; btn.disabled = true;
+    try {
+      const out = await call({ query: q });
+      const cands = out?.data?.candidates || [];
+      if (!cands.length) { info.textContent = 'لا نتائج. جرّب اسماً إنجليزياً أبسط.'; return; }
+      info.textContent = 'اختر الصنف المطابق تماماً (لن يُحفظ شيء تلقائياً):';
+      cands.forEach(c => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost sm'; b.style.cssText = 'text-align:start;display:block;width:100%;white-space:normal';
+        const t = document.createElement('div'); t.textContent = `${c.description}${c.brand ? ' — ' + c.brand : ''} [${c.dataType}]`;
+        const d = document.createElement('div'); d.className = 'tiny muted'; d.textContent = candidateSummary(c) + (c.complete ? '' : ' · ناقص') + (c.serving ? ` · الحصة ${c.serving.size ?? ''}${c.serving.unit || ''}` : '');
+        b.append(t, d); b.onclick = () => show(c); list.appendChild(b);
+      });
+    } catch (e) {
+      info.textContent = e?.code === 'functions/permission-denied' ? 'للأدمن فقط.' : 'تعذر الاتصال بـ USDA الآن.';
+    } finally { btn.disabled = false; }
+  };
+  $('edit-dialog')?.addEventListener('close', () => { list.innerHTML = ''; info.textContent = ''; $('src-note').value = ''; });
 })();
