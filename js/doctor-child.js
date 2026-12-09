@@ -445,11 +445,11 @@ function evaluateClinicalPatterns() {
 
   if (totalCorrections >= 2 && (failedCorrections / totalCorrections) >= 0.5) {
     patterns.push({
-      title: 'ضعف فاعلية معامل التصحيح (CF Under-correction)',
+      title: 'ضعف فاعلية معامل التصحيح (Under-correction)',
       badge: 'تصحيح غير فعال',
       cls: 'warn',
       desc: `في ${Math.round((failedCorrections / totalCorrections) * 100)}% من جرعات التصحيح، استمر السكر مرتفعاً بعد ساعتين إلى 4 ساعات من الجرعة.`,
-      rec: '💡 التوصية السريرية: معامل التصحيح (CF) الحالي مرتفع وضعيف. يُنصح بخفض قيمته (مثلاً من 50 إلى 40 mg/dL لكل وحدة) لزيادة قوة جرعة التصحيح.'
+      rec: '💡 التوصية السريرية: معامل التصحيح الحالي مرتفع وضعيف. يُنصح بخفض قيمته (مثلاً من 50 إلى 40 mg/dL لكل وحدة) لزيادة قوة جرعة التصحيح.'
     });
   }
 
@@ -795,7 +795,7 @@ async function loadRegimenHistory() {
         if (cr.dinner) crParts.push(`عشاء: ${escapeHtml(cr.dinner)}`);
         if (cr.snack) crParts.push(`سناك: ${escapeHtml(cr.snack)}`);
         const targetVal = h.target ?? h.targetBg ?? '—';
-        detailsHtml = `<span>🎯 الهدف: <b>${escapeHtml(targetVal)}</b> | CF: <b>${escapeHtml(h.cf || '—')}</b> | CR: [${crParts.join('، ') || '—'}]</span>`;
+        detailsHtml = `<span>🎯 الهدف: <b>${escapeHtml(targetVal)}</b> | التصحيحي: <b>${escapeHtml(h.cf || '—')}</b> | CR: [${crParts.join('، ') || '—'}]</span>`;
       } else if (Array.isArray(h.changes) && h.changes.length) {
         const chParts = h.changes.map(c => `${escapeHtml(labelOf(c.field))}: <b>${escapeHtml(c.to ?? 'حُذف')}</b>`);
         detailsHtml = `<span>🔄 التغييرات: ${chParts.join(' ، ')}</span>`;
