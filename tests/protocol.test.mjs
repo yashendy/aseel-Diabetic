@@ -89,7 +89,7 @@ t('توافق مع dose-engine.getTherapy', () => {
   assert.deepEqual(th.limits, { critLow: 3, low: 3.9, high: 10.1, critHigh: 14.1 });
   assert.equal(th.CF, 3); assert.equal(th.CR.lunch, 10); assert.equal(th.step, 1); assert.equal(th.maxDose, 20);
   assert.deepEqual(th.missing, []);
-  assert.deepEqual(P.toTherapy(P.getProtocol({ glucoseUnit: 'mg/dL' })).missing, ['معامل التصحيح (CF)', 'هدف السكر']);
+  assert.deepEqual(P.toTherapy(P.getProtocol({ glucoseUnit: 'mg/dL' })).missing, ['معامل التصحيح', 'هدف السكر']);
 });
 
 // ───────────── التحقق والكتابة ─────────────
