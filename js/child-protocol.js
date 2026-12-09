@@ -205,7 +205,7 @@ export function getProtocol(child = {}) {
 }
 
 export const PARAM_LABELS = {
-  glucoseUnit: 'وحدة قياس السكر', cf: 'معامل التصحيح (CF)', target: 'هدف السكر',
+  glucoseUnit: 'وحدة قياس السكر', cf: 'معامل التصحيح', target: 'هدف السكر',
   'cr.breakfast': 'نسبة الكارب للفطار', 'cr.lunch': 'نسبة الكارب للغداء', 'cr.dinner': 'نسبة الكارب للعشاء', 'cr.snack': 'نسبة الكارب للسناك',
   maxDose: 'الحد الأقصى للجرعة', insulinStep: 'تدرج الجرعة', diaHours: 'مدة مفعول الأنسولين', hypoCarbs: 'كارب علاج الهبوط'
 };
