@@ -1098,10 +1098,36 @@ export function makeThumb(file, maxWidth = 300, maxHeight = 300, quality = 0.75)
 
 }
 
-/** أصناف رفع الهبوط: وسم #علاج_هبوط، غير مؤرشفة، بها كارب. مرتبة بالاسم، وكل صنف معه الكمية (جم/مل) التي تعطي targetCarbs */
+const PIECE_SINGULAR = { 'قرص': 'قرص', 'أقراص': 'قرص', 'حبة': 'حبة', 'حبات': 'حبة', 'تمرة': 'تمرة', 'تمرات': 'تمرة', 'أنبوب': 'أنبوب', 'أنابيب': 'أنبوب', 'مكعب': 'مكعب', 'مكعبات': 'مكعب' };
+
+/** وحدة عدّ طبيعية للصنف (قرص/حبة/تمرة/أنبوب/مكعب) إن وُجدت: { noun, gramsPer } أو null. "3 أقراص" = 17.25 جم تعني 5.75 جم للقرص. */
+export function countUnit(food) {
+  for (const u of (food?.units || [])) {
+    const label = String(u?.label || '').trim();
+    const g = Number(u?.grams);
+    if (!(g > 0)) continue;
+    const m = label.match(/^(\d+(?:\.\d+)?)?\s*([^\d\s(]+)/);
+    if (!m || !Object.prototype.hasOwnProperty.call(PIECE_SINGULAR, m[2])) continue;
+    const n = m[1] ? Number(m[1]) : 1;
+    if (!(n > 0)) continue;
+    return { noun: PIECE_SINGULAR[m[2]], gramsPer: g / n };
+  }
+  return null;
+}
+
+/** نص الكمية بالوحدات الطبيعية، مثل "≈ 2.9 قرص (~3)" أو "≈ 1.5 أنبوب". null إن لم توجد وحدة عدّ. */
+export function pieceText(food, grams) {
+  const cu = countUnit(food);
+  if (!cu || !(grams > 0)) return null;
+  const exact = Math.round((grams / cu.gramsPer) * 10) / 10;
+  const practical = Math.max(0.5, Math.round((grams / cu.gramsPer) * 2) / 2);
+  return `≈ ${exact} ${cu.noun}` + (practical !== exact ? ` (~${practical})` : '');
+}
+
+/** أصناف رفع الهبوط: وسم #علاج_هبوط، غير مؤرشفة، بها كارب. مرتبة بالاسم، وكل صنف معه الكمية (جم/مل) التي تعطي targetCarbs وبالوحدات الطبيعية إن وُجدت */
 export function hypoItems(foods, targetCarbs = 15) {
   return (foods || [])
     .filter(f => f && f.isActive !== false && (f.tags || []).includes(HYPO_TAG) && Number(f?.per100?.carbs_g) > 0)
-    .map(f => ({ id: f.id, name: f.name, carbs100: Number(f.per100.carbs_g), grams: hypoGramsFor(f, targetCarbs) }))
+    .map(f => { const grams = hypoGramsFor(f, targetCarbs); return { id: f.id, name: f.name, carbs100: Number(f.per100.carbs_g), grams, pieces: pieceText(f, grams) }; })
     .sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar'));
 }
