@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { cleanQuery, mapFood, searchUsda } = require("../usda");
-const { matchTopic, searchPubMed, clearCache, mapSummary } = require("../pubmed");
+const { matchTopic, searchPubMed, clearCache, mapSummary, buildQueries, TOPICS } = require("../pubmed");
 
 test("cleanQuery limits", () => {
   assert.equal(cleanQuery("a"), null);
@@ -39,7 +39,7 @@ test("searchUsda upstream error", async () => {
 test("matchTopic returns fixed query only, never user text", () => {
   const t = matchTopic("ابني عنده رياضة بكرة واسمه محمد وسكره 250");
   assert.equal(t.id, "exercise");
-  assert.ok(!t.query.includes("محمد") && !t.query.includes("250"));
+  assert.ok(!JSON.stringify(t).includes("محمد") && !JSON.stringify(t).includes("250"));
   assert.equal(matchTopic("صباح الخير"), null);
 });
 
@@ -55,7 +55,7 @@ test("searchPubMed: fixed query to NCBI, returns links only, caches", async () =
   assert.ok(Object.keys(refs[0]).every((k) => ["pmid", "title", "journal", "year", "url"].includes(k)));
   assert.ok(urls.every((u) => !u.includes("%D8"))); // no Arabic user text in requests
   await searchPubMed({ apiKey: "KEY", topic, fetchImpl: f });
-  assert.equal(urls.length, 2);
+  assert.equal(urls.length, 3);
 });
 test("searchPubMed failure gives empty list", async () => {
   clearCache();
@@ -63,3 +63,24 @@ test("searchPubMed failure gives empty list", async () => {
   assert.deepEqual(refs, []);
 });
 test("mapSummary rejects missing", () => { assert.equal(mapSummary({}, "1"), null); });
+
+test("queries: pediatric T1D only, exclude type 2, guideline tier first", () => {
+  for (const tp of TOPICS) {
+    const [g, r] = buildQueries({ id: tp.id, terms: tp.terms });
+    for (const q of [g, r]) {
+      assert.ok(q.includes('"diabetes mellitus, type 1"[MeSH Major Topic]'));
+      assert.ok(q.includes("child[MeSH Terms]") && q.includes('NOT "type 2"[ti]'));
+    }
+    assert.ok(g.includes("guideline[pt]") && g.includes("position statement") && g.includes("ISPAD"));
+    assert.ok(r.includes("review[pt]"));
+  }
+  const ex = buildQueries(matchTopic("رياضة"))[0];
+  assert.ok(ex.includes('"exercise"') && ex.includes("[tiab]"));
+});
+test("searchPubMed fills from review tier when guidelines are few, dedupes", async () => {
+  clearCache();
+  let n = 0;
+  const f = async (url) => { n++; return { ok: true, json: async () => url.includes("esearch") ? { esearchresult: { idlist: n === 1 ? ["111"] : ["111", "222", "333"] } } : { result: { 111: { title: "A", source: "J", pubdate: "2024" }, 222: { title: "B", source: "J", pubdate: "2024" }, 333: { title: "C", source: "J", pubdate: "2024" } } } }; };
+  const refs = await searchPubMed({ apiKey: "K", topic: matchTopic("هبوط"), fetchImpl: f });
+  assert.deepEqual(refs.map((r) => r.pmid), ["111", "222", "333"]);
+});
