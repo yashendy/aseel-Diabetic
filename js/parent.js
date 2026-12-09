@@ -195,7 +195,7 @@ function render() {
 
       <div class="kc-factors">
         <span class="factor-chip" title="معامل الكارب (فطار/غدا/عشا)">CR: 🍔 <b>${esc(k._crStr)}</b></span>
-        <span class="factor-chip">CF: 💉 <b>${esc(k._cf)}</b></span>
+        <span class="factor-chip">التصحيحي: 💉 <b>${esc(k._cf)}</b></span>
         <span class="factor-chip">الهدف: 🎯 <b>${esc(k._limits.target)}</b></span>
       </div>
 

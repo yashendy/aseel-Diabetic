@@ -62,7 +62,7 @@ export function mountUnitToggle(host, { getUnit, childUnitOf, onChange }) {
     const cu = childUnitOf ? childUnitOf() : null;
     const u = getUnit();
     btn.textContent = `🔁 العرض بوحدة: ${u}` + (cu && normDisplayUnit(cu) !== u ? ` (وحدة الطفل: ${normDisplayUnit(cu)})` : '');
-    btn.title = 'عرض فقط: لا يغيّر وحدة الطفل ولا حدوده ولا CF';
+    btn.title = 'عرض فقط: لا يغيّر وحدة الطفل ولا حدوده ولا معامل التصحيح';
   };
   btn.onclick = () => { onChange(getUnit() === 'mmol/L' ? 'mg/dL' : 'mmol/L'); paint(); };
   paint();

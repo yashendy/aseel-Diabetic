@@ -299,7 +299,7 @@ async function saveChildData() {
   // فحص المعاملات الناقصة لتنبيه ولي الأمر قبل الحفظ
   const n = id => { const v = parseFloat($(id)?.value); return Number.isFinite(v) && v > 0 ? v : null; };
   const missing = [];
-  if (!n('#f_cf')) missing.push('معامل التصحيح CF');
+  if (!n('#f_cf')) missing.push('معامل التصحيح');
   if (!n('#gl_target')) missing.push('هدف السكر');
   [['#cr_b', 'CR الفطار'], ['#cr_l', 'CR الغداء'], ['#cr_d', 'CR العشاء'], ['#cr_s', 'CR السناك']].forEach(([id, l]) => { if (!n(id)) missing.push(l); });
   if (missing.length && !confirm(`⚠️ بيانات ناقصة: ${missing.join('، ')}.\nحاسبة الجرعات لن تقترح جرعة للبيانات الناقصة حتى تكتمل.\nهل تريد الحفظ رغم ذلك؟`)) return;

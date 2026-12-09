@@ -481,7 +481,7 @@ function createPageStructure(child, start, end, pageNum, totalPages, displayUnit
            <span>•</span>
            <span><b>CR (معامل الكارب):</b> جرامات الكارب لكل 1 وحدة أنسولين</span>
            <span>•</span>
-           <span><b>CF (معامل التصحيح):</b> مقدار انخفاض السكر (${esc(displayUnit)}) لكل 1 وحدة أنسولين</span>
+           <span><b>معامل التصحيح:</b> مقدار انخفاض السكر (${esc(displayUnit)}) لكل 1 وحدة أنسولين</span>
            <span>•</span>
            <span><b>U:</b> وحدة أنسولين</span>
          </div>
@@ -509,7 +509,7 @@ function createPageStructure(child, start, end, pageNum, totalPages, displayUnit
            <span>•</span>
            <span><b>CR (معامل الكارب):</b> جرامات الكارب لكل 1 وحدة أنسولين</span>
            <span>•</span>
-           <span><b>CF (معامل التصحيح):</b> مقدار انخفاض السكر (${esc(displayUnit)}) لكل 1 وحدة أنسولين</span>
+           <span><b>معامل التصحيح:</b> مقدار انخفاض السكر (${esc(displayUnit)}) لكل 1 وحدة أنسولين</span>
            <span>•</span>
            <span><b>U:</b> وحدة أنسولين</span>
          </div>
@@ -524,7 +524,7 @@ function createPageStructure(child, start, end, pageNum, totalPages, displayUnit
         </div>
         <div class="header-left">
           <b>اسم الطفل:</b> ${esc(childName)} (${calcAge(dob)} سنة) | <b>وحدة القياس:</b> ${esc(displayUnit)} | <b>القاعدي:</b> ${esc(basalDose)}<br>
-          <b>معامل الكارب (CR):</b> ${esc(crStr)} | <b>معامل التصحيح (CF):</b> ${esc(cf)}
+          <b>معامل الكارب (CR):</b> ${esc(crStr)} | <b>معامل التصحيح:</b> ${esc(cf)}
         </div>
       </header>
       <div class="grid-wrap">
@@ -697,7 +697,7 @@ function createCoverPage(child, allData, displayUnit, fromDate, toDate, totalPag
           ${coverRow('الإنسولين القاعدي', basalVal)}
           ${coverRow('الإنسولين السريع', p.insulin.bolus)}
           ${coverRow('معامل الكارب (CR)', crLine)}
-          ${coverRow('معامل التصحيح (CF)', p.CF != null ? `1 وحدة تخفض ${p.CF} ${displayUnit}` : '')}
+          ${coverRow('معامل التصحيح', p.CF != null ? `1 وحدة تخفض ${p.CF} ${displayUnit}` : '')}
           ${coverRow('هدف السكر المسجل / الوحدة', p.target != null ? `${p.target} ${displayUnit}` : `غير مسجل (الوحدة ${displayUnit})`)}
           ${coverRow('حدود تصنيف السكر', `🚨 هبوط حرج أقل من ${L.critLow} | 🔵 هبوط أقل من ${L.low} | 🟢 طبيعي ${L.low}–${L.high} | 🟠 ارتفاع أكثر من ${L.high} | 🔴 ارتفاع حرج أكثر من ${L.critHigh} (${displayUnit})`)}
           ${coverRow('مصدر الحدود', p.limitsCustom ? '⚠️ حدود مخصصة لهذا الطفل' : 'الحدود القياسية المعتمدة (ISPAD/ADA)')}
