@@ -2,7 +2,7 @@
 
 import { auth, db } from './firebase-config.js';
 
-import { collection, doc, getDoc, getDocs, addDoc, setDoc, deleteField, deleteDoc, arrayUnion, arrayRemove, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, addDoc, setDoc, deleteField, deleteDoc, arrayUnion, arrayRemove, onSnapshot, query, where, orderBy, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { clearSessionData } from './session-clear.js';
@@ -16,6 +16,8 @@ import {
 
 } from './dose-engine.js?v=2';
 import { classifyGlucose, glucoseMgdl } from './child-protocol.js';
+import { loadFoodLibrary } from './food-cache.js';
+import { hypoItems } from './food-utils.js';
 
  
 
@@ -833,6 +835,8 @@ function setupEventListeners() {
 
   $('corrDoseInput').addEventListener('input', () => $('corrDoseInput').dataset.dirty = "true");
 
+  $('hypoFoodsBtn').addEventListener('click', openHypoFoods);
+  $('hypoFoodsClose').addEventListener('click', () => $('hypoFoodsDlg').close());
   document.querySelectorAll('.chip-btn').forEach(btn => btn.addEventListener('click', () => $('hypoTreatment').value = btn.dataset.val));
 
   $('dayPicker').addEventListener('change', () => { listenToDayMeasurements(); refreshIOB(); loadDayNote(); loadDayActivity(); });
@@ -845,4 +849,27 @@ function setupEventListeners() {
 
   $('exportXlsxBtn').addEventListener('click', exportXLSX);
 
+}
+
+// ===== أصناف رفع السكر (المكتبة مفلترة بوسم #علاج_هبوط) =====
+async function openHypoFoods() {
+  const dlg = $('hypoFoodsDlg'), list = $('hypoFoodsList'), note = $('hypoFoodsNote');
+  list.textContent = 'جارٍ التحميل…'; note.textContent = '';
+  if (!dlg.open) dlg.showModal();
+  try {
+    const { foods } = await loadFoodLibrary(db, { collection, getDocs, query, where, Timestamp });
+    const target = Number(therapy.hypoCarbs) || 15;
+    const items = hypoItems(foods, target);
+    if (!items.length) { list.textContent = 'لا توجد أصناف موسومة لرفع السكر في المكتبة.'; return; }
+    note.textContent = `الكمية التقريبية التي تعطي ${target} جم كارب. اضغط على الصنف لتسجيله في علاج الهبوط.`;
+    list.innerHTML = '';
+    items.forEach(it => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'hypo-item';
+      const n = document.createElement('span'); n.textContent = it.name;
+      const g = document.createElement('b'); g.textContent = `≈ ${it.grams} جم/مل`;
+      b.append(n, g);
+      b.addEventListener('click', () => { $('hypoTreatment').value = `${it.name} ${it.grams} جم/مل`; dlg.close(); });
+      list.appendChild(b);
+    });
+  } catch (e) { console.error(e); list.textContent = 'تعذر تحميل المكتبة. حاول مرة أخرى.'; }
 }

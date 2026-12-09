@@ -1098,3 +1098,10 @@ export function makeThumb(file, maxWidth = 300, maxHeight = 300, quality = 0.75)
 
 }
 
+/** أصناف رفع الهبوط: وسم #علاج_هبوط، غير مؤرشفة، بها كارب. مرتبة بالاسم، وكل صنف معه الكمية (جم/مل) التي تعطي targetCarbs */
+export function hypoItems(foods, targetCarbs = 15) {
+  return (foods || [])
+    .filter(f => f && f.isActive !== false && (f.tags || []).includes(HYPO_TAG) && Number(f?.per100?.carbs_g) > 0)
+    .map(f => ({ id: f.id, name: f.name, carbs100: Number(f.per100.carbs_g), grams: hypoGramsFor(f, targetCarbs) }))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar'));
+}

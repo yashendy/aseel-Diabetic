@@ -126,6 +126,7 @@
             <button class="chip chip-btn" data-val="عصير 100مل">عصير 100مل</button>
             <button class="chip chip-btn" data-val="٣ تمرات">٣ تمرات</button>
           </div>
+          <button id="hypoFoodsBtn" type="button" class="btn btn--ghost" style="grid-column: 1 / -1;">🧃 أصناف رفع السكر من المكتبة</button>
         </div>
       </div>
 
@@ -190,7 +191,13 @@
 
   </div>
 
+  <dialog id="hypoFoodsDlg" class="hypo-dlg">
+    <div class="hypo-dlg-head"><strong>🧃 أصناف رفع السكر</strong><button id="hypoFoodsClose" type="button" class="btn btn--ghost">إغلاق</button></div>
+    <p id="hypoFoodsNote" class="muted"></p>
+    <div id="hypoFoodsList" class="hypo-list"></div>
+  </dialog>
+
   <div id="toast" class="toast hidden"></div>
-  <script type="module" src="js/measurements.js?v=12"></script>
+  <script type="module" src="js/measurements.js?v=13"></script>
 </body>
 </html>
