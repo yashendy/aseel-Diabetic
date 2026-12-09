@@ -1509,7 +1509,14 @@ async function handleAiUserSubmit(rawText) {
   }
 }
 
+// مساعد صفحة الطفل: داخلي فقط إلى أن يحلّ بديل متوافق طبياً. الخادم يفرض نفس القائمة (INTERNAL_AI_UIDS في functions/gemini.js).
+const INTERNAL_AI_UIDS = ['fFpTi0vN6dgv6POokdpzVojIpUt1', 'W12shbxzIEVTb6aUlNxm9QSYLYr1'];
+
 async function initAiAssistant(parentId, child) {
+  if (!INTERNAL_AI_UIDS.includes(auth.currentUser?.uid)) {
+    ['aiChatFab', 'btnOpenAiHeader', 'aiChatWidget'].forEach(id => { const el = $(id); if (el) el.remove(); });
+    return;
+  }
   _aiParentId = parentId;
   _aiCurrentChild = child;
 
