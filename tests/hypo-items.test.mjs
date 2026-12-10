@@ -32,5 +32,10 @@ test('pieceText uses natural count units', () => {
   assert.equal(pieceText(juice, 145), '≈ 0.6 علبة (250 مل) (~0.5)');
   const cup = { units: [{ label: '100 مل', grams: 100 }, { label: 'كوب', grams: 240 }] };
   assert.equal(pieceText(cup, 133), '≈ 0.6 كوب (240 مل) (~0.5)');
+  const honey = { units: [{ label: '100 جرام', grams: 100 }, { label: 'ملعقة كبيرة', grams: 21 }] };
+  assert.deepEqual(countUnit(honey), { noun: 'ملعقة كبيرة', gramsPer: 21, volume: false, gramsAnnot: true });
+  assert.equal(pieceText(honey, 18.3), '≈ 0.9 ملعقة كبيرة (21 جم) (~1)');
+  const tsp = { units: [{ label: 'ملعقة صغيرة', grams: 7 }] };
+  assert.equal(pieceText(tsp, 18), '≈ 2.6 ملعقة صغيرة (7 جم) (~2.5)');
   assert.equal(pieceText({}, 10), null);
 });
