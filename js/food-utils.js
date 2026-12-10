@@ -1099,29 +1099,34 @@ export function makeThumb(file, maxWidth = 300, maxHeight = 300, quality = 0.75)
 }
 
 const PIECE_SINGULAR = { 'قرص': 'قرص', 'أقراص': 'قرص', 'حبة': 'حبة', 'حبات': 'حبة', 'تمرة': 'تمرة', 'تمرات': 'تمرة', 'أنبوب': 'أنبوب', 'أنابيب': 'أنبوب', 'مكعب': 'مكعب', 'مكعبات': 'مكعب' };
+const VOL_SINGULAR = { 'علبة': 'علبة', 'علب': 'علبة', 'كوب': 'كوب', 'أكواب': 'كوب', 'عبوة': 'عبوة', 'عبوات': 'عبوة', 'زجاجة': 'زجاجة', 'زجاجات': 'زجاجة', 'قنينة': 'قنينة' };
 
-/** وحدة عدّ طبيعية للصنف (قرص/حبة/تمرة/أنبوب/مكعب) إن وُجدت: { noun, gramsPer } أو null. "3 أقراص" = 17.25 جم تعني 5.75 جم للقرص. */
+/** وحدة طبيعية للصنف (عدّ: قرص/حبة/تمرة/أنبوب/مكعب، أو حجم: علبة/كوب/عبوة/زجاجة) إن وُجدت: { noun, gramsPer, volume } أو null. "3 أقراص" = 17.25 جم تعني 5.75 جم للقرص. */
 export function countUnit(food) {
   for (const u of (food?.units || [])) {
     const label = String(u?.label || '').trim();
     const g = Number(u?.grams);
     if (!(g > 0)) continue;
     const m = label.match(/^(\d+(?:\.\d+)?)?\s*([^\d\s(]+)/);
-    if (!m || !Object.prototype.hasOwnProperty.call(PIECE_SINGULAR, m[2])) continue;
+    if (!m) continue;
+    const isPiece = Object.prototype.hasOwnProperty.call(PIECE_SINGULAR, m[2]);
+    const isVol = Object.prototype.hasOwnProperty.call(VOL_SINGULAR, m[2]);
+    if (!isPiece && !isVol) continue;
     const n = m[1] ? Number(m[1]) : 1;
     if (!(n > 0)) continue;
-    return { noun: PIECE_SINGULAR[m[2]], gramsPer: g / n };
+    return { noun: isPiece ? PIECE_SINGULAR[m[2]] : VOL_SINGULAR[m[2]], gramsPer: g / n, volume: isVol };
   }
   return null;
 }
 
-/** نص الكمية بالوحدات الطبيعية، مثل "≈ 2.9 قرص (~3)" أو "≈ 1.5 أنبوب". null إن لم توجد وحدة عدّ. */
+/** نص الكمية بالوحدات الطبيعية: عدّ "≈ 2.9 قرص (~3)" / "≈ 1.5 أنبوب"، أو حجم "≈ 0.5 علبة (250 مل)". null إن لم توجد وحدة. */
 export function pieceText(food, grams) {
   const cu = countUnit(food);
   if (!cu || !(grams > 0)) return null;
   const exact = Math.round((grams / cu.gramsPer) * 10) / 10;
   const practical = Math.max(0.5, Math.round((grams / cu.gramsPer) * 2) / 2);
-  return `≈ ${exact} ${cu.noun}` + (practical !== exact ? ` (~${practical})` : '');
+  const size = cu.volume ? ` (${cu.gramsPer} مل)` : '';
+  return `≈ ${exact} ${cu.noun}${size}` + (practical !== exact ? ` (~${practical})` : '');
 }
 
 /** أصناف رفع الهبوط: وسم #علاج_هبوط، غير مؤرشفة، بها كارب. مرتبة بالاسم، وكل صنف معه الكمية (جم/مل) التي تعطي targetCarbs وبالوحدات الطبيعية إن وُجدت */
