@@ -13,3 +13,22 @@ jobs:
       - run: node --test tests/*.test.mjs
       - name: Functions tests
         run: node --test functions/test/*.test.js
+
+  rules-test:
+    name: Firestore rules tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Install rules-test dependencies
+        working-directory: rules-tests
+        run: npm install --no-audit --no-fund
+      - name: Run Firestore rules tests
+        working-directory: rules-tests
+        run: npm test
