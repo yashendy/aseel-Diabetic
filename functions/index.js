@@ -276,7 +276,7 @@ exports.deleteChild = onCall(
       const result = await deleteChildCascade(
         {
           db,
-          bucket: getStorage().bucket(),
+          bucket: getStorage().bucket("sugar-kids-tracker.firebasestorage.app"),
           serverTimestamp: () => FieldValue.serverTimestamp(),
         },
         { uid: request.auth ? request.auth.uid : null, data: request.data || {} }
@@ -285,7 +285,7 @@ exports.deleteChild = onCall(
       return result;
     } catch (e) {
       if (e instanceof DeleteChildError) throw new HttpsError(e.code, e.message);
-      logger.error("deleteChild failed", { message: e && e.message });
+      logger.error(`deleteChild failed: ${e && e.message}`);
       throw new HttpsError("internal", "تعذّر إتمام الحذف. أعد المحاولة وسيكمل من حيث توقف.");
     }
   }
