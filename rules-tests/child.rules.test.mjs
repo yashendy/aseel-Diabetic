@@ -119,3 +119,84 @@ test('saving the preference does not touch the child doc', async () => {
     if (d.glucoseUnit !== 'mg/dL' || d.cf !== 50 || d.glucose_limits.low !== 70) throw new Error('child changed');
   });
 });
+
+// ---- #83 slice 1: child creation schema (present fields only, no completeness required)
+const newChild = (id) => `parents/${PARENT}/children/${id}`;
+const create = (id, data) => as(env, PARENT).doc(newChild(id)).set(data);
+// الشكل الذي تنتجه صفحة إضافة طفل (js/add-child.js + toMergeData) ببيانات وهمية
+const addChildPayload = (o = {}) => ({
+  glucoseUnit: 'mg/dL', cf: 50,
+  cr: { breakfast: 12, lunch: 12, dinner: 12, snack: 15 },
+  glucose_limits: { target: 110, critical_low: 54, low: 70, high: 180, critical_high: 250 },
+  insulin: { basal: 'glargine', bolus: 'aspart', basalDose: 10 },
+  basalDose: 10, weight: 40,
+  vitals: { weight: 40, height: 140, bmi: 20.4, measurementDate: '2026-12-16' },
+  protocolVersion: 2, name: 'طفل وهمي', gender: 'female', birthDate: '2016-05-01',
+  identity: { name: 'طفل وهمي', gender: 'female', dob: '2016-05-01' },
+  medical_history: { diagnosisDate: '2024-03-01', comorbidities: [] },
+  injection_map: { abd_bottom_left: 'normal' },
+  createdAt: new Date(), updatedAt: new Date(),
+  ...o,
+});
+test('create: add-child payload succeeds', async () => {
+  await reset();
+  await assertSucceeds(create('new1', addChildPayload()));
+});
+test('create: incomplete profile with missing/null protocol fields succeeds', async () => {
+  await reset();
+  await assertSucceeds(create('new2', {
+    name: 'طفل وهمي', gender: 'male', birthDate: '2018-01-01',
+    glucoseUnit: 'mg/dL', cf: null, cr: { breakfast: null },
+    glucose_limits: { target: null }, weight: null,
+    medical_history: { diagnosisDate: null, comorbidities: [] },
+  }));
+  await assertSucceeds(create('new3', { name: 'طفل وهمي' }));
+});
+test('create: mmol/L child with matching cf and netCarbRule succeeds', async () => {
+  await reset();
+  await assertSucceeds(create('new4', addChildPayload({
+    glucoseUnit: 'mmol/L', cf: 3, netCarbRule: 'halfFiber',
+    glucose_limits: { target: 6.1, critical_low: 3, low: 3.9, high: 10, critical_high: 13.9 },
+  })));
+});
+test('create: cf in the wrong unit scale is rejected both ways', async () => {
+  await reset();
+  await assertFails(create('bad1', addChildPayload({ cf: 2.8 }))); // mmol value, mg/dL child
+  await assertFails(create('bad2', addChildPayload({
+    glucoseUnit: 'mmol/L', cf: 50,
+    glucose_limits: { target: 6.1, critical_low: 3, low: 3.9, high: 10, critical_high: 13.9 },
+  })));
+});
+test('create: out-of-range or wrongly-typed protocol values are rejected', async () => {
+  await reset();
+  const bad = [
+    { cr: { breakfast: 200 } }, { cr: { lunch: 0 } }, { cr: 'x' },
+    { weight: '40' }, { weight: 500 }, { basalDose: -1 }, { maxDose: 0 },
+    { insulinStep: 0.3 }, { diaHours: 20 }, { hypoCarbs: 1 },
+    { vitals: { weight: 'x' } }, { glucose_limits: { low: 'x' } },
+    { glucoseUnit: 'banana' }, { netCarbRule: 'junk' },
+  ];
+  for (let i = 0; i < bad.length; i++) {
+    await assertFails(create('badp' + i, addChildPayload(bad[i])))
+      .catch(() => { throw new Error('accepted: ' + JSON.stringify(bad[i])); });
+  }
+});
+test('create: bad identity text/date values are rejected', async () => {
+  await reset();
+  const bad = [
+    { name: 42 }, { name: 'x'.repeat(101) }, { gender: 'x' },
+    { birthDate: '01/05/2016' }, { identity: { name: 'x', gender: 'x', dob: '2016-05-01' } },
+    { identity: 'x' }, { medical_history: { diagnosisDate: 'yesterday' } },
+  ];
+  for (let i = 0; i < bad.length; i++) {
+    await assertFails(create('badi' + i, addChildPayload(bad[i])))
+      .catch(() => { throw new Error('accepted: ' + JSON.stringify(bad[i])); });
+  }
+});
+test('legacy doc: unrelated update ignores untouched legacy protocol values', async () => {
+  await reset({ glucoseUnit: 'mmol', netCarbRule: 'legacy-junk', cf: 'legacy-string' });
+  await assertSucceeds(upd(PARENT, { name: 'renamed' }));
+  // لكن تغيير الحقل نفسه لقيمة غير صالحة يُرفض
+  await assertFails(upd(PARENT, { netCarbRule: 'junk' }));
+  await assertSucceeds(upd(PARENT, { netCarbRule: 'none' }));
+});

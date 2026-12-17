@@ -5,6 +5,7 @@
 // v2 PUBLISHED to Firebase Console 2026-12-01: doctorFieldsOnly +glucoseUnit/+settingsReviewDate (with value validation); foodRequests notes is-string check.
 // This file matches the live console rules as of 2026-12-01.
 // This file is an exact copy of them (last synced 2026-12-01). Never deploy stale edits.
+// #83 slice 1 (repo only, NOT yet published to live): child-create schema validation.
 // =====================================================================
 
 rules_version = '2';
@@ -91,9 +92,10 @@ service cloud.firestore {
       return numIn(m.get('weight', null), 2, 200) && numIn(m.get('height', null), 30, 220)
         && numIn(m.get('bmi', null), 3, 100);
     }
-    function protocolOk() {
-      let n = request.resource.data;
-      let a = n.diff(resource.data).affectedKeys();
+    // فحص قيم البروتوكول للحقول المذكورة في keys فقط: عند الإنشاء keys = كل الحقول الحاضرة،
+    // وعند التعديل keys = الحقول المتغيرة، فلا تفشل وثيقة قديمة بسبب قيمة لم تتغير.
+    // تغيير glucoseUnit يعيد فحص cf والحدود حتى لو لم يتغيرا (توافق الوحدة).
+    function protocolValuesOk(n, a) {
       let u = n.get('glucoseUnit', null);
       let cfLo = u == 'mg/dL' ? 5 : 0.3;
       let cfHi = u == 'mmol/L' ? 22 : 400;
@@ -110,7 +112,41 @@ service cloud.firestore {
         && (!a.hasAny(['weight']) || numIn(n.get('weight', null), 2, 200))
         && (!a.hasAny(['height']) || numIn(n.get('height', null), 30, 220))
         && (!a.hasAny(['vitals']) || (mapOrNull(n.get('vitals', null)) && vitalsOk(mapOrEmpty(n.get('vitals', null)))))
-        && (!a.hasAny(['insulin']) || (mapOrNull(n.get('insulin', null)) && numIn(mapOrEmpty(n.get('insulin', null)).get('basalDose', null), 0, 100)));
+        && (!a.hasAny(['insulin']) || (mapOrNull(n.get('insulin', null)) && numIn(mapOrEmpty(n.get('insulin', null)).get('basalDose', null), 0, 100)))
+        && (!a.hasAny(['glucoseUnit']) || u == null || u in ['mg/dL', 'mmol/L'])
+        && (!a.hasAny(['netCarbRule']) || n.get('netCarbRule', null) == null
+            || n.get('netCarbRule', null) in ['fullFiber', 'halfFiber', 'none']);
+    }
+    function protocolOk() {
+      return protocolValuesOk(request.resource.data,
+        request.resource.data.diff(resource.data).affectedKeys());
+    }
+
+    // حدود نصية محافظة لهوية الطفل عند الإنشاء فقط (الحاضر فقط؛ الناقص/null مقبول كما في الواجهة).
+    function strMax(v, max) {
+      return v == null || (v is string && v.size() <= max);
+    }
+    function dateStrOrBlank(v) {
+      return v == null || v == ''
+        || (v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+    function genderOk(v) {
+      return v == null || v in ['male', 'female'];
+    }
+    function childCreateOk() {
+      let n = request.resource.data;
+      let identity = mapOrEmpty(n.get('identity', null));
+      let history = mapOrEmpty(n.get('medical_history', null));
+      return protocolValuesOk(n, n.keys())
+        && strMax(n.get('name', null), 100)
+        && genderOk(n.get('gender', null))
+        && dateStrOrBlank(n.get('birthDate', null))
+        && mapOrNull(n.get('identity', null))
+        && strMax(identity.get('name', null), 100)
+        && genderOk(identity.get('gender', null))
+        && dateStrOrBlank(identity.get('dob', null))
+        && mapOrNull(n.get('medical_history', null))
+        && dateStrOrBlank(history.get('diagnosisDate', null));
     }
 
     // ربط الطبيب: ولي الأمر لا يضع assignedDoctor إلا بإثبات كود ربط استُخدم من حسابه في نفس الدفعة
@@ -352,7 +388,8 @@ service cloud.firestore {
 
       match /children/{childId} {
         allow read: if isFamily(parentId) || doctorCanView(resource.data) || careRoleOf(resource.data) in ['viewer', 'logger'];
-        allow create, delete: if isFamily(parentId);
+        allow create: if isFamily(parentId) && childCreateOk();
+        allow delete: if isFamily(parentId);
         allow update: if (isFamily(parentId) && protocolOk() && doctorLinkOk() && careCountOk())
                       || (doctorCanView(resource.data) && doctorFieldsOnly() && protocolOk())
                       || careJoinOk(parentId, childId)
