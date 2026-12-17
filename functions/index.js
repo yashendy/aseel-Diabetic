@@ -40,6 +40,7 @@ const {
 const { searchUsda, cleanQuery } = require("./usda");
 const { deleteChildCascade, DeleteChildError } = require("./delete-child");
 const { deleteParentAccount } = require("./delete-account");
+const { deleteDoctorAccount } = require("./delete-doctor-account");
 const { matchTopic, searchPubMed } = require("./pubmed");
 
 // المفتاح: firebase functions:secrets:set GEMINI_API_KEY
@@ -320,6 +321,37 @@ exports.deleteAccount = onCall(
     } catch (e) {
       if (e instanceof DeleteChildError) throw new HttpsError(e.code, e.message);
       logger.error(`deleteAccount failed: ${e && e.message}`);
+      throw new HttpsError("internal", "تعذّر إتمام حذف الحساب. أعد المحاولة وسيكمل من حيث توقف.");
+    }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────
+// deleteDoctorAccount — حذف حساب الطبيب (#84 شريحة 4)
+//   بلا معاملات من العميل؛ uid من الجلسة، وإعادة مصادقة حديثة شرط خادمي.
+//   ينزع الربط من الأطفال ولا يمس سجلاتهم؛ Auth أخيرًا.
+// ─────────────────────────────────────────────────────────────────────
+exports.deleteDoctorAccount = onCall(
+  { timeoutSeconds: 540, memory: "512MiB", maxInstances: 3, enforceAppCheck: true },
+  async (request) => {
+    try {
+      const result = await deleteDoctorAccount(
+        {
+          db,
+          authAdmin: getAuth(),
+          serverTimestamp: () => FieldValue.serverTimestamp(),
+          deleteField: () => FieldValue.delete(),
+        },
+        {
+          uid: request.auth ? request.auth.uid : null,
+          authTime: request.auth && request.auth.token ? request.auth.token.auth_time : null,
+        }
+      );
+      logger.info("doctor account deleted", { counts: result.counts });
+      return result;
+    } catch (e) {
+      if (e instanceof DeleteChildError) throw new HttpsError(e.code, e.message);
+      logger.error(`deleteDoctorAccount failed: ${e && e.message}`);
       throw new HttpsError("internal", "تعذّر إتمام حذف الحساب. أعد المحاولة وسيكمل من حيث توقف.");
     }
   }
