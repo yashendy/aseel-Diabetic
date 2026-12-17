@@ -6,6 +6,7 @@
 // This file matches the live console rules as of 2026-12-01.
 // This file is an exact copy of them (last synced 2026-12-01). Never deploy stale edits.
 // #83 slice 1 (repo only, NOT yet published to live): child-create schema validation.
+// #83 slice 2 (repo only, NOT yet published to live): measurements/meals/presetMeals/basalLogs schema validation.
 // =====================================================================
 
 rules_version = '2';
@@ -307,6 +308,164 @@ service cloud.firestore {
         && labNum(d, 'celiac', 'ttg') && labNum(d, 'celiac', 'iga');
     }
 
+    // ───────────── #83 شريحة 2: تحقق Schema للقياسات/الوجبات/الوجبات الجاهزة/القاعدي ─────────────
+    // مبدأ التوافق: تُفحص الحقول الحاضرة عند الإنشاء والمتغيرة فقط عند التعديل (affectedKeys)،
+    // فلا تتكسر وثيقة قديمة بحفظ لا يمسّ حقلها التاريخي. لا حقول إلزامية ولا قائمة مغلقة:
+    // الهدف منع النوع الخاطئ والقيم العبثية الضخمة/السالبة، لا إعادة اتخاذ القرار الطبي
+    // (لا يُفرض maxDose الخاص بالطفل؛ doseOverridden قرار مسجّل مشروع).
+    // الحقول والأنواع من كاتبي الواجهة الفعليين: js/measurements.js (قياس + doseOnly)،
+    // js/meals.js (وجبة+جرعة داخل measurements، وpresetMeals)، js/child.js (basalLogs).
+    function numFieldOk(n, a, k, lo, hi) {
+      return !a.hasAny([k]) || numIn(n.get(k, null), lo, hi);
+    }
+    function strFieldOk(n, a, k, max) {
+      return !a.hasAny([k]) || strMax(n.get(k, null), max);
+    }
+    function boolFieldOk(n, a, k) {
+      return !a.hasAny([k]) || n.get(k, null) == null || n.get(k, null) is bool;
+    }
+    function tsFieldOk(n, a, k) {
+      return !a.hasAny([k]) || n.get(k, null) == null || n.get(k, null) is timestamp;
+    }
+    function enumFieldOk(n, a, k, vals) {
+      return !a.hasAny([k]) || n.get(k, null) == null || n.get(k, null) in vals;
+    }
+    function dateFieldOk(n, a, k) {
+      return !a.hasAny([k]) || dateStrOrBlank(n.get(k, null));
+    }
+    function timeFieldOk(n, a, k) {
+      let v = n.get(k, null);
+      return !a.hasAny([k]) || v == null || v == ''
+        || (v is string && v.matches('^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$'));
+    }
+    function listFieldOk(n, a, k, max) {
+      let v = n.get(k, null);
+      return !a.hasAny([k]) || v == null || (v is list && v.size() <= max);
+    }
+    // slotKey/reportSlot من SLOT_ORDER في js/dose-engine.js + WAKE التاريخية التي تقرؤها التقارير.
+    function slotFieldOk(n, a, k) {
+      return enumFieldOk(n, a, k, ['FASTING', 'PRE_BREAKFAST', 'POST_BREAKFAST', 'PRE_LUNCH',
+        'POST_LUNCH', 'PRE_DINNER', 'POST_DINNER', 'SNACK', 'EXERCISE', 'BEDTIME',
+        'DURING_SLEEP', 'OTHER', 'WAKE']);
+    }
+    function splitBolusOk(n, a) {
+      let m = mapOrEmpty(n.get('splitBolus', null));
+      return !a.hasAny(['splitBolus'])
+        || (mapOrNull(n.get('splitBolus', null))
+            && (m.get('enabled', null) == null || m.get('enabled', null) is bool)
+            && numIn(m.get('ratio', null), 0, 100)
+            && numIn(m.get('now', null), 0, 100)
+            && numIn(m.get('later', null), 0, 100)
+            && numIn(m.get('delayHours', null), 0, 24));
+    }
+    // أشكال measurements الثلاثة (قياس سكر / وجبة+جرعة / doseOnly) وmeals القديمة بنفس الحدود.
+    // value الأصلية بحد واسع (وحدتها قد تكون mmol/L)، والحسم في value_mgdl/value_mmol القانونيتين.
+    // الحد الأعلى 1000.5 يطابق سماحية validateGlucoseEntry في الواجهة (حتى لا تُرفض قراءة مشروعة).
+    function measValuesOk(n, a) {
+      return dateFieldOk(n, a, 'date')
+        && timeFieldOk(n, a, 'time') && timeFieldOk(n, a, 'doseTime') && timeFieldOk(n, a, 'bgTime')
+        && tsFieldOk(n, a, 'when') && tsFieldOk(n, a, 'createdAt') && tsFieldOk(n, a, 'updatedAt')
+        && slotFieldOk(n, a, 'slotKey') && slotFieldOk(n, a, 'reportSlot') && slotFieldOk(n, a, 'slot')
+        && numFieldOk(n, a, 'slotOrder', 0, 1000)
+        && enumFieldOk(n, a, 'unit', ['mg/dL', 'mmol/L'])
+        && numFieldOk(n, a, 'value', 0, 1000.5)
+        && numFieldOk(n, a, 'value_mgdl', 10, 1000.5)
+        && numFieldOk(n, a, 'value_mmol', 0.5, 56)
+        && numFieldOk(n, a, 'normalizedValue', 0, 1000.5)
+        && strFieldOk(n, a, 'state', 50)
+        && enumFieldOk(n, a, 'measureMethod', ['sensor', 'blood'])
+        && numFieldOk(n, a, 'correctionDose', 0, 100)
+        && numFieldOk(n, a, 'carbDose', 0, 100)
+        && numFieldOk(n, a, 'mealDose', 0, 100)
+        && numFieldOk(n, a, 'totalDose', 0, 100)
+        && numFieldOk(n, a, 'totalInsulin', 0, 100)
+        && numFieldOk(n, a, 'suggestedDose', 0, 100)
+        && numFieldOk(n, a, 'earlierCorrectionDose', 0, 100)
+        && numFieldOk(n, a, 'dose', 0, 100)
+        && boolFieldOk(n, a, 'mealSaved') && boolFieldOk(n, a, 'doseOnly')
+        && boolFieldOk(n, a, 'doseOverridden')
+        && strFieldOk(n, a, 'doseSource', 50)
+        && numFieldOk(n, a, 'carbs', 0, 1000)
+        && numFieldOk(n, a, 'calories', 0, 20000)
+        && numFieldOk(n, a, 'protein', 0, 1000)
+        && numFieldOk(n, a, 'fat', 0, 1000)
+        && numFieldOk(n, a, 'fiber', 0, 1000)
+        && numFieldOk(n, a, 'avgGI', 0, 200)
+        && numFieldOk(n, a, 'iobUsed', 0, 100)
+        && numFieldOk(n, a, 'cfUsed', 0, 400)
+        && numFieldOk(n, a, 'crUsed', 0, 150)
+        && numFieldOk(n, a, 'targetUsed', 0, 720)
+        && enumFieldOk(n, a, 'netCarbRule', ['fullFiber', 'halfFiber', 'none'])
+        && listFieldOk(n, a, 'mealItemsRef', 50)
+        && listFieldOk(n, a, 'items', 50)
+        && splitBolusOk(n, a)
+        && strFieldOk(n, a, 'notes', 2000)
+        && strFieldOk(n, a, 'hypoTreatment', 2000)
+        && strFieldOk(n, a, 'createdBy', 128)
+        && strFieldOk(n, a, 'createdByName', 80);
+    }
+    // createdBy: الواجهة توقّع كل إنشاء measurements بـ stamp() (js/caregiver.js) فيطابق الكاتب.
+    // عند التعديل لا يُفرض التطابق (الأسرة تعدّل سجل شريك الرعاية، وmeals.js يدمج بلا توقيع)،
+    // لكن تغييره لقيمة غير الكاتب مرفوض. meals القديمة بلا كاتب واجهة فلا توقيع مفروض عليها
+    // (شريك الرعاية مقيد أصلًا بـ loggerCreates).
+    function measCreateOk(signed) {
+      let n = request.resource.data;
+      return measValuesOk(n, n.keys())
+        && (!signed || n.get('createdBy', null) == null || n.get('createdBy', null) == request.auth.uid);
+    }
+    function measUpdateOk() {
+      let n = request.resource.data;
+      let a = n.diff(resource.data).affectedKeys();
+      return measValuesOk(n, a)
+        && (!a.hasAny(['createdBy']) || n.get('createdBy', null) == null
+            || n.get('createdBy', null) == request.auth.uid);
+    }
+    // presetMeals: كاتبها js/meals.js فقط (name/items/totalCarbs/totalCalories/createdAt، بلا توقيع).
+    // عناصر items خرائط متداخلة لا تلفّ عليها القواعد؛ يُحدّ عددها فقط.
+    function presetValuesOk(n, a) {
+      return strFieldOk(n, a, 'name', 200)
+        && listFieldOk(n, a, 'items', 50)
+        && numFieldOk(n, a, 'totalCarbs', 0, 1000)
+        && numFieldOk(n, a, 'totalCalories', 0, 20000)
+        && tsFieldOk(n, a, 'createdAt') && tsFieldOk(n, a, 'updatedAt')
+        && strFieldOk(n, a, 'createdBy', 128)
+        && strFieldOk(n, a, 'createdByName', 80)
+        && strFieldOk(n, a, 'notes', 2000);
+    }
+    function presetCreateOk() {
+      let n = request.resource.data;
+      return presetValuesOk(n, n.keys());
+    }
+    function presetUpdateOk() {
+      let n = request.resource.data;
+      return presetValuesOk(n, n.diff(resource.data).affectedKeys());
+    }
+    // basalLogs: كاتبها js/child.js (taken/date/dose/time/insulin/recordedAt، بلا توقيع)،
+    // ومعرّف الوثيقة هو التاريخ نفسه. التراجع يكتب {taken: false} فقط فيظل ناجحًا حتى لو
+    // بقيت حقول جرعة سابقة. dose المكتوبة فعليًا يجب أن تكون موجبة؛ القديمة غير الممسوسة لا تُفحص.
+    function basalValuesOk(n, a, docId) {
+      let dose = n.get('dose', null);
+      let date = n.get('date', null);
+      return boolFieldOk(n, a, 'taken')
+        && dateFieldOk(n, a, 'date')
+        && (!a.hasAny(['date']) || date == null || date == '' || date == docId)
+        && (!a.hasAny(['dose']) || dose == null || (dose is number && dose > 0 && dose <= 100))
+        && timeFieldOk(n, a, 'time')
+        && strFieldOk(n, a, 'insulin', 100)
+        && tsFieldOk(n, a, 'recordedAt') && tsFieldOk(n, a, 'createdAt') && tsFieldOk(n, a, 'updatedAt')
+        && strFieldOk(n, a, 'createdBy', 128)
+        && strFieldOk(n, a, 'createdByName', 80)
+        && strFieldOk(n, a, 'notes', 2000);
+    }
+    function basalCreateOk(docId) {
+      let n = request.resource.data;
+      return basalValuesOk(n, n.keys(), docId);
+    }
+    function basalUpdateOk(docId) {
+      let n = request.resource.data;
+      return basalValuesOk(n, n.diff(resource.data).affectedKeys(), docId);
+    }
+
     // ═════════════ 1) المستخدمون ═════════════
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
@@ -407,25 +566,27 @@ service cloud.firestore {
 
         match /measurements/{docId} {
           allow read: if canReadLogs(parentId, childId);
-          allow create: if canReadChild(parentId, childId) || loggerCreates(parentId, childId);
-          allow update: if isFamily(parentId) || loggerOwns(parentId, childId);
+          allow create: if (canReadChild(parentId, childId) || loggerCreates(parentId, childId)) && measCreateOk(true);
+          allow update: if (isFamily(parentId) || loggerOwns(parentId, childId)) && measUpdateOk();
           allow delete: if isFamily(parentId) || loggerOwnsDelete(parentId, childId);
         }
 
         match /meals/{docId} {
           allow read: if canReadLogs(parentId, childId);
-          allow create: if isFamily(parentId) || loggerCreates(parentId, childId);
-          allow update: if isFamily(parentId) || loggerOwns(parentId, childId);
+          allow create: if (isFamily(parentId) || loggerCreates(parentId, childId)) && measCreateOk(false);
+          allow update: if (isFamily(parentId) || loggerOwns(parentId, childId)) && measUpdateOk();
           allow delete: if isFamily(parentId) || loggerOwnsDelete(parentId, childId);
         }
         match /presetMeals/{docId} {
           allow read: if canReadLogs(parentId, childId);
-          allow write: if isFamily(parentId);
+          allow create: if isFamily(parentId) && presetCreateOk();
+          allow update: if isFamily(parentId) && presetUpdateOk();
+          allow delete: if isFamily(parentId);
         }
         match /basalLogs/{docId} {
           allow read: if canReadLogs(parentId, childId);
-          allow create: if isFamily(parentId) || loggerCreates(parentId, childId);
-          allow update: if isFamily(parentId) || loggerOwns(parentId, childId);
+          allow create: if (isFamily(parentId) || loggerCreates(parentId, childId)) && basalCreateOk(docId);
+          allow update: if (isFamily(parentId) || loggerOwns(parentId, childId)) && basalUpdateOk(docId);
           allow delete: if isFamily(parentId) || loggerOwnsDelete(parentId, childId);
         }
 
