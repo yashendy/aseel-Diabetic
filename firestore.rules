@@ -499,9 +499,8 @@ service cloud.firestore {
     // (تفاصيلها نصوص اختيارية في الواجهة، وفحصها كاملة يهدد حد التعبيرات).
     function labStr(d, g, k, max) {
       let m = labGroup(d, g);
-      if (m == null) { return false; }
-      let v = m.get(k, null);
-      return v == null || (v is string && v.size() <= max);
+      let v = m == null ? null : m.get(k, null);
+      return m != null && (v == null || (v is string && v.size() <= max));
     }
     function labValuesOk(n, a) {
       return dateFieldOk(n, a, 'date')
