@@ -53,6 +53,10 @@ onAuthStateChanged(auth, async (u) => {
   if($('parentAvatar')) $('parentAvatar').textContent = parentName.charAt(0).toUpperCase();
   
   await loadKids();
+
+  // رسالة عابرة بعد حذف طفل (#84): تُعرض مرة واحدة ثم تُمسح
+  const flash = sessionStorage.getItem('aseelFlash');
+  if (flash) { sessionStorage.removeItem('aseelFlash'); alert(flash); }
 });
 
 $('search').addEventListener('input', (e) => {
