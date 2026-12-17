@@ -25,6 +25,7 @@ const logger = require("firebase-functions/logger");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
+const { getAuth } = require("firebase-admin/auth");
 
 const {
   doctorOf,
@@ -38,6 +39,7 @@ const {
 } = require("./gemini");
 const { searchUsda, cleanQuery } = require("./usda");
 const { deleteChildCascade, DeleteChildError } = require("./delete-child");
+const { deleteParentAccount } = require("./delete-account");
 const { matchTopic, searchPubMed } = require("./pubmed");
 
 // المفتاح: firebase functions:secrets:set GEMINI_API_KEY
@@ -287,6 +289,38 @@ exports.deleteChild = onCall(
       if (e instanceof DeleteChildError) throw new HttpsError(e.code, e.message);
       logger.error(`deleteChild failed: ${e && e.message}`);
       throw new HttpsError("internal", "تعذّر إتمام الحذف. أعد المحاولة وسيكمل من حيث توقف.");
+    }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────
+// deleteAccount — حذف حساب ولي الأمر كاملًا (#84 شريحة 3)
+//   بلا معاملات من العميل؛ uid من الجلسة، وإعادة مصادقة حديثة (auth_time
+//   خلال 10 دقائق) شرط خادمي. الأطفال ثم بيانات الحساب ثم Auth أخيرًا.
+// ─────────────────────────────────────────────────────────────────────
+exports.deleteAccount = onCall(
+  { timeoutSeconds: 540, memory: "512MiB", maxInstances: 3, enforceAppCheck: true },
+  async (request) => {
+    try {
+      const result = await deleteParentAccount(
+        {
+          db,
+          bucket: getStorage().bucket("sugar-kids-tracker.firebasestorage.app"),
+          authAdmin: getAuth(),
+          serverTimestamp: () => FieldValue.serverTimestamp(),
+          deleteField: () => FieldValue.delete(),
+        },
+        {
+          uid: request.auth ? request.auth.uid : null,
+          authTime: request.auth && request.auth.token ? request.auth.token.auth_time : null,
+        }
+      );
+      logger.info("parent account deleted", { counts: result.counts });
+      return result;
+    } catch (e) {
+      if (e instanceof DeleteChildError) throw new HttpsError(e.code, e.message);
+      logger.error(`deleteAccount failed: ${e && e.message}`);
+      throw new HttpsError("internal", "تعذّر إتمام حذف الحساب. أعد المحاولة وسيكمل من حيث توقف.");
     }
   }
 );

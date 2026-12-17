@@ -1,6 +1,6 @@
 // js/parent.js
 import { app, auth, db } from './firebase-config.js';
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { clearSessionData } from './session-clear.js';
 import './caregiver-ui.js?v=1';
 import {
@@ -11,6 +11,7 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 import { MGDL_PER_MMOL, glucoseMgdl, getProtocol, classifyGlucose } from './child-protocol.js';
 import { esc } from './food-utils.js';
 import { looksLikeFeatureRequest, openSuggestionBox, offerSuggestion } from './suggest.js?v=1';
+import { deleteAccountPhraseMatches, deleteAccountErrorMessage, platformLocalKeys } from './delete-account-ui.js?v=1';
 
 const $ = id => document.getElementById(id);
 
@@ -53,6 +54,7 @@ onAuthStateChanged(auth, async (u) => {
   if($('parentAvatar')) $('parentAvatar').textContent = parentName.charAt(0).toUpperCase();
   
   await loadKids();
+  $('accountDanger')?.classList.remove('hidden');
 
   // رسالة عابرة بعد حذف طفل (#84): تُعرض مرة واحدة ثم تُمسح
   const flash = sessionStorage.getItem('aseelFlash');
@@ -478,3 +480,49 @@ async function sendAI() {
     $('aiInput')?.focus();
   }
 }
+
+// ── حذف حساب ولي الأمر نهائيًا (#84 شريحة 3) ──────────────────────────
+// تأكيد بكتابة العبارة + إعادة مصادقة بكلمة السر، والدالة تتحقق خادميًا
+// من حداثة تسجيل الدخول. لا كلمة سر ولا أسماء في console.
+(function initDeleteAccount() {
+  const dlg = $('deleteAccountDlg');
+  if (!dlg) return;
+  const phrase = $('deleteAccountPhrase'), pass = $('deleteAccountPassword');
+  const confirmBtn = $('deleteAccountConfirm'), cancelBtn = $('deleteAccountCancel');
+  const msg = $('deleteAccountMsg');
+  let busy = false;
+  const refresh = () => { confirmBtn.disabled = busy || !deleteAccountPhraseMatches(phrase.value) || !pass.value; };
+  phrase.addEventListener('input', refresh);
+  pass.addEventListener('input', refresh);
+  $('deleteAccountBtn').onclick = () => {
+    phrase.value = ''; pass.value = ''; msg.classList.add('hidden');
+    dlg.classList.remove('hidden'); refresh(); phrase.focus();
+  };
+  cancelBtn.onclick = () => { if (!busy) dlg.classList.add('hidden'); };
+  confirmBtn.onclick = async () => {
+    if (busy || !currentUser) return;
+    busy = true; refresh(); cancelBtn.disabled = true;
+    msg.classList.remove('hidden'); msg.textContent = 'جارٍ حذف الحساب وكل البيانات… لا تغلق الصفحة.';
+    try {
+      const cred = EmailAuthProvider.credential(currentUser.email, pass.value);
+      await reauthenticateWithCredential(currentUser, cred);
+      pass.value = '';
+      const del = httpsCallable(getFunctions(app, 'europe-west1'), 'deleteAccount', { timeout: 540000 });
+      await del({});
+      // مسح بيانات المنصة المحلية على هذا الجهاز ثم خروج وتحويل للدخول
+      try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+        platformLocalKeys(keys).forEach((k) => localStorage.removeItem(k));
+        sessionStorage.clear();
+      } catch (e) { /* التخزين محجوب */ }
+      try { await signOut(auth); } catch (e) { /* الحساب حُذف أصلًا */ }
+      alert('تم حذف حسابك وكل بياناتك نهائيًا.');
+      location.replace('index.html');
+    } catch (e) {
+      pass.value = '';
+      msg.textContent = deleteAccountErrorMessage(e && e.code);
+      busy = false; cancelBtn.disabled = false; refresh();
+    }
+  };
+})();
