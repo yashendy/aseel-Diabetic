@@ -53,6 +53,7 @@ onAuthStateChanged(auth, async (u) => {
   if($('parentNameDisplay')) $('parentNameDisplay').textContent = `مرحباً، ${parentName}`;
   if($('parentAvatar')) $('parentAvatar').textContent = parentName.charAt(0).toUpperCase();
   
+  $('search').value = '';
   await loadKids();
   $('accountDanger')?.classList.remove('hidden');
 
