@@ -7,6 +7,7 @@
 // This file is an exact copy of them (last synced 2026-12-01). Never deploy stale edits.
 // #83 slice 1 (repo only, NOT yet published to live): child-create schema validation.
 // #83 slice 2 (repo only, NOT yet published to live): measurements/meals/presetMeals/basalLogs schema validation.
+// #83 slice 3 (repo only, NOT yet published to live): ketones/labs/visits/lab_orders schema validation.
 // =====================================================================
 
 rules_version = '2';
@@ -461,6 +462,119 @@ service cloud.firestore {
       return basalValuesOk(n, n.diff(resource.data).affectedKeys(), docId);
     }
 
+    // ───────────── #83 شريحة 3: تحقق Schema للكيتونات/التحاليل/الزيارات/طلبات التحاليل ─────────────
+    // نفس مبادئ الشريحة 2: الحاضر عند الإنشاء والمتغير فقط عند التعديل، لا إلزامي ولا قائمة
+    // مغلقة، وتصميم رخيص من الأول (حد 1000 تعبير): أهم الحقول فقط وبوابات مجموعات.
+    // الكاتبون: js/ketones.js، js/labs.js، js/visits.js، وطلب التحاليل في js/doctor-child.js.
+    // when في labs/visits: الواجهة تكتب Timestamp، لكن وثائق/اختبارات قديمة تحمل نص تاريخ،
+    // فيُقبل الشكلان حتى لا تتكسر وثيقة قديمة.
+    function whenFieldOk(n, a, k) {
+      let v = n.get(k, null);
+      return v == null || !(k in a) || v is timestamp
+        || (v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+    // ketones: الأسرة فقط تكتب (allow write مفصولة بنفس الصلاحية لربط التحقق).
+    function ketoneValuesOk(n, a) {
+      return enumFieldOk(n, a, 'type', ['blood', 'urine'])
+        && numFieldOk(n, a, 'value', 0, 8)
+        && enumFieldOk(n, a, 'level', ['negative', 'trace', 'small', 'moderate', 'large'])
+        && enumFieldOk(n, a, 'state', ['normal', 'abnormal', 'elevated', 'high', 'urgent'])
+        && numFieldOk(n, a, 'glucose', 0, 1000.5)
+        && enumFieldOk(n, a, 'glucoseUnit', ['mg/dL', 'mmol/L'])
+        && enumFieldOk(n, a, 'context', ['illness', 'vomiting', 'high_bg', 'pump_issue', 'routine'])
+        && strFieldOk(n, a, 'notes', 2000)
+        && tsFieldOk(n, a, 'when') && tsFieldOk(n, a, 'createdAt')
+        && strFieldOk(n, a, 'createdBy', 128);
+    }
+    function ketoneCreateOk() {
+      let n = request.resource.data;
+      return ketoneValuesOk(n, n.keys());
+    }
+    function ketoneUpdateOk() {
+      let n = request.resource.data;
+      return ketoneValuesOk(n, n.diff(resource.data).affectedKeys());
+    }
+    // labs: labDocOk() القائمة تفحص الأرقام داخل المجموعات؛ هنا نضيف الحقول العلوية
+    // وملاحظات المجموعات فقط، من دون مضاعفة تكلفتها. preventive خريطة أو null فقط
+    // (تفاصيلها نصوص اختيارية في الواجهة، وفحصها كاملة يهدد حد التعبيرات).
+    function labStr(d, g, k, max) {
+      let m = labGroup(d, g);
+      if (m == null) { return false; }
+      let v = m.get(k, null);
+      return v == null || (v is string && v.size() <= max);
+    }
+    function labValuesOk(n, a) {
+      return dateFieldOk(n, a, 'date')
+        && whenFieldOk(n, a, 'when') && tsFieldOk(n, a, 'nextDue')
+        && strFieldOk(n, a, 'generalNote', 2000)
+        && strFieldOk(n, a, 'createdByUid', 128)
+        && (!a.hasAny(['hba1c', 'lipid', 'thyroid', 'renal', 'celiac', 'preventive'])
+            || (labStr(n, 'hba1c', 'note', 2000) && labStr(n, 'lipid', 'note', 2000)
+              && labStr(n, 'thyroid', 'note', 2000) && labStr(n, 'renal', 'note', 2000)
+              && labStr(n, 'celiac', 'note', 2000) && labStr(n, 'celiac', 'result', 50)
+              && mapOrNull(n.get('preventive', null))));
+    }
+    function labCreateOk() {
+      let n = request.resource.data;
+      return labDocOk() && labValuesOk(n, n.keys());
+    }
+    function labUpdateOk() {
+      let n = request.resource.data;
+      return labDocOk() && labValuesOk(n, n.diff(resource.data).affectedKeys());
+    }
+    // visits: تحديثا applied وlabsCompleted المنفصلان يظلان ناجحين على وثيقة قديمة
+    // (فحص المتغير فقط). attachments قائمة محدودة العدد؛ عناصرها لا تُفحص فرديًا
+    // (القواعد لا تلفّ على القوائم) وحماية الملف في Storage Rules.
+    function visitValuesOk(n, a) {
+      return dateFieldOk(n, a, 'date') && dateFieldOk(n, a, 'followUpDate')
+        && timeFieldOk(n, a, 'time')
+        && strFieldOk(n, a, 'type', 100) && strFieldOk(n, a, 'doctorName', 200)
+        && boolFieldOk(n, a, 'applied')
+        && numFieldOk(n, a, 'weight', 2, 200) && numFieldOk(n, a, 'height', 30, 220)
+        && numFieldOk(n, a, 'bmi', 3, 100)
+        && strFieldOk(n, a, 'bloodPressure', 20)
+        && listFieldOk(n, a, 'labsRequested', 50) && listFieldOk(n, a, 'labsCompleted', 50)
+        && listFieldOk(n, a, 'attachments', 20)
+        && strFieldOk(n, a, 'createdByUid', 128)
+        && tsFieldOk(n, a, 'createdAt') && tsFieldOk(n, a, 'updatedAt')
+        && (!a.hasAny(['reason', 'summary', 'recommendations', 'longActingChange', 'mealDosesChange'])
+            || (strFieldOk(n, a, 'reason', 2000) && strFieldOk(n, a, 'summary', 2000)
+              && strFieldOk(n, a, 'recommendations', 2000)
+              && strFieldOk(n, a, 'longActingChange', 2000)
+              && strFieldOk(n, a, 'mealDosesChange', 2000)));
+    }
+    function visitCreateOk() {
+      let n = request.resource.data;
+      return visitValuesOk(n, n.keys());
+    }
+    function visitUpdateOk() {
+      let n = request.resource.data;
+      return visitValuesOk(n, n.diff(resource.data).affectedKeys());
+    }
+    // lab_orders: الطبيب ينشئ بحالة pending وباسمه؛ الأسرة تعدّل/تحذف (صلاحية قائمة).
+    // عند الإنشاء: tests قائمة غير فارغة إن حضرت، وstatus إن حضرت pending فقط،
+    // وorderedByDoctorId يطابق الكاتب إلا إن كانت الأسرة هي المنشئة.
+    function labOrderValuesOk(n, a) {
+      let t = n.get('tests', null);
+      return (t == null || !('tests' in a) || (t is list && t.size() >= 1 && t.size() <= 50))
+        && strFieldOk(n, a, 'notes', 2000)
+        && strFieldOk(n, a, 'orderedByDoctorName', 200)
+        && dateFieldOk(n, a, 'dateStr') && tsFieldOk(n, a, 'createdAt');
+    }
+    function labOrderCreateOk(parentId) {
+      let n = request.resource.data;
+      let by = n.get('orderedByDoctorId', null);
+      let st = n.get('status', null);
+      return labOrderValuesOk(n, n.keys())
+        && (st == null || st == 'pending')
+        && (by == null || by == request.auth.uid || isFamily(parentId));
+    }
+    function labOrderUpdateOk() {
+      let n = request.resource.data;
+      return labOrderValuesOk(n, n.diff(resource.data).affectedKeys())
+        && strFieldOk(n, n.diff(resource.data).affectedKeys(), 'status', 50);
+    }
+
     // ═════════════ 1) المستخدمون ═════════════
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
@@ -588,15 +702,17 @@ service cloud.firestore {
         // سجل الكيتونات: الأسرة تكتب، والطبيب المرتبط يقرأ (يحتاج نشر القواعد يدوياً بعد المراجعة)
         match /ketones/{docId} {
           allow read: if canReadChild(parentId, childId);
-          allow write: if isFamily(parentId);
+          allow create: if isFamily(parentId) && ketoneCreateOk();
+          allow update: if isFamily(parentId) && ketoneUpdateOk();
+          allow delete: if isFamily(parentId);
         }
 
         match /labs/{docId} {
           allow read: if canReadChild(parentId, childId);
           // الطبيب ينشئ بتوقيعه (createdByUid) ويعدّل ما أنشأه فقط؛ الوثائق القديمة للأسرة فقط
-          allow create: if canReadChild(parentId, childId) && labDocOk()
+          allow create: if canReadChild(parentId, childId) && labCreateOk()
                         && (isFamily(parentId) || request.resource.data.get('createdByUid', '') == request.auth.uid);
-          allow update: if labDocOk() && (isFamily(parentId)
+          allow update: if labUpdateOk() && (isFamily(parentId)
                         || (doctorOnChild(parentId, childId)
                             && resource.data.get('createdByUid', '') == request.auth.uid
                             && request.resource.data.get('createdByUid', '') == request.auth.uid));
@@ -605,19 +721,20 @@ service cloud.firestore {
 
         match /visits/{docId} {
           allow read: if canReadChild(parentId, childId);
-          allow create: if canReadChild(parentId, childId)
+          allow create: if canReadChild(parentId, childId) && visitCreateOk()
                         && (isFamily(parentId) || request.resource.data.get('createdByUid', '') == request.auth.uid);
-          allow update: if isFamily(parentId)
+          allow update: if visitUpdateOk() && (isFamily(parentId)
                         || (doctorOnChild(parentId, childId)
                             && resource.data.get('createdByUid', '') == request.auth.uid
-                            && request.resource.data.get('createdByUid', '') == request.auth.uid);
+                            && request.resource.data.get('createdByUid', '') == request.auth.uid));
           allow delete: if isFamily(parentId);
         }
 
         match /lab_orders/{docId} {
           allow read: if canReadChild(parentId, childId);
-          allow create: if canReadChild(parentId, childId);
-          allow update, delete: if isFamily(parentId);
+          allow create: if canReadChild(parentId, childId) && labOrderCreateOk(parentId);
+          allow update: if isFamily(parentId) && labOrderUpdateOk();
+          allow delete: if isFamily(parentId);
         }
 
         // سجل تعديلات البروتوكول: الهوية والوقت يُفرضان من الخادم (لا انتحال طبيب ولا وقت مزوّر)
