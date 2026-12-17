@@ -1,6 +1,8 @@
 // js/doctor-dashboard.js
-import { auth, db } from './firebase-config.js';
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { app, auth, db } from './firebase-config.js';
+import { onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
+import { deleteAccountPhraseMatches, deleteAccountErrorMessage, platformLocalKeys } from './delete-account-ui.js?v=1';
 import { clearSessionData } from './session-clear.js';
 import {
   collection, getDocs, doc, getDoc, updateDoc, setDoc, addDoc, query, where, orderBy, limit, startAfter, serverTimestamp, deleteField
@@ -78,6 +80,7 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   currentDoctorData = userSnap.data();
+  $('doctorAccountDanger')?.classList.remove('hidden');
   displayPref = normDisplayUnit(currentDoctorData.displayGlucoseUnit);
   renderDoctorProfile(currentDoctorData);
   setupProfileModal(currentDoctorData);
@@ -723,3 +726,49 @@ function setupEvents() {
     };
   });
 }
+
+// ── حذف حساب الطبيب نهائيًا (#84 شريحة 4) ────────────────────────────
+// تأكيد بكتابة العبارة + إعادة مصادقة بكلمة السر، والدالة تتحقق خادميًا
+// من حداثة تسجيل الدخول وتنزع الربط دون مساس بسجلات الأطفال.
+// لا كلمة سر ولا أسماء في console.
+(function initDeleteDoctorAccount() {
+  const dlg = $('deleteDoctorAccountDlg');
+  if (!dlg) return;
+  const phrase = $('deleteDoctorAccountPhrase'), pass = $('deleteDoctorAccountPassword');
+  const confirmBtn = $('deleteDoctorAccountConfirm'), cancelBtn = $('deleteDoctorAccountCancel');
+  const msg = $('deleteDoctorAccountMsg');
+  let busy = false;
+  const refresh = () => { confirmBtn.disabled = busy || !deleteAccountPhraseMatches(phrase.value) || !pass.value; };
+  phrase.addEventListener('input', refresh);
+  pass.addEventListener('input', refresh);
+  $('deleteDoctorAccountBtn').onclick = () => {
+    phrase.value = ''; pass.value = ''; msg.classList.add('hidden');
+    dlg.classList.remove('hidden'); refresh(); phrase.focus();
+  };
+  cancelBtn.onclick = () => { if (!busy) dlg.classList.add('hidden'); };
+  confirmBtn.onclick = async () => {
+    if (busy || !currentUser) return;
+    busy = true; refresh(); cancelBtn.disabled = true;
+    msg.classList.remove('hidden'); msg.textContent = 'جارٍ حذف الحساب ونزع الربط… لا تغلق الصفحة.';
+    try {
+      const cred = EmailAuthProvider.credential(currentUser.email, pass.value);
+      await reauthenticateWithCredential(currentUser, cred);
+      pass.value = '';
+      const del = httpsCallable(getFunctions(app, 'europe-west1'), 'deleteDoctorAccount', { timeout: 540000 });
+      await del({});
+      try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+        platformLocalKeys(keys).forEach((k) => localStorage.removeItem(k));
+        sessionStorage.clear();
+      } catch (e) { /* التخزين محجوب */ }
+      try { await signOut(auth); } catch (e) { /* الحساب حُذف أصلًا */ }
+      alert('تم حذف حسابك نهائيًا ونزع ربطك بالأطفال. سجلاتهم باقية عند أسرهم.');
+      location.replace('index.html');
+    } catch (e) {
+      pass.value = '';
+      msg.textContent = deleteAccountErrorMessage(e && e.code);
+      busy = false; cancelBtn.disabled = false; refresh();
+    }
+  };
+})();

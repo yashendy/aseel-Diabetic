@@ -161,6 +161,12 @@
         </table>
       </div>
     </section>
+
+    <section id="doctorAccountDanger" class="card hidden" style="margin-top:40px;border:1px solid #fecaca;background:#fff7f7">
+      <h3 style="color:#b91c1c">⚠️ حذف حساب الطبيب نهائيًا</h3>
+      <p class="muted">حذف حسابك ينزع ربطك بكل الأطفال المرتبطين بك ويحذف أكواد الربط وفهرس مرضاك وحسابك نفسه نهائيًا. سجلات الأطفال تبقى عند أسرهم كما هي.</p>
+      <button id="deleteDoctorAccountBtn" class="btn ghost" style="color:#b91c1c;border-color:#fecaca">حذف حسابي نهائيًا</button>
+    </section>
   </div>
 
   <!-- النافذة المنبثقة: التعديل السريع لبروتوكول العلاج -->
@@ -240,7 +246,7 @@
 
   <div id="loader" class="loader hidden"><div class="spinner"></div></div>
 
-  <script type="module" src="./js/doctor-dashboard.js?v=9"></script>
+  <script type="module" src="./js/doctor-dashboard.js?v=10"></script>
 
   <!-- نافذة تعديل بيانات الطبيب المنبثقة -->
   <div id="docProfileModal" class="modal-overlay hidden">
@@ -270,6 +276,29 @@
       <div class="modal-foot">
         <button id="btnSaveDocProfile" class="btn good">💾 حفظ التعديلات</button>
         <button id="btnCancelDocModal" class="btn secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+  <div id="deleteDoctorAccountDlg" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="margin:0;color:#b91c1c">⚠️ حذف حساب الطبيب نهائيًا</h3>
+      </div>
+      <div class="modal-body">
+        <p>سيُنزع ربطك بكل الأطفال المرتبطين بك، وستُحذف أكواد الربط وفهرس مرضاك وبيانات حسابك وحساب تسجيل الدخول نفسه. <strong>سجلات الأطفال — قياساتهم وتحاليلهم وزياراتهم — تبقى عند أسرهم كما هي ولا تُحذف.</strong> هذا الحذف نهائي ولا يمكن التراجع عنه.</p>
+        <label class="field">
+          <span>اكتب «حذف حسابي نهائيًا» للتأكيد</span>
+          <input id="deleteDoctorAccountPhrase" type="text" class="input" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>أعد إدخال كلمة السر</span>
+          <input id="deleteDoctorAccountPassword" type="password" class="input" autocomplete="current-password">
+        </label>
+        <div id="deleteDoctorAccountMsg" class="hidden" style="color:#b91c1c"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="deleteDoctorAccountConfirm" class="btn" style="background:#b91c1c;color:#fff" disabled>حذف الحساب نهائيًا</button>
+        <button id="deleteDoctorAccountCancel" class="btn secondary">إلغاء</button>
       </div>
     </div>
   </div>
