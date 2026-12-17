@@ -292,21 +292,21 @@ service cloud.firestore {
     function numOrNull(v) {
       return v == null || v is number;
     }
-    function labGroup(d, g) {
-      let v = d.get(g, null);
-      return v is map ? v : (v == null ? {} : null);
-    }
-    function labNum(d, g, k) {
-      let m = labGroup(d, g);
-      return m != null && numOrNull(m.get(k, null));
-    }
+    // المجموعات تُقرأ مرة واحدة (لا labNum لكل حقل) توفيرًا لحد 1000 تعبير:
+    // وثيقة labs الكاملة بكتابة الطبيب هي أغلى مسار، وأي تكرار يفيض بها.
     function labDocOk() {
       let d = request.resource.data;
-      return labNum(d, 'hba1c', 'value')
-        && labNum(d, 'thyroid', 'tsh') && labNum(d, 'thyroid', 'ft4')
-        && labNum(d, 'renal', 'microalb_creat') && labNum(d, 'renal', 'creatinine')
-        && labNum(d, 'lipid', 'tc') && labNum(d, 'lipid', 'ldl') && labNum(d, 'lipid', 'hdl') && labNum(d, 'lipid', 'tg')
-        && labNum(d, 'celiac', 'ttg') && labNum(d, 'celiac', 'iga');
+      let h = d.get('hba1c', null);
+      let t = d.get('thyroid', null);
+      let r = d.get('renal', null);
+      let l = d.get('lipid', null);
+      let c = d.get('celiac', null);
+      return (h == null || (h is map && numOrNull(h.get('value', null))))
+        && (t == null || (t is map && numOrNull(t.get('tsh', null)) && numOrNull(t.get('ft4', null))))
+        && (r == null || (r is map && numOrNull(r.get('microalb_creat', null)) && numOrNull(r.get('creatinine', null))))
+        && (l == null || (l is map && numOrNull(l.get('tc', null)) && numOrNull(l.get('ldl', null))
+              && numOrNull(l.get('hdl', null)) && numOrNull(l.get('tg', null))))
+        && (c == null || (c is map && numOrNull(c.get('ttg', null)) && numOrNull(c.get('iga', null))));
     }
 
     // ───────────── #83 شريحة 2: تحقق Schema للقياسات/الوجبات/الوجبات الجاهزة/القاعدي ─────────────
@@ -497,21 +497,20 @@ service cloud.firestore {
     // labs: labDocOk() القائمة تفحص الأرقام داخل المجموعات؛ هنا نضيف الحقول العلوية
     // وملاحظات المجموعات فقط، من دون مضاعفة تكلفتها. preventive خريطة أو null فقط
     // (تفاصيلها نصوص اختيارية في الواجهة، وفحصها كاملة يهدد حد التعبيرات).
-    function labStr(d, g, k, max) {
-      let m = labGroup(d, g);
-      let v = m == null ? null : m.get(k, null);
-      return m != null && (v == null || (v is string && v.size() <= max));
-    }
+    // ملاحظتا hba1c وceliac/result فقط من داخل المجموعات (باقي ملاحظات المجموعات
+    // أُسقطت لحد التعبيرات؛ generalNote العلوية مفحوصة). preventive خريطة أو null.
     function labValuesOk(n, a) {
+      let h = n.get('hba1c', null);
+      let c = n.get('celiac', null);
+      let hn = h is map ? h.get('note', null) : null;
+      let cr = c is map ? c.get('result', null) : null;
       return dateFieldOk(n, a, 'date')
         && whenFieldOk(n, a, 'when') && tsFieldOk(n, a, 'nextDue')
         && strFieldOk(n, a, 'generalNote', 2000)
         && strFieldOk(n, a, 'createdByUid', 128)
-        && (!a.hasAny(['hba1c', 'lipid', 'thyroid', 'renal', 'celiac', 'preventive'])
-            || (labStr(n, 'hba1c', 'note', 2000) && labStr(n, 'lipid', 'note', 2000)
-              && labStr(n, 'thyroid', 'note', 2000) && labStr(n, 'renal', 'note', 2000)
-              && labStr(n, 'celiac', 'note', 2000) && labStr(n, 'celiac', 'result', 50)
-              && mapOrNull(n.get('preventive', null))));
+        && (!('hba1c' in a) || hn == null || (hn is string && hn.size() <= 2000))
+        && (!('celiac' in a) || cr == null || (cr is string && cr.size() <= 50))
+        && (!('preventive' in a) || mapOrNull(n.get('preventive', null)));
     }
     function labCreateOk() {
       let n = request.resource.data;
