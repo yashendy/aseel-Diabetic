@@ -370,6 +370,8 @@ service cloud.firestore {
     // value الأصلية بحد واسع (وحدتها قد تكون mmol/L)، والحسم في value_mgdl/value_mmol القانونيتين.
     // الحد الأعلى 1000.5 يطابق سماحية validateGlucoseEntry في الواجهة (حتى لا تُرفض قراءة مشروعة).
     function measValuesOk(n, a) {
+      // مجموعتان ببوابة hasAny: قياس سكر بلا وجبة لا يدفع تكلفة فحص حقول الوجبة،
+      // والعكس. ده اللي بيخلي كتابة الطبيب/الشريك (فحص صلاحيات أغلى) تحت حد 1000 تعبير.
       return dateFieldOk(n, a, 'date')
         && timeFieldOk(n, a, 'time')
         && tsFieldOk(n, a, 'when')
@@ -378,25 +380,29 @@ service cloud.firestore {
         && numFieldOk(n, a, 'value', 0, 1000.5)
         && numFieldOk(n, a, 'value_mgdl', 10, 1000.5)
         && numFieldOk(n, a, 'value_mmol', 0.5, 56)
-        && numFieldOk(n, a, 'correctionDose', 0, 100)
-        && numFieldOk(n, a, 'carbDose', 0, 100)
-        && numFieldOk(n, a, 'totalDose', 0, 100)
-        && numFieldOk(n, a, 'suggestedDose', 0, 100)
-        && numFieldOk(n, a, 'dose', 0, 100)
-        && boolFieldOk(n, a, 'mealSaved') && boolFieldOk(n, a, 'doseOnly')
-        && boolFieldOk(n, a, 'doseOverridden')
-        && numFieldOk(n, a, 'carbs', 0, 1000)
-        && numFieldOk(n, a, 'calories', 0, 20000)
-        && numFieldOk(n, a, 'protein', 0, 1000)
-        && numFieldOk(n, a, 'fat', 0, 1000)
-        && numFieldOk(n, a, 'fiber', 0, 1000)
-        && numFieldOk(n, a, 'cfUsed', 0, 400)
-        && numFieldOk(n, a, 'crUsed', 0, 150)
-        && listFieldOk(n, a, 'mealItemsRef', 50)
-        && splitBolusOk(n, a)
         && strFieldOk(n, a, 'notes', 2000)
         && strFieldOk(n, a, 'hypoTreatment', 2000)
-        && strFieldOk(n, a, 'createdBy', 128);
+        && strFieldOk(n, a, 'createdBy', 128)
+        && (!a.hasAny(['correctionDose', 'carbDose', 'totalDose', 'suggestedDose', 'dose',
+              'mealSaved', 'doseOnly', 'doseOverridden', 'splitBolus'])
+            || (numFieldOk(n, a, 'correctionDose', 0, 100)
+              && numFieldOk(n, a, 'carbDose', 0, 100)
+              && numFieldOk(n, a, 'totalDose', 0, 100)
+              && numFieldOk(n, a, 'suggestedDose', 0, 100)
+              && numFieldOk(n, a, 'dose', 0, 100)
+              && boolFieldOk(n, a, 'mealSaved') && boolFieldOk(n, a, 'doseOnly')
+              && boolFieldOk(n, a, 'doseOverridden')
+              && splitBolusOk(n, a)))
+        && (!a.hasAny(['carbs', 'calories', 'protein', 'fat', 'fiber',
+              'cfUsed', 'crUsed', 'mealItemsRef'])
+            || (numFieldOk(n, a, 'carbs', 0, 1000)
+              && numFieldOk(n, a, 'calories', 0, 20000)
+              && numFieldOk(n, a, 'protein', 0, 1000)
+              && numFieldOk(n, a, 'fat', 0, 1000)
+              && numFieldOk(n, a, 'fiber', 0, 1000)
+              && numFieldOk(n, a, 'cfUsed', 0, 400)
+              && numFieldOk(n, a, 'crUsed', 0, 150)
+              && listFieldOk(n, a, 'mealItemsRef', 50)));
     }
     // createdBy: الواجهة توقّع كل إنشاء measurements بـ stamp() (js/caregiver.js) فيطابق الكاتب.
     // عند التعديل لا يُفرض التطابق (الأسرة تعدّل سجل شريك الرعاية، وmeals.js يدمج بلا توقيع)،
