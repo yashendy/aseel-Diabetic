@@ -1,5 +1,7 @@
 // js/child-edit.js
-import { auth, db } from "./firebase-config.js";
+import { app, auth, db } from "./firebase-config.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-functions.js";
+import { childNameMatches, deleteChildErrorMessage } from "./delete-child-ui.js";
 import { doc, getDoc, setDoc, collection, addDoc, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, getProtocol, buildProtocolPatch, toMergeData } from "./child-protocol.js";
@@ -26,8 +28,9 @@ onAuthStateChanged(auth, async (user) => {
   initInjectionMap();
   initBMICalculator();
   initUnitSmartSwitch();
-  await loadChildData();
-  
+  const loadedName = await loadChildData();
+  initDeleteChild(loadedName);
+
   $('#btnSave').addEventListener('click', saveChildData);
 });
 
@@ -149,7 +152,7 @@ async function loadChildData() {
   try {
     const ref = doc(db, "parents", currentUser.uid, "children", childId);
     const snap = await getDoc(ref);
-    if (!snap.exists()) return;
+    if (!snap.exists()) return null;
     const d = snap.data();
     loadedChildData = d;
     const p = getProtocol(d);
@@ -234,8 +237,72 @@ async function loadChildData() {
       });
     }
 
-  } catch (e) { console.error(e); }
+    return d.identity?.name || d.name || '';
+  } catch (e) { console.error(e); return null; }
   finally { $('#loader').classList.add('hidden'); }
+}
+
+// === حذف الطفل نهائيًا (#84 شريحة 2) ===
+// الصفحة تحمل الطفل من parents/{uid الحالي}/children فقط، فلا يصل هنا
+// إلا ولي الأمر المالك؛ الطبيب وشريك الرعاية لهما صفحات أخرى ولا يريان
+// منطقة الخطر. الدالة نفسها تتحقق من الملكية خادميًا أيضًا.
+function initDeleteChild(childName) {
+  const zone = $('#dangerZone');
+  if (!zone || !childName) return; // لم يُحمَّل ملف مملوك: لا حذف
+  zone.classList.remove('hidden');
+
+  const dialog = $('#deleteChildDialog');
+  const input = $('#deleteChildConfirmInput');
+  const btnConfirm = $('#btnConfirmDeleteChild');
+  const btnCancel = $('#btnCancelDeleteChild');
+  const errorBox = $('#deleteChildError');
+  const progress = $('#deleteChildProgress');
+  let deleting = false;
+
+  $('#btnOpenDeleteChild').addEventListener('click', () => {
+    $('#deleteChildName').textContent = childName;
+    input.value = '';
+    btnConfirm.disabled = true;
+    errorBox.classList.add('hidden');
+    progress.classList.add('hidden');
+    dialog.showModal();
+    input.focus();
+  });
+
+  input.addEventListener('input', () => {
+    btnConfirm.disabled = deleting || !childNameMatches(input.value, childName);
+  });
+
+  btnCancel.addEventListener('click', () => { if (!deleting) dialog.close(); });
+  dialog.addEventListener('cancel', (e) => { if (deleting) e.preventDefault(); });
+
+  btnConfirm.addEventListener('click', async () => {
+    if (deleting || !childNameMatches(input.value, childName)) return;
+    deleting = true;
+    btnConfirm.disabled = true;
+    btnCancel.disabled = true;
+    input.disabled = true;
+    errorBox.classList.add('hidden');
+    progress.classList.remove('hidden');
+    try {
+      const deleteChild = httpsCallable(getFunctions(app, 'europe-west1'), 'deleteChild', { timeout: 540000 });
+      await deleteChild({ childId });
+      // تنظيف أي إشارة محلية للطفل المحذوف حتى لا تفتح صفحات أخرى ملفه
+      ['selectedChildId', 'lastChildId'].forEach((k) => {
+        if (localStorage.getItem(k) === childId) localStorage.removeItem(k);
+      });
+      sessionStorage.setItem('aseelFlash', 'تم حذف الطفل وكل بياناته نهائيًا ✅');
+      location.replace('parent.html');
+    } catch (e) {
+      deleting = false;
+      btnCancel.disabled = false;
+      input.disabled = false;
+      btnConfirm.disabled = !childNameMatches(input.value, childName);
+      progress.classList.add('hidden');
+      errorBox.textContent = deleteChildErrorMessage(e && e.code);
+      errorBox.classList.remove('hidden');
+    }
+  });
 }
 
 // === 6. التحقق والحفظ بالبروتوكول الموحد ===

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>إعدادات الملف الطبي - أسيل</title>
-  <link rel="stylesheet" href="css/child-edit.css?v=5">
+  <link rel="stylesheet" href="css/child-edit.css?v=6">
   <link rel="icon" href="favicon.png" />
 </head>
 <body>
@@ -222,11 +222,40 @@
  
       </div>
     </div>
+
+    <!-- منطقة الخطر: حذف الطفل نهائيًا (#84) — تظهر لولي الأمر المالك فقط بعد تحميل ملفه -->
+    <section id="dangerZone" class="card danger-zone hidden">
+      <h3 class="section-title danger-title">⚠️ حذف الطفل نهائيًا</h3>
+      <p>حذف الطفل يمسح ملفه وكل بياناته من المنصة نهائيًا ولا يمكن التراجع عنه.</p>
+      <button id="btnOpenDeleteChild" type="button" class="btn danger-outline">حذف الطفل نهائيًا</button>
+    </section>
   </div>
- 
+
+  <dialog id="deleteChildDialog" class="delete-dialog" aria-labelledby="deleteChildTitle">
+    <h3 id="deleteChildTitle">⚠️ حذف الطفل نهائيًا؟</h3>
+    <p>سيُحذف ملف <strong id="deleteChildName"></strong> نهائيًا، ويشمل ذلك:</p>
+    <ul>
+      <li>كل قياسات السكر والوجبات والجرعات</li>
+      <li>التحاليل والزيارات ومرفقاتها والصور</li>
+      <li>الربط بالطبيب ودعوات شريك الرعاية</li>
+      <li>كل بيانات الملف الطبي المسجلة في المنصة</li>
+    </ul>
+    <p><strong>لا يمكن التراجع عن هذا الحذف ولا استرجاع البيانات بعده.</strong></p>
+    <div class="field">
+      <label for="deleteChildConfirmInput">للتأكيد، اكتب اسم الطفل بالضبط كما هو مكتوب أعلاه:</label>
+      <input id="deleteChildConfirmInput" type="text" autocomplete="off" />
+    </div>
+    <p id="deleteChildError" class="delete-error hidden" role="alert"></p>
+    <p id="deleteChildProgress" class="hidden" role="status">جارٍ حذف كل بيانات الطفل… قد يستغرق ذلك بعض الوقت، لا تغلق الصفحة.</p>
+    <div class="delete-dialog-actions">
+      <button id="btnCancelDeleteChild" type="button" class="btn">إلغاء</button>
+      <button id="btnConfirmDeleteChild" type="button" class="btn danger" disabled>حذف نهائيًا</button>
+    </div>
+  </dialog>
+
   <div id="loader" class="loader hidden"><div class="spinner"></div></div>
  
-  <script type="module" src="js/child-edit.js?v=9"></script>
+  <script type="module" src="js/child-edit.js?v=10"></script>
   <script type="module" src="js/topbar.js?v=1"></script>
 </body>
 </html>

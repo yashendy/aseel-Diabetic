@@ -95,3 +95,16 @@ input:focus, select:focus{border-color:var(--primary); background:#fff; box-shad
 .spinner{width:40px; height:40px; border:4px solid #e2e8f0; border-top-color:var(--primary); border-radius:50%; animation:spin 1s infinite linear;}
 @keyframes spin{to{transform:rotate(360deg);}}
 .hidden{display:none !important;}
+
+/* Danger zone: delete child (#84) */
+.danger-zone{border:1px solid #fecaca; background:#fff7f7; margin-top:20px;}
+.danger-title{color:#b91c1c;}
+.btn.danger{background:#dc2626; color:#fff;}
+.btn.danger:disabled{background:#fca5a5; cursor:not-allowed;}
+.btn.danger-outline{background:#fff; color:#b91c1c; border:1px solid #dc2626;}
+.delete-dialog{border:none; border-radius:16px; padding:24px; max-width:min(520px, 92vw); font-family:inherit; color:#0f172a;}
+.delete-dialog::backdrop{background:rgba(15,23,42,0.55);}
+.delete-dialog ul{margin:8px 0; padding-inline-start:20px; line-height:1.9;}
+.delete-dialog input{width:100%; padding:12px; border:1px solid var(--border); border-radius:10px; font-family:inherit; box-sizing:border-box;}
+.delete-error{color:#b91c1c; font-weight:bold;}
+.delete-dialog-actions{display:flex; gap:12px; justify-content:flex-start; margin-top:16px;}
