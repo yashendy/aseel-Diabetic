@@ -24,6 +24,7 @@ const { setGlobalOptions } = require("firebase-functions/v2");
 const logger = require("firebase-functions/logger");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+const { getStorage } = require("firebase-admin/storage");
 
 const {
   doctorOf,
@@ -36,6 +37,7 @@ const {
   isAiUserAllowed, isInternalAiUid, guardReply, searchDocId, searchAllowed,
 } = require("./gemini");
 const { searchUsda, cleanQuery } = require("./usda");
+const { deleteChildCascade, DeleteChildError } = require("./delete-child");
 const { matchTopic, searchPubMed } = require("./pubmed");
 
 // المفتاح: firebase functions:secrets:set GEMINI_API_KEY
@@ -258,5 +260,33 @@ exports.searchUsdaFood = onCall(
     }
     logger.info("usda ok", { count: r.candidates.length });
     return { candidates: r.candidates, totalHits: r.totalHits };
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────
+// deleteChild — حذف طفل حذفًا متسلسلًا كاملًا (#84 شريحة 1)
+//   الطلب: { childId }   الردّ: { deleted, resumed, counts }
+//   الملكية من uid الطالب نفسه؛ لا واجهة بعد (شريحة 2). حذف فوري نهائي
+//   بعد تأكيد الواجهة بكتابة الاسم. لا أسماء ولا بيانات صحية في السجلات.
+// ─────────────────────────────────────────────────────────────────────
+exports.deleteChild = onCall(
+  { timeoutSeconds: 540, memory: "512MiB", maxInstances: 3, enforceAppCheck: true },
+  async (request) => {
+    try {
+      const result = await deleteChildCascade(
+        {
+          db,
+          bucket: getStorage().bucket(),
+          serverTimestamp: () => FieldValue.serverTimestamp(),
+        },
+        { uid: request.auth ? request.auth.uid : null, data: request.data || {} }
+      );
+      logger.info("child deleted", { resumed: result.resumed, counts: result.counts });
+      return result;
+    } catch (e) {
+      if (e instanceof DeleteChildError) throw new HttpsError(e.code, e.message);
+      logger.error("deleteChild failed", { message: e && e.message });
+      throw new HttpsError("internal", "تعذّر إتمام الحذف. أعد المحاولة وسيكمل من حيث توقف.");
+    }
   }
 );
