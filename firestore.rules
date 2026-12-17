@@ -360,6 +360,7 @@ service cloud.firestore {
     function splitBolusOk(n, a) {
       let m = n.get('splitBolus', null);
       return !('splitBolus' in a) || m == null || (m is map
+        && (m.get('enabled', null) == null || m.get('enabled', null) is bool)
         && numIn(m.get('ratio', null), 0, 100)
         && numIn(m.get('now', null), 0, 100)
         && numIn(m.get('later', null), 0, 100)
@@ -370,21 +371,17 @@ service cloud.firestore {
     // الحد الأعلى 1000.5 يطابق سماحية validateGlucoseEntry في الواجهة (حتى لا تُرفض قراءة مشروعة).
     function measValuesOk(n, a) {
       return dateFieldOk(n, a, 'date')
-        && timeFieldOk(n, a, 'time') && timeFieldOk(n, a, 'doseTime')
-        && tsFieldOk(n, a, 'when') && tsFieldOk(n, a, 'createdAt') && tsFieldOk(n, a, 'updatedAt')
+        && timeFieldOk(n, a, 'time')
+        && tsFieldOk(n, a, 'when')
         && slotFieldOk(n, a, 'slotKey') && slotFieldOk(n, a, 'reportSlot')
-        && numFieldOk(n, a, 'slotOrder', 0, 1000)
         && enumFieldOk(n, a, 'unit', ['mg/dL', 'mmol/L'])
         && numFieldOk(n, a, 'value', 0, 1000.5)
         && numFieldOk(n, a, 'value_mgdl', 10, 1000.5)
         && numFieldOk(n, a, 'value_mmol', 0.5, 56)
-        && numFieldOk(n, a, 'normalizedValue', 0, 1000.5)
-        && enumFieldOk(n, a, 'measureMethod', ['sensor', 'blood'])
         && numFieldOk(n, a, 'correctionDose', 0, 100)
         && numFieldOk(n, a, 'carbDose', 0, 100)
         && numFieldOk(n, a, 'totalDose', 0, 100)
         && numFieldOk(n, a, 'suggestedDose', 0, 100)
-        && numFieldOk(n, a, 'earlierCorrectionDose', 0, 100)
         && numFieldOk(n, a, 'dose', 0, 100)
         && boolFieldOk(n, a, 'mealSaved') && boolFieldOk(n, a, 'doseOnly')
         && boolFieldOk(n, a, 'doseOverridden')
@@ -393,18 +390,13 @@ service cloud.firestore {
         && numFieldOk(n, a, 'protein', 0, 1000)
         && numFieldOk(n, a, 'fat', 0, 1000)
         && numFieldOk(n, a, 'fiber', 0, 1000)
-        && numFieldOk(n, a, 'avgGI', 0, 200)
-        && numFieldOk(n, a, 'iobUsed', 0, 100)
         && numFieldOk(n, a, 'cfUsed', 0, 400)
         && numFieldOk(n, a, 'crUsed', 0, 150)
-        && numFieldOk(n, a, 'targetUsed', 0, 720)
-        && enumFieldOk(n, a, 'netCarbRule', ['fullFiber', 'halfFiber', 'none'])
         && listFieldOk(n, a, 'mealItemsRef', 50)
         && splitBolusOk(n, a)
         && strFieldOk(n, a, 'notes', 2000)
         && strFieldOk(n, a, 'hypoTreatment', 2000)
-        && strFieldOk(n, a, 'createdBy', 128)
-        && strFieldOk(n, a, 'createdByName', 80);
+        && strFieldOk(n, a, 'createdBy', 128);
     }
     // createdBy: الواجهة توقّع كل إنشاء measurements بـ stamp() (js/caregiver.js) فيطابق الكاتب.
     // عند التعديل لا يُفرض التطابق (الأسرة تعدّل سجل شريك الرعاية، وmeals.js يدمج بلا توقيع)،
