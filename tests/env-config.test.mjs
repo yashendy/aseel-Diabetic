@@ -55,9 +55,11 @@ test('only the two defined staging hosts select staging', () => {
   assert.equal(isStagingHostname('ASEEL-STAGING.WEB.APP'), true);
 });
 
-test('staging config is an explicit non-working placeholder', () => {
-  assert.match(STAGING_FIREBASE_CONFIG.apiKey, /^REPLACE_WITH_/);
-  assert.match(STAGING_FIREBASE_CONFIG.appId, /^REPLACE_WITH_/);
+test('staging config points at the aseel-staging project only', () => {
+  assert.equal(STAGING_FIREBASE_CONFIG.projectId, 'aseel-staging');
+  assert.equal(STAGING_FIREBASE_CONFIG.authDomain, 'aseel-staging.firebaseapp.com');
+  assert.equal(STAGING_FIREBASE_CONFIG.storageBucket, 'aseel-staging.firebasestorage.app');
+  assert.ok(STAGING_FIREBASE_CONFIG.apiKey.length > 10);
   assert.ok(!JSON.stringify(STAGING_FIREBASE_CONFIG).includes('sugar-kids-tracker'));
 });
 
