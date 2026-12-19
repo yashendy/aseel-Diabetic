@@ -38,6 +38,7 @@ const {
   isAiUserAllowed, isInternalAiUid, guardReply, searchDocId, searchAllowed,
 } = require("./gemini");
 const { searchUsda, cleanQuery } = require("./usda");
+const { resolveStorageBucket } = require("./storage-bucket");
 const { deleteChildCascade, DeleteChildError } = require("./delete-child");
 const { deleteParentAccount } = require("./delete-account");
 const { deleteDoctorAccount } = require("./delete-doctor-account");
@@ -51,6 +52,10 @@ const NCBI_API_KEY = defineSecret("NCBI_API_KEY");
 
 initializeApp();
 const db = getFirestore();
+
+// باكت المشروع الحالي من إعدادات النشر، لا اسم ثابت (#85 شريحة 1):
+// نفس الكود على مشروع تجربة يلمس باكت التجربة فقط، أبدًا باكت الإنتاج.
+const currentBucket = () => getStorage().bucket(resolveStorageBucket());
 
 // eur3 (أوروبا متعددة المناطق) ⇒ europe-west1
 setGlobalOptions({ region: "europe-west1", maxInstances: 5 });
@@ -279,7 +284,7 @@ exports.deleteChild = onCall(
       const result = await deleteChildCascade(
         {
           db,
-          bucket: getStorage().bucket("sugar-kids-tracker.firebasestorage.app"),
+          bucket: currentBucket(),
           serverTimestamp: () => FieldValue.serverTimestamp(),
         },
         { uid: request.auth ? request.auth.uid : null, data: request.data || {} }
@@ -306,7 +311,7 @@ exports.deleteAccount = onCall(
       const result = await deleteParentAccount(
         {
           db,
-          bucket: getStorage().bucket("sugar-kids-tracker.firebasestorage.app"),
+          bucket: currentBucket(),
           authAdmin: getAuth(),
           serverTimestamp: () => FieldValue.serverTimestamp(),
           deleteField: () => FieldValue.delete(),
