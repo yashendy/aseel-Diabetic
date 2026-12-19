@@ -5,19 +5,38 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth
 import { initializeFirestore, getFirestore } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-storage.js";
 
-// مفتاح reCAPTCHA Enterprise (Site Key)
-const APP_CHECK_SITE_KEY = "6LeLoBYuAAAAAIb-j99hHQTUeEVUPJVYmbmu-mvY";
+// اختيار البيئة حسب المضيف (#85 شريحة 1): مضيفا التجربة فقط يختاران
+// إعدادات Staging، وأي مضيف آخر — الإنتاج وlocalhost وأي مجهول — يختار
+// إعدادات الإنتاج الحالية حرفيًا. خامل تمامًا على مضيف الإنتاج.
+import { selectEnvironment } from './env-config.js';
 
-// إعدادات مشروع Firebase
-const firebaseConfig = {
-  apiKey: "AIzaSyBs6rFN0JH26Yz9tiGdBcFK8ULZ2zeXiq4",
-  authDomain: "sugar-kids-tracker.firebaseapp.com",
-  projectId: "sugar-kids-tracker",
-  storageBucket: "sugar-kids-tracker.firebasestorage.app",
-  messagingSenderId: "251830888114",
-  appId: "1:251830888114:web:a20716d3d4ad86a6724bab",
-  measurementId: "G-L7YGX3PHLB"
-};
+const environment = selectEnvironment(
+  typeof location !== 'undefined' ? location.hostname : ''
+);
+export const isStagingEnvironment = environment.isStaging;
+const APP_CHECK_SITE_KEY = environment.appCheckSiteKey;
+const firebaseConfig = environment.firebaseConfig;
+
+// على مضيف التجربة فقط: شريط واضح + منع فهرسة. لا يظهر شيء على الإنتاج.
+if (environment.isStaging && typeof document !== 'undefined') {
+  const meta = document.createElement('meta');
+  meta.name = 'robots';
+  meta.content = 'noindex, nofollow';
+  document.head?.appendChild(meta);
+  const showBanner = () => {
+    if (document.getElementById('stagingBanner')) return;
+    const banner = document.createElement('div');
+    banner.id = 'stagingBanner';
+    banner.textContent = 'بيئة تجربة — بيانات وهمية';
+    banner.setAttribute('role', 'note');
+    banner.style.cssText = 'position:fixed;inset-inline:0;bottom:0;z-index:9999;' +
+      'background:#b45309;color:#fff;text-align:center;padding:6px 12px;' +
+      'font:600 14px/1.4 system-ui,sans-serif;pointer-events:none';
+    document.body?.appendChild(banner);
+  };
+  if (document.body) showBanner();
+  else document.addEventListener('DOMContentLoaded', showBanner, { once: true });
+}
 
 // 1. تهيئة تطبيق Firebase أولاً
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
