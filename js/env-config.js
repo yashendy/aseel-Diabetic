@@ -27,7 +27,7 @@ export const PRODUCTION_APP_CHECK_SITE_KEY = "6LeLoBYuAAAAAIb-j99hHQTUeEVUPJVYmb
 // ياسر من Firebase Console بعد إنشاء مشروع التجربة (شريحة 2 من #85).
 // بلا measurementId: لا Analytics في بيئة التجربة.
 export const STAGING_FIREBASE_CONFIG = Object.freeze({
-  apiKey: "AIzaSyBFegtkEbyrsMi3BBWu8-D0UikRZt7TzLM",
+  apiKey: "AIzaSyBFegtkEbyrsMi3BBWu8-D0UikRZt7TzlM",
   authDomain: "aseel-staging.firebaseapp.com",
   projectId: "aseel-staging",
   storageBucket: "aseel-staging.firebasestorage.app",
