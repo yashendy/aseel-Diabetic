@@ -1,0 +1,54 @@
+# النشر والتراجع — منصة أسيل
+
+## البيئات
+
+- **الإنتاج:** GitHub Pages من فرع `main` + مشروع Firebase
+  `sugar-kids-tracker`. الدمج في `main` ينشر الواجهة فورًا.
+- **التجربة (Staging):** مشروع Firebase منفصل `aseel-staging`
+  على https://aseel-staging.web.app — بيانات وهمية فقط، أبدًا
+  لا تُنسخ إليه بيانات أسر حقيقية ولا مفاتيح إنتاج.
+
+## بوابة نشر الإنتاج (قاعدة ملزمة)
+
+1. لا دمج في `main` يغيّر سلوكًا حيًا (واجهة أو قواعد أو دوال)
+   إلا بعد تجربة التغيير على Staging ونجاح فحص دخان ببيانات
+   وهمية، وبموافقة صريحة من مالك المنصة على الدمج.
+2. الدمج الذي لا يغيّر شيئًا حيًا (توثيق، اختبارات، إعدادات
+   تجربة خاملة على مضيف الإنتاج) لا يحتاج تجربة Staging.
+3. نشر القواعد أو الدوال على الإنتاج خطوة منفصلة واعية بعد
+   الدمج، ولا تحدث تلقائيًا:
+   `firebase deploy --only firestore:rules,storage --project sugar-kids-tracker`
+   أو `--only functions:<name>` لدالة واحدة مسماة.
+4. فحوصات CI (`test` و`Firestore rules tests`) مطلوبة قبل أي
+   دمج، وتُفعَّل كـRequired checks في حماية فرع `main`.
+
+## النشر على التجربة
+
+```
+git pull
+npx -y firebase-tools@latest deploy --only hosting --project aseel-staging
+npx -y firebase-tools@latest deploy --only firestore:rules,storage --project aseel-staging
+npx -y firebase-tools@latest deploy --only functions:<name> --project aseel-staging
+```
+
+فحص الدخان الأدنى: تسجيل/دخول بحساب وهمي، طفل وهمي وقياس،
+وأي مسار يمسّه التغيير (حذف، ربط طبيب، إلخ) مع طفل «شاهد»
+يجب أن يبقى سليمًا.
+
+## التراجع (Rollback)
+
+- **الواجهة:** `git revert` لدمج التغيير المسبب للمشكلة في PR
+  جديد؛ الدمج يعيد نشر النسخة السليمة على GitHub Pages.
+  على التجربة: checkout لآخر commit سليم ثم deploy hosting.
+- **القواعد:** استعادة النسخة السابقة من سجل قواعد Firebase
+  Console، أو deploy من commit سابق. البيانات لا تتأثر.
+- **الدوال:** deploy للدالة المسماة فقط من commit سابق.
+- بعد أي تراجع: فحص دخان، وتوثيق السبب في Issue.
+
+## ملحوظات
+
+- لا يوجد ملف `firestore.indexes.json` في المستودع بعد؛ نشر
+  ملف فهارس ناقص قد يحذف فهارس حية. الفهارس تُنشأ من روابط
+  أخطاء `FAILED_PRECONDITION` حتى تُصدَّر فهارس الإنتاج كاملة.
+- مفاتيح AI على التجربة قيم وهمية معطلة؛ المساعد الذكي لا
+  يعمل على Staging حتى قرار منفصل.
