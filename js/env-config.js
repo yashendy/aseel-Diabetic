@@ -37,7 +37,7 @@ export const STAGING_FIREBASE_CONFIG = Object.freeze({
 
 // App Check في التجربة بتوكن تصحيح لجهاز ياسر (شريحة 2)، لا بمفتاح الإنتاج.
 // فارغ = لا تهيئة App Check على مضيف التجربة حتى يُضبط هناك.
-export const STAGING_APP_CHECK_SITE_KEY = "";
+export const STAGING_APP_CHECK_SITE_KEY = "6Le2RkwuAAAAAKxDs6uw-I3DtrW2i8rpm9am72R5";
 
 export function isStagingHostname(hostname) {
   return STAGING_HOSTNAMES.includes(String(hostname || '').toLowerCase());

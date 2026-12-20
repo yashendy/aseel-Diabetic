@@ -48,9 +48,9 @@ test('only the two defined staging hosts select staging', () => {
     assert.equal(env.isStaging, true, host);
     assert.equal(env.firebaseConfig, STAGING_FIREBASE_CONFIG, host);
     assert.equal(env.firebaseConfig.projectId, 'aseel-staging', host);
-    // لا Analytics ولا مفتاح App Check إنتاجي في التجربة
+    // لا Analytics في التجربة، ومفتاح App Check خاص بالتجربة
     assert.equal(env.firebaseConfig.measurementId, undefined, host);
-    assert.equal(env.appCheckSiteKey, '', host);
+    assert.ok(env.appCheckSiteKey.length > 10, host);
   }
   assert.equal(isStagingHostname('ASEEL-STAGING.WEB.APP'), true);
 });
