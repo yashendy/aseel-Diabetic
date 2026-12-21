@@ -7,7 +7,7 @@
     "test": "cp ../firestore.rules ./firestore.test.rules && firebase emulators:exec --only firestore --project demo-aseel \"node --test --test-concurrency=1 *.test.mjs\""
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^4.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "firebase": "^11.0.0",
     "firebase-tools": "^13.0.0"
   }
