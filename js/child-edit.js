@@ -291,6 +291,10 @@ function initDeleteChild(childName) {
       ['selectedChildId', 'lastChildId'].forEach((k) => {
         if (localStorage.getItem(k) === childId) localStorage.removeItem(k);
       });
+      // مسح بيانات الطفل المحلية على هذا الجهاز (مفضلة، وجبات جاهزة، قاعدي)
+      Object.keys(localStorage)
+        .filter((k) => k === `fav_foods_${childId}` || k === `preset_meals_${childId}` || k.startsWith(`basal_${childId}_`))
+        .forEach((k) => localStorage.removeItem(k));
       sessionStorage.setItem('aseelFlash', 'تم حذف الطفل وكل بياناته نهائيًا ✅');
       location.replace('parent.html');
     } catch (e) {
