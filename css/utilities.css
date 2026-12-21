@@ -416,3 +416,39 @@
 .uff25b348{width:100px; padding:4px;}
 .uff6eee77{margin-top:6px;}
 .uff9ec5b7{font-size:20px;}
+.tva-th{padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:13px;background:#f8fafc}
+.tva-td{padding:6px 8px;border-bottom:1px solid #f1f5f9;text-align:center;font-size:13px}
+.tva-small{font-size:11px}
+.tva-box{background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:16px;margin:16px 0}
+.tva-note{border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
+.tva-note-bad{background:#fee2e2;border:1px solid #fca5a5}
+.tva-note-good{background:#f0fdf4;border:1px solid #bbf7d0}
+.tva-border-warn{border:1px solid #fdba74}
+.tva-border-good{border:1px solid #bbf7d0}
+.tva-dim{opacity:.55}
+.al-meal-box{font-size:13px;margin:2px 0 4px}
+.al-dim{opacity:.5}
+.hba1c-val{font-weight:bold}
+.hba1c-high{color:#ef4444}
+.hba1c-ok{color:#15803d}
+.diff-up{color:#ea580c}
+.diff-down{color:#10b981}
+.diff-flat{color:#166534}
+.ket-none{color:#64748b}
+.ket-ok{color:#166534}
+.ket-warn{color:#92400e}
+.ket-bad,.ket-crit{color:#991b1b}
+.av-0{background:#3b82f6}.av-1{background:#8b5cf6}.av-2{background:#10b981}.av-3{background:#f59e0b}.av-4{background:#ec4899}
+.gs-badge{padding:3px 12px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid}
+.gs-ok{background:#10b98122;color:#10b981;border-color:#10b98155}
+.gs-low{background:#3b82f622;color:#3b82f6;border-color:#3b82f655}
+.gs-high{background:#f59e0b22;color:#f59e0b;border-color:#f59e0b55}
+.gs-crit-low,.gs-crit-high{background:#dc262622;color:#dc2626;border-color:#dc262655}
+.patt-name{font-weight:bold}
+.patt-conf{font-size:13px;font-weight:bold}
+.patt-name[data-c="#dc2626"],.patt-conf[data-c="#dc2626"]{color:#dc2626}
+.patt-name[data-c="#d97706"],.patt-conf[data-c="#d97706"]{color:#d97706}
+.patt-name[data-c="#0284c7"],.patt-conf[data-c="#0284c7"]{color:#0284c7}
+.patt-name[data-c="#b45309"],.patt-conf[data-c="#b45309"]{color:#b45309}
+.patt-name[data-c="#ea580c"],.patt-conf[data-c="#ea580c"]{color:#ea580c}
+.patt-name[data-c="#16a34a"],.patt-conf[data-c="#16a34a"]{color:#16a34a}

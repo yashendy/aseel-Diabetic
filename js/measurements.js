@@ -571,7 +571,7 @@ function renderTimeline(dataArray) {
 
         const diffColor = (diff > 50) ? '#ea580c' : (diff < 0) ? '#10b981' : '#166534';
 
-        diffBadgeHTML = `<div class="tl-diff-badge uff6eee77"><span>📊 الفارق عن قبل الأكل:</span><b style="color:${diffColor};">${diffSign} ${therapy.unit}</b></div>`;
+        diffBadgeHTML = `<div class="tl-diff-badge uff6eee77"><span>📊 الفارق عن قبل الأكل:</span><b class="diff-${diff > 50 ? 'up' : diff < 0 ? 'down' : 'flat'}">${diffSign} ${therapy.unit}</b></div>`;
 
       }
 

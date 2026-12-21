@@ -131,7 +131,7 @@ ${row('alLate', 'قياس متأخر (4 ساعات)', c.late)}
 ${row('alOut', 'قراءة خارج المدى (بعد تسجيلها)', c.out)}
 ${row('alRev', 'موعد مراجعة إعدادات الجرعات', c.review)}
 ${row('alMeal', 'تذكير قبل الوجبة (اختياري)', c.meal)}
-<div id="alMealBox" style="font-size:13px;margin:2px 0 4px;${c.meal ? '' : 'opacity:.5'}">قبل الموعد بـ <input type="number" id="alMb" min="1" max="120" value="${c.mealBefore}" class="u8dbc4f19"> دقيقة<br>${MEALS.map(([k, n]) => `${n}: <input type="time" data-meal="${k}" value="${(c.meals || {})[k] || ''}">`).join(' ')}<div class="uc1e05aec">اترك الموعد فاضي لو مش عايز تذكير للوجبة دي. تذكير بس، من غير أي جرعة.</div></div>
+<div id="alMealBox" class="al-meal-box${c.meal ? '' : ' al-dim'}">قبل الموعد بـ <input type="number" id="alMb" min="1" max="120" value="${c.mealBefore}" class="u8dbc4f19"> دقيقة<br>${MEALS.map(([k, n]) => `${n}: <input type="time" data-meal="${k}" value="${(c.meals || {})[k] || ''}">`).join(' ')}<div class="uc1e05aec">اترك الموعد فاضي لو مش عايز تذكير للوجبة دي. تذكير بس، من غير أي جرعة.</div></div>
 <div class="u9e3c4ccb">ساعات الهدوء: من <input type="time" id="alQf" value="${c.quietFrom}"> إلى <input type="time" id="alQt" value="${c.quietTo}"></div>
 <div class="u561e8018">لا تظهر أرقام السكر أو الجرعات في نص التنبيه. بحد أقصى تنبيه من كل نوع كل ساعتين.</div>`;
       const $ = id => panel.querySelector('#' + id);
