@@ -7,6 +7,7 @@
   <title>لوحة التحكم العليا | منصة أسيل</title>
   <link rel="stylesheet" href="./css/admin.css" />
   <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <link rel="stylesheet" href="css/utilities.css" />
 </head>
 <body>
 
@@ -24,8 +25,8 @@
     </nav>
     <div class="admin-info">
       <button id="themeToggle" class="icon-btn" title="تبديل الإضاءة">🌞</button>
-      <span id="adminName" style="font-weight: bold; color: var(--muted);">—</span>
-      <button id="btnSignOut" class="btn danger" style="height: 36px; font-size: 13px;">تسجيل خروج</button>
+      <span id="adminName" class="ucbd9e089">—</span>
+      <button id="btnSignOut" class="btn danger ub5fea39f">تسجيل خروج</button>
     </div>
   </header>
 
@@ -35,59 +36,59 @@
     <section class="cards">
       <div class="card">
         <div class="card-title">👨‍⚕️ الأطباء (معتمد / بانتظار)</div>
-        <div class="card-value"><span id="doctorsApproved">0</span> / <span id="doctorsPending" style="color: var(--warn); font-size: 20px;">0</span></div>
+        <div class="card-value"><span id="doctorsApproved">0</span> / <span id="doctorsPending" class="u15dbb166">0</span></div>
       </div>
       <div class="card">
         <div class="card-title">👶 إجمالي الأطفال المسجلين</div>
         <div class="card-value" id="childrenCount">0</div>
-        <div style="font-size:12px; color:var(--muted); margin-top:6px;">
-          مسندين لأطباء: <b id="assignedChildrenCount" style="color:var(--success);">0</b>
+        <div class="u2bc7c1de">
+          مسندين لأطباء: <b id="assignedChildrenCount" class="u82531c3c">0</b>
         </div>
       </div>
-      <a href="food-items.html" class="card" style="border-color: var(--primary);">
+      <a href="food-items.html" class="card uc1720702">
         <div class="card-title">📘 إدارة مكتبة الطعام</div>
-        <div class="card-value" style="font-size: 18px; display:flex; align-items:center; justify-content:space-between; margin-top:6px;">
+        <div class="card-value u21b788a5">
           <span id="foodItemsCount">-- صنف</span>
-          <span id="pendingReqBadge" class="badge warn hidden" style="font-size:11px;">📩 <b id="pendingReqCount">0</b> طلب جديد</span>
+          <span id="pendingReqBadge" class="badge warn hidden u643a7cf5">📩 <b id="pendingReqCount">0</b> طلب جديد</span>
         </div>
-        <div style="font-size: 13px; margin-top: 10px; color:var(--primary);">مراجعة وتوثيق الأصناف ➔</div>
+        <div class="u6e7e47e1">مراجعة وتوثيق الأصناف ➔</div>
       </a>
-      <a href="admin-import.html" class="card" style="border-color: var(--success);">
+      <a href="admin-import.html" class="card uc66e1d86">
         <div class="card-title">🗂️ استيراد بيانات USDA</div>
-        <div class="card-value" style="font-size: 18px; margin-top: 6px;">تغذية عالمية</div>
-        <div style="font-size: 13px; margin-top: 10px; color:var(--success);">سحب الأصناف ➔</div>
+        <div class="card-value u1f3d978b">تغذية عالمية</div>
+        <div class="u2c504a09">سحب الأصناف ➔</div>
       </a>
     </section>
 
     <!-- اقتراحات المساعد للإدارة -->
-    <section class="panel" style="margin-bottom: 24px; border-inline-start: 5px solid #f59e0b;">
+    <section class="panel u7f31c4ac">
       <div class="panel-head">
         <h2>💡 اقتراحات المستخدمين (من المساعد)</h2>
-        <span id="sugCount" class="badge" style="font-size:12px;">--</span>
+        <span id="sugCount" class="badge u9bd93d36">--</span>
       </div>
-      <div id="sugList" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <div id="sugList" class="ue545c0be"></div>
     </section>
 
     <!-- قسم إعدادات الذكاء الاصطناعي (Google Gemini AI) -->
-    <section class="panel" style="margin-bottom: 24px; border-inline-start: 5px solid #8b5cf6;">
+    <section class="panel ua7f47edb">
       <div class="panel-head">
         <h2>🤖 إعدادات مساعد أسيل الذكي (Google Gemini API)</h2>
-        <span id="aiGlobalStatusBadge" class="badge" style="background: rgba(139, 92, 246, 0.2); color: #a78bfa; font-size: 12px; padding: 4px 10px; border-radius: 999px;">جاري التحقق...</span>
+        <span id="aiGlobalStatusBadge" class="badge uca2bed11">جاري التحقق...</span>
       </div>
-      <div style="padding: 16px; background: rgba(0,0,0,0.1); border-radius: 12px;">
-        <p style="margin: 0 0 12px 0; font-size: 14px; color: var(--muted); line-height: 1.6;">
+      <div class="uc8421cd8">
+        <p class="u6ad37902">
           أدخل هنا مفتاح <b>Google Gemini API</b> الخاص بالمنصة؛ ليتم تفعيل النموذج السحابي الذكي (Gemini 3.8 / 2.5 / 1.5 Flash) تلقائياً لجميع الأطفال وأولياء الأمور دون الحاجة لإدخاله يدوياً في كل جهاز.
-          <br><small style="color: #a78bfa;">* يمكنك الحصول على مفتاح مجاني تماماً من منصة <b>Google AI Studio</b> (aistudio.google.com).</small>
+          <br><small class="u87c47903">* يمكنك الحصول على مفتاح مجاني تماماً من منصة <b>Google AI Studio</b> (aistudio.google.com).</small>
         </p>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-          <div style="flex: 1; min-width: 260px; position: relative;">
-            <input id="globalGeminiKeyInput" type="password" class="input" placeholder="AIzaSy..." dir="ltr" style="width: 100%; font-family: monospace; letter-spacing: 1px;" />
-            <button type="button" id="btnToggleKeyVisibility" style="position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; cursor: pointer; color: var(--muted);">👁️</button>
+        <div class="u9eb125a0">
+          <div class="u7e54df87">
+            <input id="globalGeminiKeyInput" type="password" class="input u91a4b1a9" placeholder="AIzaSy..." dir="ltr" />
+            <button type="button" id="btnToggleKeyVisibility" class="ua19207e5">👁️</button>
           </div>
-          <button id="btnSaveGlobalAiKey" type="button" class="btn primary" style="background: #7c3aed; border-color: #7c3aed;">حفظ وتعميم المفتاح 💾</button>
+          <button id="btnSaveGlobalAiKey" type="button" class="btn primary ua24559bc">حفظ وتعميم المفتاح 💾</button>
           <button id="btnTestGlobalAiKey" type="button" class="btn ghost">فحص الاتصال ⚡</button>
         </div>
-        <div id="aiGlobalKeyMsg" style="margin-top: 10px; font-size: 13px; font-weight: bold;"></div>
+        <div id="aiGlobalKeyMsg" class="u44d1073a"></div>
       </div>
     </section>
 
@@ -97,7 +98,7 @@
         <h2>🛡️ إدارة المستخدمين واعتماد الأطباء</h2>
       </div>
       
-      <div class="list-card" style="margin-bottom: 20px;">
+      <div class="list-card u7002f9ca">
         <div class="list-title">👨‍⚕️ الأطباء بانتظار الاعتماد</div>
         <table class="tbl">
           <thead>
@@ -105,11 +106,11 @@
               <th>اسم الطبيب</th>
               <th>البريد الإلكتروني</th>
               <th>الحالة</th>
-              <th style="text-align: center;">القرار</th>
+              <th class="ucdd8ca06">القرار</th>
             </tr>
           </thead>
           <tbody id="pendingDoctorsTbody">
-            <tr><td colspan="4" style="text-align: center; color: var(--muted);">لا يوجد أطباء بانتظار الاعتماد.</td></tr>
+            <tr><td colspan="4" class="u65c69b78">لا يوجد أطباء بانتظار الاعتماد.</td></tr>
           </tbody>
         </table>
       </div>
@@ -134,7 +135,7 @@
           <input id="doctorSearch" type="text" class="input" placeholder="اكتب اسم الطبيب..." />
         </div>
         <div class="field align-end">
-          <button id="btnOpenAssign" class="btn primary" style="width: 100%;">تأكيد الربط</button>
+          <button id="btnOpenAssign" class="btn primary u199b6f0e">تأكيد الربط</button>
         </div>
       </div>
 
@@ -152,7 +153,7 @@
           <div class="list-title">👶 الأطفال (<span id="childrenHint">0</span>)</div>
           <table class="tbl">
             <thead>
-              <tr><th>الطفل المريض</th><th>الطبيب والتصريح</th><th style="text-align: center;">تحديد</th></tr>
+              <tr><th>الطفل المريض</th><th>الطبيب والتصريح</th><th class="ucdd8ca06">تحديد</th></tr>
             </thead>
             <tbody id="childrenTbody"></tbody>
           </table>
@@ -163,7 +164,7 @@
           <div class="list-title">👨‍⚕️ الأطباء المعتمدين (<span id="doctorsHint">0</span>)</div>
           <table class="tbl">
             <thead>
-              <tr><th>اسم الطبيب (والمركز)</th><th style="text-align: center;">تحديد</th></tr>
+              <tr><th>اسم الطبيب (والمركز)</th><th class="ucdd8ca06">تحديد</th></tr>
             </thead>
             <tbody id="doctorsTbody"></tbody>
           </table>
@@ -180,7 +181,7 @@
         <button class="icon-btn" id="btnCloseModal">✕</button>
       </div>
       <div class="modal-body">
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+        <div class="u6fd39f09">
           <div class="field">
             <label>الطفل المريض</label>
             <select id="childSelect" class="input" disabled></select>
@@ -190,10 +191,10 @@
             <select id="doctorSelect" class="input" disabled></select>
           </div>
         </div>
-        <div style="color: var(--muted); font-size: 13px; background: rgba(128,128,128,0.1); padding: 10px; border-radius: 8px;">
+        <div class="ue35a4470">
           ⚠️ <strong>تنبيه أمني:</strong> بمجرد الاعتماد، سيُسمح للطبيب المختار بفتح بيانات المريض وتعديلها.
         </div>
-        <div id="modalStatus" style="margin-top: 10px; font-weight: bold; text-align: center;"></div>
+        <div id="modalStatus" class="ubfbf760f"></div>
       </div>
       <div class="modal-foot">
         <button id="btnCancelAssign" class="btn ghost">إلغاء</button>

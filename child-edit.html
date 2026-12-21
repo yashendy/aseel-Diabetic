@@ -7,14 +7,15 @@
   <title>إعدادات الملف الطبي - أسيل</title>
   <link rel="stylesheet" href="css/child-edit.css?v=6">
   <link rel="icon" href="favicon.png" />
+  <link rel="stylesheet" href="css/utilities.css" />
 </head>
 <body>
  
   <div class="container edit-container">
     <div class="card no-print header-action-card">
       <div>
-        <h2 style="margin:0; color:#2563eb;">⚙️ إعدادات الملف الطبي الشاملة</h2>
-        <p class="muted" style="margin:5px 0 0 0; font-size:14px;">يُعتمد على هذه الأرقام لحساب جرعات الوجبات والتصحيح وتقارير الذكاء الاصطناعي.</p>
+        <h2 class="ub7fc2e21">⚙️ إعدادات الملف الطبي الشاملة</h2>
+        <p class="muted ua79b0faa">يُعتمد على هذه الأرقام لحساب جرعات الوجبات والتصحيح وتقارير الذكاء الاصطناعي.</p>
       </div>
       <button id="btnSave" class="btn primary btn-lg">💾 حفظ الإعدادات</button>
     </div>
@@ -37,7 +38,7 @@
             <div class="field"><label>تاريخ تشخيص السكري</label><input id="f_diagnosis_date" type="date" /></div>
           </div>
  
-          <div class="field" style="margin-top: 15px;">
+          <div class="field u8ecca844">
             <label>أمراض مصاحبة (Co-morbidities)</label>
             <div class="checkbox-group">
               <label><input type="checkbox" class="comorb-flag" value="celiac"> سيلياك (حساسية قمح)</label>
@@ -50,7 +51,7 @@
         <!-- 1-ب. بيانات ولي الأمر للتواصل في الطوارئ -->
         <section class="card">
           <h3 class="section-title">📞 بيانات ولي الأمر للتواصل في الطوارئ</h3>
-          <p style="margin:0 0 12px; font-size:12px; color:#64748b;">تظهر في بطاقة الطوارئ والمدرسة، وللطبيب المعالج المرتبط بالطفل.</p>
+          <p class="ufc0e2984">تظهر في بطاقة الطوارئ والمدرسة، وللطبيب المعالج المرتبط بالطفل.</p>
           <div class="grid2">
             <div class="field"><label>اسم ولي الأمر</label><input id="f_em_name" type="text" autocomplete="name" /></div>
             <div class="field"><label>رقم الهاتف</label><input id="f_em_phone" type="tel" inputmode="tel" dir="ltr" placeholder="مثال: 96512345678" autocomplete="tel" /></div>
@@ -64,7 +65,7 @@
         <!-- 1-ج. معلومات الجلوكاجون (معلومات فقط) -->
         <section class="card">
           <h3 class="section-title">🧰 الجلوكاجون (معلومات للبطاقة)</h3>
-          <p style="margin:0 0 12px; font-size:12px; color:#64748b;">تظهر في بطاقة الطوارئ والمدرسة. اترك الخانة فارغة إن لم تعرفها وستظهر شرطة (—). لا تكتب جرعات من عندك؛ خانة التعليمات لنسخ كلام الطبيب كما كُتب فقط.</p>
+          <p class="ufc0e2984">تظهر في بطاقة الطوارئ والمدرسة. اترك الخانة فارغة إن لم تعرفها وستظهر شرطة (—). لا تكتب جرعات من عندك؛ خانة التعليمات لنسخ كلام الطبيب كما كُتب فقط.</p>
           <div class="grid2">
             <div class="field"><label>هل هو موصوف من الطبيب؟</label>
               <select id="f_gl_prescribed"><option value=""></option><option value="yes">نعم</option><option value="no">لا</option></select></div>
@@ -80,7 +81,7 @@
         <!-- 2. المقاييس الحيوية (النمو) -->
         <section class="card">
           <h3 class="section-title">📈 المقاييس الحيوية (النمو)</h3>
-          <p class="muted" style="font-size: 12px; margin-top: -10px;">حدّث هذه الأرقام مع كل زيارة للطبيب.</p>
+          <p class="muted u98e5378f">حدّث هذه الأرقام مع كل زيارة للطبيب.</p>
           <div class="grid2 align-end">
             <div class="field"><label>الوزن (كجم)</label><input id="f_weight" type="number" step="0.1" /></div>
             <div class="field"><label>الطول (سم)</label><input id="f_height" type="number" step="0.1" /></div>
@@ -120,7 +121,7 @@
         <!-- 4. مستويات السكر المستهدفة (التصميم الهرمي) -->
         <section class="card">
           <h3 class="section-title">🎯 مستويات السكر (Target & Limits)</h3>
-          <div class="field mb-15"><label>وحدة قياس السكر بالنظام</label><select id="f_unit" style="max-width:200px;"><option value="mg/dL">mg/dL</option><option value="mmol/L">mmol/L</option></select></div>
+          <div class="field mb-15"><label>وحدة قياس السكر بالنظام</label><select id="f_unit" class="u792cf699"><option value="mg/dL">mg/dL</option><option value="mmol/L">mmol/L</option></select></div>
           
           <div class="glucose-hierarchy">
             <!-- الصف الأول (الهدف) -->
@@ -186,7 +187,7 @@
               <select id="f_step"><option value="0.1">0.1</option><option value="0.5" selected>0.5</option><option value="1">1</option></select></div>
             <div class="field"><label>الحد الأقصى لجرعة واحدة (وحدة)</label><input id="f_maxdose" type="number" step="0.5" min="0" placeholder="اختياري — مثال: 8" /></div>
             <div class="field"><label>مدة مفعول الأنسولين DIA (ساعة)</label><input id="f_dia" type="number" step="0.5" min="2" max="8" placeholder="الافتراضي 4" /></div>
-            <div class="field"><label>تاريخ آخر مراجعة للطبيب لإعدادات الجرعات</label><input id="f_review_date" type="date" /><small style="color:#64748b">يُسجَّل يدويًا من تقرير الطبيب. للتذكير فقط ولا يغيّر أي حساب.</small></div>
+            <div class="field"><label>تاريخ آخر مراجعة للطبيب لإعدادات الجرعات</label><input id="f_review_date" type="date" /><small class="ud2abea56">يُسجَّل يدويًا من تقرير الطبيب. للتذكير فقط ولا يغيّر أي حساب.</small></div>
             <div class="field"><label>كارب علاج الهبوط (جرام)</label><input id="f_hypocarbs" type="number" step="1" min="5" placeholder="الافتراضي 15" /></div>
             <div class="field"><label>طريقة حساب الكارب الصافي</label>
               <select id="f_netrule"><option value="fullFiber" selected>خصم كل الألياف</option><option value="halfFiber">خصم نصف الألياف</option><option value="none">بدون خصم</option></select></div>

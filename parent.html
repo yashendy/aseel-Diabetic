@@ -7,6 +7,7 @@
   <title>منصة أسيل - لوحة تحكم الأهل</title>
   <link rel="icon" href="favicon.ico">
   <link rel="stylesheet" href="css/parent.css?v=5">
+  <link rel="stylesheet" href="css/utilities.css" />
 </head>
 <body>
   
@@ -52,7 +53,7 @@
 
     <section id="kidsGrid" class="kids-grid"></section>
 
-    <section id="sharedSection" class="hidden" style="margin-top:24px">
+    <section id="sharedSection" class="hidden u062d4a88">
       <h3>👪 أطفال أتابعهم مع أولياء أمور آخرين</h3>
       <div id="sharedGrid" class="kids-grid"></div>
     </section>
@@ -61,13 +62,13 @@
       <div class="empty-icon">👶</div>
       <h3>لا يوجد أطفال مسجلين بعد</h3>
       <p class="muted">ابدأ الآن بإضافة طفلك الأول لمتابعة قراءاته وجرعاته بذكاء.</p>
-      <a class="btn primary" href="add-child.html" style="margin-top:10px; display:inline-block;">إضافة طفل الآن</a>
+      <a class="btn primary ud5d63e72" href="add-child.html">إضافة طفل الآن</a>
     </div>
 
-    <section id="accountDanger" class="hidden" style="margin-top:40px;border:1px solid #fecaca;background:#fff7f7;border-radius:12px;padding:16px">
-      <h3 style="color:#b91c1c">⚠️ حذف الحساب نهائيًا</h3>
+    <section id="accountDanger" class="hidden ufae2afe7">
+      <h3 class="u53875d1b">⚠️ حذف الحساب نهائيًا</h3>
       <p class="muted">حذف حسابك يمسح كل أطفالك وبياناتهم وحسابك نفسه من المنصة نهائيًا ولا يمكن التراجع عنه. التفاصيل في <a href="privacy.html">سياسة الخصوصية</a>.</p>
-      <button id="deleteAccountBtn" class="btn ghost" style="color:#b91c1c;border-color:#fecaca">حذف حسابي نهائيًا</button>
+      <button id="deleteAccountBtn" class="btn ghost uaee1e9b8">حذف حسابي نهائيًا</button>
     </section>
   </div>
 
@@ -78,7 +79,7 @@
       <div class="field"><label class="fld-lbl" for="shareKid">الطفل</label><select id="shareKid"></select></div>
       <div class="field"><label class="fld-lbl" for="shareRole">الدور</label><select id="shareRole"><option value="logger">مسجّل</option><option value="viewer">مشاهد</option></select></div>
       <div class="field"><button id="shareMake" class="btn primary">إنشاء كود دعوة</button></div>
-      <div id="shareCode" dir="ltr" style="font-size:22px;font-weight:bold;text-align:center;margin:8px 0"></div>
+      <div id="shareCode" dir="ltr" class="ueaa7c741"></div>
       <div id="shareMsg" class="alert-msg hidden"></div>
       <div id="shareList"></div>
       <div class="modal-actions"><button id="shareClose" class="btn ghost">إغلاق</button></div>
@@ -118,7 +119,7 @@
 
   <div id="deleteAccountDlg" class="modal hidden">
     <div class="modal-content">
-      <h3 style="color:#b91c1c">⚠️ حذف الحساب نهائيًا</h3>
+      <h3 class="u53875d1b">⚠️ حذف الحساب نهائيًا</h3>
       <p>سيُحذف حسابك و<strong>كل أطفالك وكل بياناتهم</strong>: القياسات والوجبات والجرعات والتحاليل والزيارات والمرفقات، وربطهم بالأطباء ودعوات شريك الرعاية، وحساب تسجيل الدخول نفسه. هذا الحذف نهائي ولا يمكن التراجع عنه ولا استرجاع البيانات.</p>
       <div class="field"><label class="fld-lbl" for="deleteAccountPhrase">اكتب «حذف حسابي نهائيًا» للتأكيد</label>
       <input id="deleteAccountPhrase" type="text" autocomplete="off" /></div>
@@ -126,7 +127,7 @@
       <input id="deleteAccountPassword" type="password" autocomplete="current-password" /></div>
       <div id="deleteAccountMsg" class="alert-msg hidden"></div>
       <div class="modal-actions">
-        <button id="deleteAccountConfirm" class="btn" style="background:#b91c1c;color:#fff" disabled>حذف الحساب نهائيًا</button>
+        <button id="deleteAccountConfirm" class="btn u02161b40" disabled>حذف الحساب نهائيًا</button>
         <button id="deleteAccountCancel" class="btn ghost">إلغاء</button>
       </div>
     </div>
@@ -145,7 +146,7 @@
       </div>
     </div>
     <div class="ai-messages" id="aiMessages"></div>
-    <div style="padding:4px 10px;font-size:11px;color:#92400e;background:#fffbeb;text-align:center;">المساعد مش نصيحة طبية</div>
+    <div class="ue0f972ce">المساعد مش نصيحة طبية</div>
     <div class="ai-input-area">
       <div class="ai-quick">
         <span class="ai-chip" data-q="كيف تعمل حاسبة الجرعات؟">شرح الحاسبة</span>

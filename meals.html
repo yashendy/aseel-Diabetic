@@ -9,6 +9,7 @@
   <link rel="icon" href="favicon.ico">
   <link rel="stylesheet" href="css/meals-inline.css" />
   
+  <link rel="stylesheet" href="css/utilities.css" />
 </head>
 <body>
  
@@ -31,7 +32,7 @@
     </nav>
 
     <!-- شريط تنقل الطبيب السريري الموحد -->
-    <nav class="topbar-nav hidden" id="doctorNav" style="display:none;">
+    <nav class="topbar-nav hidden u93b8ea5b" id="doctorNav">
       <a href="doctor-child.html" class="nav-pill" id="navDocStation">🩺 المحطة السريرية</a>
       <a href="reports.html" class="nav-pill" id="navDocReports">📈 التقرير (AGP)</a>
       <a href="labs.html" class="nav-pill" id="navDocLabs">🔬 التحاليل</a>
@@ -40,8 +41,8 @@
     </nav>
 
     <div class="topbar-left">
-      <button id="backBtn" class="btn" style="background:#3b82f6; color:#fff; border:none; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:bold;">🏠 رجوع للوحة الطفل</button>
-      <button id="logoutBtn" class="btn-logout-outline" style="margin-inline-start:8px;">↪ خروج</button>
+      <button id="backBtn" class="btn u0bc3aeab">🏠 رجوع للوحة الطفل</button>
+      <button id="logoutBtn" class="btn-logout-outline u59bc0a7d">↪ خروج</button>
     </div>
   </header>
  
@@ -53,15 +54,15 @@
     
     <!-- كارت تذكير قياس ما بعد الوجبة والخط الزمني -->
     <div id="postMealReminderBanner" class="post-meal-banner hidden">
-      <div class="pm-top" style="display:flex; align-items:center; gap:16px; width:100%;">
+      <div class="pm-top u368d6b87">
         <div class="pm-icon">⏰</div>
-        <div class="pm-content" style="flex:1;">
+        <div class="pm-content ud5e8c5f3">
           <h4 id="pmTitle">موعد قياس ما بعد الوجبة: <span id="pmTime">--:--</span></h4>
           <p id="pmDesc">تذكير: يُقاس السكر بعد ساعتين من بدء الوجبة للتأكد من ملاءمة جرعة الأنسولين وتجنب أي ارتفاع أو هبوط.</p>
-          <div id="pmSplitAlert" class="pm-split-note" style="display:none; margin-top:6px; font-size:12px; font-weight:bold; color:#b45309;"></div>
+          <div id="pmSplitAlert" class="pm-split-note u2c641d83"></div>
         </div>
         <div class="pm-actions">
-          <a id="pmActionBtn" href="#" class="btn primary sm" style="white-space:nowrap;">📊 تسجيل القياس الآن</a>
+          <a id="pmActionBtn" href="#" class="btn primary sm u8b2da0b4">📊 تسجيل القياس الآن</a>
           <button id="pmDismissBtn" type="button" class="btn gray sm">✕ إغلاق</button>
         </div>
       </div>
@@ -152,7 +153,7 @@
           <div class="input-group">
             <button class="btn-fetch" id="btnFetchPre" title="سحب القراءة من السجل بنفس التاريخ والوجبة">🔄 جلب</button>
             <input type="number" step="0.1" id="preBg" class="input" placeholder="مثال: 120">
-            <select id="preBgUnit" title="وحدة هذه القراءة فقط: لا تغيّر وحدة الطفل المحفوظة" style="width:80px; padding:10px 4px;"><option value="mg/dL">mg/dL</option><option value="mmol/L">mmol/L</option></select>
+            <select id="preBgUnit" title="وحدة هذه القراءة فقط: لا تغيّر وحدة الطفل المحفوظة" class="udd8c0892"><option value="mg/dL">mg/dL</option><option value="mmol/L">mmol/L</option></select>
           </div>
         </div>
         <div class="field" id="trendContainer">
@@ -168,9 +169,9 @@
       </div>
  
       <div class="calc-row">
-        <div class="field" style="background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
-          <label style="color:#7c3aed;">إجمالي الكارب الصافي (g) 🍔 <br><span class="muted tiny">يأتي من الجدول بالأسفل، أو أدخله يدوياً</span></label>
-          <input type="number" step="0.5" id="manualCarbs" class="input" style="font-weight:bold; font-size:18px; color:#7c3aed;" placeholder="0">
+        <div class="field u2b2568ac">
+          <label class="ufd8aea27">إجمالي الكارب الصافي (g) 🍔 <br><span class="muted tiny">يأتي من الجدول بالأسفل، أو أدخله يدوياً</span></label>
+          <input type="number" step="0.5" id="manualCarbs" class="input uc35f2c85" placeholder="0">
         </div>
         <div class="field">
           <label>أنسولين نشط (IOB) للخصم 💉</label>
@@ -178,7 +179,7 @@
         </div>
       </div>
  
-      <div class="calc-row" style="margin-top: 15px;">
+      <div class="calc-row u8ecca844">
         <div class="field">
           <label>جرعة الكارب (Carb Dose) 🍔</label>
           <input type="number" step="0.1" id="doseCarbs" class="input" placeholder="0.0">
@@ -201,9 +202,9 @@
       </div>
  
       <div class="calc-row">
-        <div class="field" style="justify-content: center; align-items: center; text-align: center;">
-          <div class="result-box" id="resultBox" style="width: 100%; margin:0; padding:10px; display:none;"></div>
-          <div id="doseDetailsStr" style="display:none;"></div>
+        <div class="field u777f9d14">
+          <div class="result-box u659bd30c" id="resultBox"></div>
+          <div id="doseDetailsStr" class="u93b8ea5b"></div>
         </div>
         <div class="field">
           <label><b>إجمالي الأنسولين المطلوب 💉</b></label>
@@ -212,10 +213,10 @@
       </div>
  
       <div id="hypoRescueArea" class="hypo-rescue-box">
-        <strong style="color:#b91c1c;">🚨 بروتوكول الهبوط (قاعدة 15/15):</strong>
-        <p id="hypoRescueText" style="margin:5px 0 10px 0; font-size:13px; color:#7f1d1d;">الطفل في حالة هبوط! الجرعة صُفرت. إما أن تكتب العلاج يدوياً، أو دع المنصة تحسب لك الكمية المناسبة من المكتبة لرفع السكر بـ 15 جرام كارب.</p>
+        <strong class="ufbaea3a0">🚨 بروتوكول الهبوط (قاعدة 15/15):</strong>
+        <p id="hypoRescueText" class="ua8ab0cc1">الطفل في حالة هبوط! الجرعة صُفرت. إما أن تكتب العلاج يدوياً، أو دع المنصة تحسب لك الكمية المناسبة من المكتبة لرفع السكر بـ 15 جرام كارب.</p>
         
-        <button id="btnRescueLib" class="btn alt sm" style="margin-bottom:10px; background:#fecaca; color:#991b1b; border-color:#fca5a5; width:100%;">🧃 اختيار صنف للرفع من المكتبة وحساب الكمية</button>
+        <button id="btnRescueLib" class="btn alt sm u28aba962">🧃 اختيار صنف للرفع من المكتبة وحساب الكمية</button>
         
         <div class="field">
           <label>بماذا تم رفع السكر؟</label>
@@ -226,10 +227,10 @@
       <!-- لوحة الجرعة الممتدة / المقسمة للوجبات الدسمة Dual-Wave Bolus -->
       <div id="splitBolusBox" class="split-bolus-box hidden">
         <div class="sb-header">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:22px;">🍕</span>
+          <div class="u492ec04a">
+            <span class="ubffeb9ae">🍕</span>
             <div>
-              <strong style="color:#92400e; font-size:14px;">اقتراح تجزئة الجرعة (Dual-Wave / Split Bolus)</strong>
+              <strong class="uf3a141f2">اقتراح تجزئة الجرعة (Dual-Wave / Split Bolus)</strong>
               <div class="muted tiny">لوجبات الدهون والبروتين العالي، يُفضل تقسيم الجرعة لتفادي هبوط مبكر أو ارتفاع متأخر.</div>
             </div>
           </div>
@@ -241,7 +242,7 @@
 
         <div id="splitDetailsArea" class="sb-body hidden">
           <div class="sb-slider-row">
-            <span style="font-size:12px; font-weight:bold; color:#475569;">نسبة التقسيم:</span>
+            <span class="u72f245b1">نسبة التقسيم:</span>
             <div class="sb-ratio-btns">
               <button type="button" class="sb-ratio-btn active" data-ratio="60">60% فورية / 40% مؤجلة</button>
               <button type="button" class="sb-ratio-btn" data-ratio="70">70% فورية / 30% مؤجلة</button>
@@ -276,14 +277,14 @@
     <section class="card">
       <div class="card-header">
         <h2>🍱 مطبخ أسيل (الأنظمة وبناء الوجبات)</h2>
-        <div style="display:flex; gap:8px;">
-          <button id="btnOpenAiChef" class="btn primary sm" type="button" style="background:linear-gradient(135deg,#7c3aed,#2563eb); border:none; color:#fff;">🤖 المساعد الذكي للوجبات</button>
+        <div class="u1732ea7f">
+          <button id="btnOpenAiChef" class="btn primary sm u4e947e12" type="button">🤖 المساعد الذكي للوجبات</button>
           <button id="btnOpenTareModal" class="btn alt sm" type="button" title="حاسبة وزن الطبق والميزان">⚖️ الميزان (Tare)</button>
           <button id="btnOpenLibrary" class="btn alt sm">➕ أضف صنف من المكتبة</button>
         </div>
       </div>
       
-      <div class="calc-row" style="margin-bottom:12px;">
+      <div class="calc-row u53463d6d">
         <div class="field">
           <label>قاعدة خصم الألياف من الكارب (الدايت)</label>
           <select id="netCarbRule" class="input">
@@ -294,18 +295,18 @@
         </div>
       </div>
  
-      <div style="overflow-x:auto;">
+      <div class="u77c8140b">
         <table class="meal-table" id="mealTable">
           <thead>
             <tr><th>الصنف</th><th>الكمية</th><th>الوحدة</th><th>(Net) كارب</th><th>ألياف</th><th>بروتين</th><th>دهون</th><th>Calories</th><th>GI</th><th></th></tr>
           </thead>
           <tbody id="mealBody">
-            <tr><td colspan="10" class="muted" style="text-align:center;">لم يتم إضافة أي أصناف للوجبة بعد.</td></tr>
+            <tr><td colspan="10" class="muted u539b047e">لم يتم إضافة أي أصناف للوجبة بعد.</td></tr>
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="3" style="text-align:left; font-weight:bold;">إجمالي الوجبة الحالية:</td>
-              <td id="sumCarbsNet" style="font-weight:bold;color:#7c3aed; font-size:15px;">0 g</td>
+              <td colspan="3" class="u55bfe6e6">إجمالي الوجبة الحالية:</td>
+              <td id="sumCarbsNet" class="u9c950c6c">0 g</td>
               <td id="sumFiber" class="muted">0 g</td>
               <td id="sumProtein" class="muted">0 g</td>
               <td id="sumFat" class="muted">0 g</td>
@@ -317,26 +318,26 @@
         </table>
       </div>
  
-      <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
-        <button id="btnSaveMeal" class="btn primary" style="flex:2;">💾 اعتماد الجرعة وحفظ الوجبة</button>
-        <button id="btnSavePresetMeal" class="btn alt sm" type="button" style="flex:1;">⭐ حفظ كوصفة / وجبة جاهزة</button>
-        <button id="btnClearMeal" class="btn gray" style="width:auto;">مسح الحاسبة</button>
+      <div class="u7bcad326">
+        <button id="btnSaveMeal" class="btn primary uba5c496b">💾 اعتماد الجرعة وحفظ الوجبة</button>
+        <button id="btnSavePresetMeal" class="btn alt sm ud5e8c5f3" type="button">⭐ حفظ كوصفة / وجبة جاهزة</button>
+        <button id="btnClearMeal" class="btn gray ud3b60f07">مسح الحاسبة</button>
       </div>
     </section>
  
     <section class="card">
-      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h2 style="margin:0;">📝 سجل وجبات اليوم (<span id="todayDateLabel"></span>)</h2>
-        <div style="display:flex; gap:8px;">
+      <div class="card-header u1ea8a986">
+        <h2 class="u46dcee64">📝 سجل وجبات اليوم (<span id="todayDateLabel"></span>)</h2>
+        <div class="u1732ea7f">
           <button id="btnExportDailyMeals" class="btn alt sm" type="button" title="تصدير سجل وجبات اليوم لملف Excel">📤 تصدير Excel (CSV)</button>
           <button id="btnPrintDailyMeals" class="btn gray sm" type="button" title="طباعة تقرير الوجبات">🖨️ طباعة</button>
         </div>
       </div>
-      <div style="overflow-x:auto;">
+      <div class="u77c8140b">
         <table class="meal-table">
           <thead><tr><th>الوجبة</th><th>كارب</th><th>سعرات</th><th>كارب-U</th><th>تصحيح-U</th><th>الإجمالي</th><th>متابعة السكر (+2h)</th><th>إجراءات</th></tr></thead>
           <tbody id="dailyMealsBody">
-            <tr><td colspan="8" class="muted" style="text-align:center;">لا توجد وجبات مسجلة اليوم</td></tr>
+            <tr><td colspan="8" class="muted u539b047e">لا توجد وجبات مسجلة اليوم</td></tr>
           </tbody>
         </table>
       </div>
@@ -351,7 +352,7 @@
         <h4>🍎 مكتبة الطعام الشاملة</h4>
         <button id="libClose" class="lib-close">✕</button>
       </div>
-      <div style="padding:16px;">
+      <div class="uf02c9061">
         <!-- تبويبات التصفية -->
         <div class="lib-tabs" id="libTabs">
           <button class="lib-tab active" data-tab="all" type="button">🍽️ الكل</button>
@@ -361,31 +362,31 @@
           <button id="btnOpenRequestModal" class="lib-tab req-tab" type="button">➕ طلب صنف</button>
         </div>
 
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button type="button" id="btnScanBarcode" class="btn secondary sm">📷 مسح باركود</button><span id="scanInfo" class="tiny muted"></span></div>
-        <div id="scanBox" style="display:none;margin-bottom:8px"><video id="scanVideo" playsinline muted style="width:100%;max-height:220px;border-radius:10px;background:#000"></video><div style="display:flex;gap:8px;margin-top:6px"><input id="scanManual" class="input" inputmode="numeric" placeholder="أو اكتب رقم الباركود" style="flex:1"><button type="button" id="scanGo" class="btn sm">بحث</button><button type="button" id="scanStop" class="btn secondary sm">إغلاق</button></div></div>
-        <input id="searchBox" class="input" type="search" placeholder="ابحث بالاسم أو الفئة أو الوسوم (يتجاهل الهمزات)..." style="width:100%; margin-bottom:12px;" />
-        <div id="loadingLibrary" style="text-align:center; color:#64748b;">جاري جلب الأصناف...</div>
-        <div id="itemsGrid" style="display:flex; flex-direction:column; gap:10px; max-height:400px; overflow-y:auto; padding-bottom: 20px;"></div>
+        <div class="ua30dda69"><button type="button" id="btnScanBarcode" class="btn secondary sm">📷 مسح باركود</button><span id="scanInfo" class="tiny muted"></span></div>
+        <div id="scanBox" class="u6deb775e"><video id="scanVideo" playsinline muted class="ua691ff75"></video><div class="ue6fa5008"><input id="scanManual" class="input uda5cd676" inputmode="numeric" placeholder="أو اكتب رقم الباركود"><button type="button" id="scanGo" class="btn sm">بحث</button><button type="button" id="scanStop" class="btn secondary sm">إغلاق</button></div></div>
+        <input id="searchBox" class="input uadae4590" type="search" placeholder="ابحث بالاسم أو الفئة أو الوسوم (يتجاهل الهمزات)..." />
+        <div id="loadingLibrary" class="u12d61e7d">جاري جلب الأصناف...</div>
+        <div id="itemsGrid" class="u33d4ec30"></div>
       </div>
     </div>
   </div>
 
   <!-- نافذة طلب إضافة صنف جديد من الأسرة -->
-  <dialog id="foodRequestDialog" class="dialog" style="max-width:480px; border-radius:16px; border:none; padding:0; box-shadow:0 20px 40px rgba(0,0,0,0.3);">
-    <form id="foodRequestForm" method="dialog" style="padding:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
-        <h3 style="margin:0; font-size:17px; color:var(--primary);">📩 طلب إضافة صنف جديد للمكتبة</h3>
-        <button type="button" id="closeReqDialog" style="background:none; border:none; font-size:18px; cursor:pointer; color:#64748b;">✕</button>
+  <dialog id="foodRequestDialog" class="dialog ud6fe6f48">
+    <form id="foodRequestForm" method="dialog" class="u1f3ec8e6">
+      <div class="ud4d70c89">
+        <h3 class="uf3558042">📩 طلب إضافة صنف جديد للمكتبة</h3>
+        <button type="button" id="closeReqDialog" class="uc1f04955">✕</button>
       </div>
-      <p style="font-size:12px; color:#64748b; margin-top:0; margin-bottom:14px;">اكتب اسم الصنف المطلوب وسيقوم فريق الإدارة بمراجعته وتوثيق قيمه الغذائية وإضافته للمكتبة.</p>
+      <p class="ud113d58e">اكتب اسم الصنف المطلوب وسيقوم فريق الإدارة بمراجعته وتوثيق قيمه الغذائية وإضافته للمكتبة.</p>
 
-      <div class="field" style="margin-bottom:12px;">
-        <label style="font-size:13px; font-weight:bold;">اسم الصنف <span style="color:var(--danger)">*</span></label>
+      <div class="field u53463d6d">
+        <label class="u2026714c">اسم الصنف <span class="ua7ceb264">*</span></label>
         <input type="text" id="reqFoodName" class="input" required placeholder="مثال: بسكويت شوفان محدد، عصير معين..." />
       </div>
 
-      <div class="field" style="margin-bottom:12px;">
-        <label style="font-size:13px; font-weight:bold;">الفئة التقريبية</label>
+      <div class="field u53463d6d">
+        <label class="u2026714c">الفئة التقريبية</label>
         <select id="reqFoodCategory" class="input">
           <option value="النشويات">النشويات</option>
           <option value="الفاكهة">الفاكهة</option>
@@ -398,71 +399,71 @@
         </select>
       </div>
 
-      <div class="field" style="margin-bottom:12px;">
-        <label style="font-size:13px; font-weight:bold;">الكارب لكل 100 جم (إن كُتب على العبوة - اختياري)</label>
+      <div class="field u53463d6d">
+        <label class="u2026714c">الكارب لكل 100 جم (إن كُتب على العبوة - اختياري)</label>
         <input type="number" step="0.1" min="0" max="100" id="reqFoodCarbs" class="input" placeholder="مثال: 22.5" />
       </div>
 
-      <div class="field" style="margin-bottom:16px;">
-        <label style="font-size:13px; font-weight:bold;">ملاحظات أو حجم العبوة</label>
+      <div class="field u5534b3b3">
+        <label class="u2026714c">ملاحظات أو حجم العبوة</label>
         <textarea id="reqFoodNotes" class="input" rows="2" placeholder="مثال: العبوة 200 مل، أو صورة الملصق توضح 15 كارب للحبة..."></textarea>
       </div>
 
-      <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <div class="u2756a118">
         <button type="button" id="cancelReqBtn" class="btn gray sm">إلغاء</button>
-        <button type="submit" id="submitReqBtn" class="btn primary sm" style="width:auto;">إرسال الطلب للأدمن</button>
+        <button type="submit" id="submitReqBtn" class="btn primary sm ud3b60f07">إرسال الطلب للأدمن</button>
       </div>
     </form>
   </dialog>
 
   <!-- نافذة حاسبة ميزان المطبخ وطرح وزن الطبق (Tare) -->
-  <dialog id="tareDialog" class="dialog" style="max-width:380px; border-radius:16px; border:none; padding:0; box-shadow:0 20px 40px rgba(0,0,0,0.3);">
-    <div style="padding:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
-        <h3 style="margin:0; font-size:16px; color:var(--primary);">⚖️ حاسبة تصفير الميزان (Tare)</h3>
-        <button type="button" id="closeTareBtn" style="background:none; border:none; font-size:18px; cursor:pointer; color:#64748b;">✕</button>
+  <dialog id="tareDialog" class="dialog u54694a59">
+    <div class="u1f3ec8e6">
+      <div class="u3197fe86">
+        <h3 class="u2fbbeca6">⚖️ حاسبة تصفير الميزان (Tare)</h3>
+        <button type="button" id="closeTareBtn" class="uc1f04955">✕</button>
       </div>
-      <p style="font-size:12px; color:#64748b; margin-top:0;">اطرح وزن الطبق أو الإناء من الوزن الكلي لحساب وزن الطعام الصافي بدقة.</p>
+      <p class="u565f061e">اطرح وزن الطبق أو الإناء من الوزن الكلي لحساب وزن الطعام الصافي بدقة.</p>
 
-      <div class="field" style="margin-bottom:12px;">
-        <label style="font-size:13px; font-weight:bold;">الوزن الكلي (الطبق مع الطعام) بالجرام</label>
+      <div class="field u53463d6d">
+        <label class="u2026714c">الوزن الكلي (الطبق مع الطعام) بالجرام</label>
         <input type="number" id="tareGrossInput" class="input" placeholder="مثال: 320" />
       </div>
 
-      <div class="field" style="margin-bottom:12px;">
-        <label style="font-size:13px; font-weight:bold;">وزن الطبق فارغاً بالجرام (Tare)</label>
+      <div class="field u53463d6d">
+        <label class="u2026714c">وزن الطبق فارغاً بالجرام (Tare)</label>
         <input type="number" id="tareDishInput" class="input" placeholder="مثال: 120" />
       </div>
 
-      <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:12px; text-align:center; margin-bottom:15px;">
-        <div style="font-size:12px; color:#166534;">الوزن الصافي للطعام:</div>
-        <div style="font-size:26px; font-weight:bold; color:#15803d;"><span id="tareNetResult">0</span> جم</div>
+      <div class="u5a21596f">
+        <div class="ub217aef1">الوزن الصافي للطعام:</div>
+        <div class="u8f91b900"><span id="tareNetResult">0</span> جم</div>
       </div>
 
-      <div style="display:flex; gap:10px; justify-content:flex-end;">
-        <button type="button" id="copyTareBtn" class="btn primary sm" style="width:100%;">استخدام هذا الوزن في الحاسبة</button>
+      <div class="u2756a118">
+        <button type="button" id="copyTareBtn" class="btn primary sm u8588e44d">استخدام هذا الوزن في الحاسبة</button>
       </div>
     </div>
   </dialog>
 
   <!-- نافذة حفظ الوجبة الحالية كوصفة مجهزة مسبقاً -->
-  <dialog id="savePresetDialog" class="dialog" style="max-width:440px; border-radius:16px; border:none; padding:0; box-shadow:0 20px 40px rgba(0,0,0,0.3);">
-    <form id="savePresetForm" method="dialog" style="padding:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
-        <h3 style="margin:0; font-size:16px; color:var(--primary);">⭐ حفظ كوصفة / وجبة جاهزة متكررة</h3>
-        <button type="button" id="closeSavePresetBtn" style="background:none; border:none; font-size:18px; cursor:pointer; color:#64748b;">✕</button>
+  <dialog id="savePresetDialog" class="dialog ub8cfaa67">
+    <form id="savePresetForm" method="dialog" class="u1f3ec8e6">
+      <div class="u3197fe86">
+        <h3 class="u2fbbeca6">⭐ حفظ كوصفة / وجبة جاهزة متكررة</h3>
+        <button type="button" id="closeSavePresetBtn" class="uc1f04955">✕</button>
       </div>
-      <p style="font-size:12px; color:#64748b; margin-top:0;">احفظ تركيبة هذه الوجبة بأصنافها وأوزانها لتتمكن من استدعائها بنقرة واحدة في الأيام القادمة.</p>
+      <p class="u565f061e">احفظ تركيبة هذه الوجبة بأصنافها وأوزانها لتتمكن من استدعائها بنقرة واحدة في الأيام القادمة.</p>
 
-      <div class="field" style="margin-bottom:14px;">
-        <label style="font-size:13px; font-weight:bold;">اسم الوجبة <span style="color:var(--danger)">*</span></label>
+      <div class="field u157a9c70">
+        <label class="u2026714c">اسم الوجبة <span class="ua7ceb264">*</span></label>
         <input type="text" id="presetMealNameInput" class="input" required placeholder="مثال: فطار الروضة، كشري منزلي، سناك مسائي..." />
       </div>
 
-      <div id="presetItemsSummary" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px; font-size:12px; margin-bottom:16px; max-height:120px; overflow-y:auto;">
+      <div id="presetItemsSummary" class="uf8659f3e">
       </div>
 
-      <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <div class="u2756a118">
         <button type="button" id="cancelSavePresetBtn" class="btn gray sm">إلغاء</button>
         <button type="submit" id="confirmSavePresetBtn" class="btn primary sm">💾 حفظ الوجبة</button>
       </div>
@@ -493,7 +494,7 @@
     </div>
 
     <div class="meal-ai-messages" id="mealAiMessages"></div>
-    <div style="padding:4px 10px;font-size:11px;color:#92400e;background:#fffbeb;text-align:center;">المساعد مش نصيحة طبية</div>
+    <div class="ue0f972ce">المساعد مش نصيحة طبية</div>
 
     <form id="mealAiForm" class="meal-ai-input-bar">
       <input type="text" id="mealAiInput" placeholder="مثال: ضيف 5 ملاعق أرز وقطعة دجاج وسلطة، أو اقترح غداء..." autocomplete="off" />

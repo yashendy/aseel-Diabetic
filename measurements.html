@@ -7,6 +7,7 @@
   <title>سجل القياسات</title>
   <link rel="stylesheet" href="css/measurements.css?v=8" />
   <link rel="icon" href="favicon.png" />
+  <link rel="stylesheet" href="css/utilities.css" />
 </head>
 <body>
   <!-- 1. شريط التنقل الموحد -->
@@ -30,7 +31,7 @@
     </nav>
 
     <!-- شريط تنقل الطبيب السريري الموحد -->
-    <nav class="topbar-nav hidden" id="doctorNav" style="display:none;">
+    <nav class="topbar-nav hidden u93b8ea5b" id="doctorNav">
       <a href="doctor-child.html" class="nav-pill" id="navDocStation">🩺 المحطة السريرية</a>
       <a href="reports.html" class="nav-pill" id="navDocReports">📈 التقرير (AGP)</a>
       <a href="labs.html" class="nav-pill" id="navDocLabs">🔬 التحاليل</a>
@@ -39,8 +40,8 @@
     </nav>
 
     <div class="topbar-left">
-      <button id="backBtn" class="btn" style="background:#3b82f6; color:#fff; border:none; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:bold; height:36px;">🏠 رجوع للوحة الطفل</button>
-      <button id="logoutBtn" class="btn-logout-outline" style="margin-inline-start:8px;">↪ خروج</button>
+      <button id="backBtn" class="btn u17c87965">🏠 رجوع للوحة الطفل</button>
+      <button id="logoutBtn" class="btn-logout-outline u59bc0a7d">↪ خروج</button>
     </div>
   </header>
 
@@ -52,13 +53,13 @@
   <div class="container">
 
     <!-- شريط المعاملات -->
-    <div id="therapyChips" class="chips" style="margin-bottom: 15px;"></div>
+    <div id="therapyChips" class="chips ub0473a88"></div>
 
     <!-- كارت إدخال القياس الجديد -->
-    <section class="table-wrap" style="padding: 20px; margin-bottom: 20px;">
-      <h3 style="margin-top:0; color: var(--primary); margin-bottom: 20px;">🩸 تسجيل قراءة جديدة</h3>
+    <section class="table-wrap u4e43a525">
+      <h3 class="ubbdf44ac">🩸 تسجيل قراءة جديدة</h3>
       
-      <div class="toolbar" style="box-shadow: none; padding: 0; margin-bottom: 15px;">
+      <div class="toolbar ub0e56dbd">
         <label class="field">
           <span>التاريخ</span>
           <input type="date" id="dayPicker" />
@@ -69,7 +70,7 @@
           <input type="time" id="timePicker" />
         </label>
 
-        <label class="field" style="grid-column: span 2;">
+        <label class="field u8107c247">
           <span>الفترة (Slot)</span>
           <select id="slotKey">
             <option value="FASTING">صائم / على الريق</option>
@@ -88,7 +89,7 @@
         </label>
 
         <!-- حقل السكر والوحدة المدمج -->
-        <label class="field" style="grid-column: span 2;">
+        <label class="field u8107c247">
           <span>مستوى السكر والوحدة</span>
           <div class="combo-input">
             <input type="number" id="reading" step="0.1" placeholder="مثال: 120" />
@@ -106,11 +107,11 @@
 
         <!-- حقل التصحيح -->
         <div id="corrRow" class="row-actions hidden">
-          <label class="field" style="grid-column: 1 / -1;">
+          <label class="field ue86cdd0b">
             <span>💉 جرعة التصحيح المأخوذة (U)</span>
             <input id="corrDoseInput" type="number" step="0.5" min="0" placeholder="مثال: 1.5">
           </label>
-          <label class="field" style="grid-column: 1 / -1;">
+          <label class="field ue86cdd0b">
             <span>🕒 وقت أخذ الجرعة (اختياري، اتركه فاضي لو نفس وقت القياس)</span>
             <input id="doseTimeInput" type="time">
           </label>
@@ -118,7 +119,7 @@
 
         <!-- حقل علاج الهبوط -->
         <div id="hypoRow" class="row-actions hidden">
-          <label class="field" style="grid-column: 1 / -1;">
+          <label class="field ue86cdd0b">
             <span>🧃 عالجنا الهبوط بإيه؟</span>
             <input id="hypoTreatment" type="text" placeholder="مثال: عصير، تمر...">
           </label>
@@ -127,56 +128,56 @@
             <button class="chip chip-btn" data-val="عصير 100مل">عصير 100مل</button>
             <button class="chip chip-btn" data-val="٣ تمرات">٣ تمرات</button>
           </div>
-          <button id="hypoFoodsBtn" type="button" class="btn btn--ghost" style="grid-column: 1 / -1;">🧃 أصناف رفع السكر من المكتبة</button>
+          <button id="hypoFoodsBtn" type="button" class="btn btn--ghost ue86cdd0b">🧃 أصناف رفع السكر من المكتبة</button>
         </div>
       </div>
 
       <!-- الملاحظات والأزرار -->
-      <label class="field" style="margin-top: 15px; margin-bottom: 15px;">
+      <label class="field u684f99ad">
         <span>ملاحظات (اختياري)</span>
         <input type="text" id="mNotes" placeholder="اكتب أي ملاحظات..." />
       </label>
 
-      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <button id="saveBtn" class="btn" style="flex: 1;">💾 حفظ في السجل</button>
-        <button id="toMealsBtn" class="btn btn--ghost" style="flex: 1; border-color: var(--primary); color: var(--primary);">🍽️ إرسال لحاسبة الوجبات</button>
+      <div class="u9551b6c4">
+        <button id="saveBtn" class="btn u49cdf874">💾 حفظ في السجل</button>
+        <button id="toMealsBtn" class="btn btn--ghost uea724643">🍽️ إرسال لحاسبة الوجبات</button>
       </div>
     </section>
 
     <!-- جرعة بدون قياس سكر + ملاحظة اليوم -->
-    <section class="table-wrap" style="padding: 20px; margin-bottom: 20px;" id="extrasCard">
-      <h3 style="margin-top:0; color: var(--primary); margin-bottom: 6px;">💉 جرعة بدون قياس سكر</h3>
-      <div style="font-size:12.5px; color:#64748b; margin-bottom:12px;">تُسجَّل في التاريخ المختار في أعلى الصفحة. سجّل فقط الجرعة التي أُخذت فعلاً ووقتها.</div>
-      <div class="toolbar" style="box-shadow:none; padding:0; margin-bottom:12px;">
+    <section class="table-wrap u4e43a525" id="extrasCard">
+      <h3 class="u12058e99">💉 جرعة بدون قياس سكر</h3>
+      <div class="u452ff450">تُسجَّل في التاريخ المختار في أعلى الصفحة. سجّل فقط الجرعة التي أُخذت فعلاً ووقتها.</div>
+      <div class="toolbar u712e6460">
         <label class="field"><span>وقت الجرعة (مطلوب)</span><input type="time" id="doTime"></label>
         <label class="field"><span>الوحدات (U)</span><input type="number" id="doUnits" step="0.5" min="0" placeholder="مثال: 2"></label>
-        <label class="field" style="grid-column: span 2;"><span>الفترة</span><select id="doSlot"></select></label>
-        <label class="field" style="grid-column: 1 / -1;"><span>ملاحظة (اختياري)</span><input type="text" id="doNotes" placeholder="مثال: جرعة أكل بدون قياس"></label>
+        <label class="field u8107c247"><span>الفترة</span><select id="doSlot"></select></label>
+        <label class="field ue86cdd0b"><span>ملاحظة (اختياري)</span><input type="text" id="doNotes" placeholder="مثال: جرعة أكل بدون قياس"></label>
       </div>
-      <button id="doSaveBtn" class="btn" style="width:100%;">💾 حفظ الجرعة</button>
+      <button id="doSaveBtn" class="btn u8588e44d">💾 حفظ الجرعة</button>
 
-      <h3 style="margin:22px 0 6px; color: var(--primary);">📝 ملاحظة اليوم (تظهر في تقرير الدكتور)</h3>
-      <div style="font-size:12.5px; color:#64748b; margin-bottom:8px;">مثل: مرض، مجهود، مناسبة، تأخير وجبة. ملاحظة واحدة لكل يوم، واتركها فاضية لحذفها.</div>
-      <textarea id="dayNoteText" rows="3" style="width:100%; box-sizing:border-box; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font:inherit;" placeholder="اكتب ملاحظة اليوم..."></textarea>
-      <button id="dayNoteSaveBtn" class="btn" style="width:100%; margin-top:8px;">💾 حفظ ملاحظة اليوم</button>
+      <h3 class="u8e3923ea">📝 ملاحظة اليوم (تظهر في تقرير الدكتور)</h3>
+      <div class="ue5cac36a">مثل: مرض، مجهود، مناسبة، تأخير وجبة. ملاحظة واحدة لكل يوم، واتركها فاضية لحذفها.</div>
+      <textarea id="dayNoteText" rows="3" class="u1ddde780" placeholder="اكتب ملاحظة اليوم..."></textarea>
+      <button id="dayNoteSaveBtn" class="btn ud367cc0b">💾 حفظ ملاحظة اليوم</button>
 
-      <h3 style="margin:22px 0 6px; color: var(--primary);">🏃 النشاط البدني (اختياري)</h3>
-      <div style="font-size:12.5px; color:#64748b; margin-bottom:8px;">سياق لمراجعة القراءات فقط. لا يؤثر على حساب الجرعات أو التنبيهات. يُسجَّل في التاريخ المختار في أعلى الصفحة.</div>
-      <div class="toolbar" style="box-shadow:none; padding:0; margin-bottom:12px;">
+      <h3 class="u8e3923ea">🏃 النشاط البدني (اختياري)</h3>
+      <div class="ue5cac36a">سياق لمراجعة القراءات فقط. لا يؤثر على حساب الجرعات أو التنبيهات. يُسجَّل في التاريخ المختار في أعلى الصفحة.</div>
+      <div class="toolbar u712e6460">
         <label class="field"><span>نوع النشاط</span><select id="actType"><option value=""></option><option>مشي</option><option>جري</option><option>سباحة</option><option>كرة قدم</option><option>دراجة</option><option>رياضة مدرسية</option><option>لعب نشط</option><option>أخرى</option></select></label>
         <label class="field"><span>المدة (دقيقة)</span><input type="number" id="actMinutes" min="1" max="600" step="1" placeholder="مثال: 30"></label>
         <label class="field"><span>شدة النشاط</span><select id="actIntensity"><option value=""></option><option value="light">خفيف</option><option value="moderate">متوسط</option><option value="vigorous">شديد</option></select></label>
         <label class="field"><span>الوقت (اختياري)</span><input type="time" id="actTime"></label>
       </div>
-      <button id="actSaveBtn" class="btn" style="width:100%;">💾 حفظ النشاط</button>
-      <div id="actList" style="margin-top:10px;font-size:13.5px;color:#334155;"></div>
+      <button id="actSaveBtn" class="btn u8588e44d">💾 حفظ النشاط</button>
+      <div id="actList" class="u483a589a"></div>
     </section>
 
     <!-- شريط أدوات السجل (بحث + تصدير) -->
-    <div class="filters" style="margin-bottom: 20px;">
-      <strong style="font-size: 16px;">سجل قياسات اليوم</strong>
-      <div style="display: flex; gap: 10px; align-items: center;">
-        <div class="search" style="flex: 1;"><input id="searchBox" type="search" placeholder="بحث..."></div>
+    <div class="filters u7002f9ca">
+      <strong class="ubeab5831">سجل قياسات اليوم</strong>
+      <div class="uc6235d4d">
+        <div class="search u49cdf874"><input id="searchBox" type="search" placeholder="بحث..."></div>
         <button id="exportCsvBtn" class="btn btn--ghost" title="تصدير CSV">⬇️ CSV</button>
         <button id="exportXlsxBtn" class="btn btn--ghost" title="تصدير Excel">⬇️ Excel</button>
       </div>
@@ -186,7 +187,7 @@
     <div class="timeline-container" id="timelineGrid"></div>
     
     <div id="empty" class="empty hidden">
-      <div style="font-size: 40px; margin-bottom: 10px;">📭</div>
+      <div class="u63607767">📭</div>
       <p>لا توجد قراءات مسجلة في هذا اليوم.</p>
     </div>
 

@@ -15,6 +15,7 @@
 
   <link rel="icon" href="favicon.ico" />
 
+  <link rel="stylesheet" href="css/utilities.css" />
 </head>
 
 <body>
@@ -227,9 +228,9 @@
 
                 <span>الفئة</span>
 
-                <div style="display:flex; gap:6px;">
+                <div class="uf8a59a36">
 
-                  <select id="category" style="flex:1;"></select>
+                  <select id="category" class="ud5e8c5f3"></select>
 
                   <button id="btn-quick-add-cat" class="btn ghost sm" type="button" title="إضافة فئة جديدة">➕ فئة جديدة</button>
 
@@ -239,9 +240,9 @@
 
               <label class="field"><span>مصدر القيم الغذائية</span><select id="source"></select></label>
               <label class="field"><span>الباركود (اختياري، للمنتجات المعبأة مثل العلب والأكياس)</span><input id="barcode" type="text" inputmode="numeric" maxlength="14" dir="ltr" class="ltr" placeholder="مثال: 6221234567890" autocomplete="off" /></label>
-              <div class="field" id="offRow"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button type="button" id="btnBarcodeFetch" class="btn secondary sm">🔍 جلب من Open Food Facts</button><button type="button" id="btnBarcodeScan" class="btn secondary sm">📷 مسح</button></div><div id="offInfo" class="tiny muted" style="margin-top:4px"></div><video id="offVideo" playsinline muted style="display:none;width:100%;max-width:320px;margin-top:6px"></video></div>
+              <div class="field" id="offRow"><div class="u95e9695d"><button type="button" id="btnBarcodeFetch" class="btn secondary sm">🔍 جلب من Open Food Facts</button><button type="button" id="btnBarcodeScan" class="btn secondary sm">📷 مسح</button></div><div id="offInfo" class="tiny muted ua18ac805"></div><video id="offVideo" playsinline muted class="u5f186476"></video></div>
 
-              <div class="field" id="usdaRow"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button type="button" id="btnUsda" class="btn secondary sm">🔎 بحث في USDA (باسم الصنف بالإنجليزية)</button></div><div id="usdaInfo" class="tiny muted" style="margin-top:4px"></div><div id="usdaList" style="display:grid;gap:6px;margin-top:6px"></div><input id="src-note" type="hidden" value="" /></div>
+              <div class="field" id="usdaRow"><div class="u95e9695d"><button type="button" id="btnUsda" class="btn secondary sm">🔎 بحث في USDA (باسم الصنف بالإنجليزية)</button></div><div id="usdaInfo" class="tiny muted ua18ac805"></div><div id="usdaList" class="ud9951d2c"></div><input id="src-note" type="hidden" value="" /></div>
 
               <label class="check-line"><input id="verified" type="checkbox" /> <span>✅ تمت مراجعة القيم مع مصدر موثوق (ملصق العبوة / مرجع / الطبيب)</span></label>
 
@@ -517,7 +518,7 @@
 
     <div class="dialog-header">
 
-      <h3 style="margin:0;">🏷️ إدارة فئات الأطعمة</h3>
+      <h3 class="u46dcee64">🏷️ إدارة فئات الأطعمة</h3>
 
       <button id="cats-dlg-close" class="icon-btn" type="button" title="إغلاق">✕</button>
 
@@ -525,7 +526,7 @@
 
     <div class="dialog-body">
 
-      <div style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.5;">
+      <div class="u0fa3df67">
 
         الفئات الطبية الأساسية (🔒) معتمدة دولياً لحساب الكارب والبدائل الغذائية للسكري. يمكنك إضافة فئات مخصصة جديدة لتنظيم وتصنيف مكتبة الأغذية.
 
@@ -535,7 +536,7 @@
 
       <!-- نموذج إضافة فئة جديدة -->
 
-      <div class="row" style="margin-bottom:12px; gap:8px;">
+      <div class="row uecdc48a3">
 
         <input id="new-cat-name" type="text" placeholder="اسم الفئة الجديدة (مثال: مكسرات ومسليات)" class="grow" />
 
@@ -545,15 +546,15 @@
 
 
 
-      <div id="cats-val-msg" class="val-box has-err hidden" style="margin-bottom:12px; padding:8px 12px;"></div>
+      <div id="cats-val-msg" class="val-box has-err hidden u8f15aa34"></div>
 
 
 
       <!-- قائمة الفئات الحالية -->
 
-      <div class="section-card" style="margin-bottom:0;">
+      <div class="section-card ua2d48c76">
 
-        <h4 style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h4 class="uc654e9ff">
 
           <span>قائمة الفئات المعروضة</span>
 
@@ -561,7 +562,7 @@
 
         </h4>
 
-        <div id="cats-list-container" style="display:flex; flex-direction:column; gap:6px; max-height:280px; overflow-y:auto; padding-inline-end:4px;">
+        <div id="cats-list-container" class="u466582f3">
 
           <!-- الفئات تُحقن بالجافاسكريبت -->
 
