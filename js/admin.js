@@ -411,7 +411,7 @@ function renderApprovedDoctors(list) {
 
 // الرقم المدني: مُقنَّع افتراضياً (آخر 4 أرقام) مع زر إظهار
 function maskCivil(v) { return v.length > 4 ? '•'.repeat(v.length - 4) + v.slice(-4) : v; }
-window.toggleCivil = function(btn) {
+function toggleCivil(btn) {
   const span = btn.parentElement.querySelector('.civil-val');
   const full = span.dataset.civil;
   const show = span.dataset.shown !== '1';
@@ -438,7 +438,7 @@ function renderChildrenTable(list) {
         ${c.civilId ? `<div style="font-size:12px; color:var(--muted); margin-top:3px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <span>🪪 الرقم المدني:</span>
           <span class="civil-val" dir="ltr" data-civil="${escapeHtml(c.civilId)}" data-shown="0" style="font-family:ui-monospace,Consolas,monospace; letter-spacing:1px; font-weight:700; color:var(--text);">${escapeHtml(maskCivil(c.civilId))}</span>
-          <button type="button" class="btn-sm" onclick="toggleCivil(this)">إظهار</button>
+          <button type="button" class="btn-sm" data-act="toggle-civil">إظهار</button>
         </div>` : ''}
         ${c.assignedDoctor ? `
           <div style="font-size:12px; color:var(--primary); margin-top:5px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -457,6 +457,7 @@ function renderChildrenTable(list) {
         <input type="radio" name="childPick" value="${escapeHtml(`${c.parentId}|${c.childId}`)}" data-name="${escapeHtml(c.name||'')}" style="transform: scale(1.4); cursor:pointer;">
       </td>
     `;
+    tr.querySelector('[data-act="toggle-civil"]')?.addEventListener('click', (e) => toggleCivil(e.currentTarget));
     const unBtn = tr.querySelector('[data-act="unassign"]');
     if (unBtn) unBtn.addEventListener('click', () => window.unassignDoctor(c.parentId, c.childId, c.name));
     tbody.appendChild(tr);
