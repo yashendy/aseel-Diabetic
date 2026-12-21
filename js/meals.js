@@ -723,7 +723,7 @@ function renderLibrary() {
 
     if (!state.presetMeals.length) {
 
-      els.itemsGrid.innerHTML = `<div style="text-align:center; padding:30px 20px; color:#94a3b8; font-size:14px;">لا توجد وجبات محفوظة بعد.<br><br>ركّب أي وجبة في الجدول واضغط على زر "⭐ حفظ كوصفة / وجبة جاهزة" لتظهر هنا!</div>`;
+      els.itemsGrid.innerHTML = `<div class="ua2fba54a">لا توجد وجبات محفوظة بعد.<br><br>ركّب أي وجبة في الجدول واضغط على زر "⭐ حفظ كوصفة / وجبة جاهزة" لتظهر هنا!</div>`;
 
       return;
 
@@ -737,7 +737,7 @@ function renderLibrary() {
 
     if (!pList.length) {
 
-      els.itemsGrid.innerHTML = `<div style="text-align:center; padding:30px 20px; color:#94a3b8; font-size:14px;">لا توجد وجبة جاهزة مطابقة لبحثك.</div>`;
+      els.itemsGrid.innerHTML = `<div class="ua2fba54a">لا توجد وجبة جاهزة مطابقة لبحثك.</div>`;
 
       return;
 
@@ -757,9 +757,9 @@ function renderLibrary() {
 
             <div class="preset-macros">
 
-              <span style="color:#7c3aed;">كارب: ${fmt(p.totalCarbs)}g</span>
+              <span class="ufd8aea27">كارب: ${fmt(p.totalCarbs)}g</span>
 
-              <span style="color:#f59e0b;">سعرات: ${fmt(p.totalCalories, 0)} kcal</span>
+              <span class="u953f8fcf">سعرات: ${fmt(p.totalCalories, 0)} kcal</span>
 
             </div>
 
@@ -805,7 +805,7 @@ function renderLibrary() {
 
     else if (state.libTab === 'most-used') emptyMsg = 'لم يتم تسجيل وجبات سابقة بعد لاستنتاج الأصناف الأكثر استخداماً.';
 
-    els.itemsGrid.innerHTML = `<div style="text-align:center; padding:30px 20px; color:#94a3b8; font-size:14px;">${emptyMsg}</div>`;
+    els.itemsGrid.innerHTML = `<div class="ua2fba54a">${emptyMsg}</div>`;
 
     return;
 
@@ -924,7 +924,7 @@ function itemMacros(item) {
 
 function renderMealTable() {
 
-  if (!state.mealItems.length) { els.mealBody.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:20px;">لم يتم إضافة أصناف للوجبة بعد.</td></tr>`; return; }
+  if (!state.mealItems.length) { els.mealBody.innerHTML = `<tr><td colspan="10" class="muted uf11f776f">لم يتم إضافة أصناف للوجبة بعد.</td></tr>`; return; }
 
   els.mealBody.innerHTML = state.mealItems.map((item, idx) => {
 
@@ -936,13 +936,13 @@ function renderMealTable() {
 
       <tr data-idx="${idx}">
 
-        <td style="font-weight:bold;">${esc(item.name)} ${m.gi > 70 ? '<span style="font-size:10px; background:#fee2e2; color:#ef4444; padding:2px 4px; border-radius:4px;">عالي GI</span>' : ''}</td>
+        <td class="u043cdaec">${esc(item.name)} ${m.gi > 70 ? '<span class="ufddbc8bf">عالي GI</span>' : ''}</td>
 
-        <td><input type="number" step="0.5" class="qty-input input" value="${esc(item.mealQty)}" style="width:60px; padding:4px;"></td>
+        <td><input type="number" step="0.5" class="qty-input input ucba0e28d" value="${esc(item.mealQty)}"></td>
 
-        <td><select class="unit-select input" style="width:100px; padding:4px;">${opts}</select></td>
+        <td><select class="unit-select input uff25b348">${opts}</select></td>
 
-        <td style="color:#7c3aed; font-weight:bold;">${fmt(m.net)}</td>
+        <td class="ue6d28bc9">${fmt(m.net)}</td>
 
         <td class="muted">${fmt(m.fiber)}</td>
 
@@ -1098,17 +1098,17 @@ function calculateBolus() {
 
     if (fpu >= 1.5 || fat >= 20 || pro >= 30) {
 
-      html += `<div style="margin-top:6px; padding:6px 10px; background:#fef3c7; border:1px solid #fde68a; border-radius:6px; color:#92400e; font-size:12px;">🧀🥩 <b>تنبيه وجبة غنية بالدهون والبروتين (${round(fat, 1)}g دهون، ${round(pro, 1)}g بروتين ≈ ${round(fpu, 1)} FPU):</b> الدهون والبروتين تؤخر إفراغ المعدة وقد تؤدي لارتفاع متأخر في السكر بعد 3 إلى 5 ساعات. انتبه لقياس السكر بعد ساعتين وبعد 4 ساعات واستشر الطبيب بشأن جرعة ممتدة.</div>`;
+      html += `<div class="uada0830d">🧀🥩 <b>تنبيه وجبة غنية بالدهون والبروتين (${round(fat, 1)}g دهون، ${round(pro, 1)}g بروتين ≈ ${round(fpu, 1)} FPU):</b> الدهون والبروتين تؤخر إفراغ المعدة وقد تؤدي لارتفاع متأخر في السكر بعد 3 إلى 5 ساعات. انتبه لقياس السكر بعد ساعتين وبعد 4 ساعات واستشر الطبيب بشأن جرعة ممتدة.</div>`;
 
     }
 
     if (state.mealStats.avgGI >= 70) {
 
-      html += `<div style="margin-top:4px; padding:4px 8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; color:#1e40af; font-size:12px;">⚡ <b>مؤشر جلايسيمي مرتفع (GI = ${state.mealStats.avgGI}):</b> الكربوهيدرات سريعة الامتصاص، يُفضل حقن الأنسولين قبل تناول الوجبة بـ 15-20 دقيقة للحد من قفزة السكر الحادة.</div>`;
+      html += `<div class="u7edac6e4">⚡ <b>مؤشر جلايسيمي مرتفع (GI = ${state.mealStats.avgGI}):</b> الكربوهيدرات سريعة الامتصاص، يُفضل حقن الأنسولين قبل تناول الوجبة بـ 15-20 دقيقة للحد من قفزة السكر الحادة.</div>`;
 
     } else if (state.mealStats.avgGI > 0 && state.mealStats.avgGI <= 55) {
 
-      html += `<div style="margin-top:4px; padding:4px 8px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; color:#166534; font-size:12px;">🥗 <b>مؤشر جلايسيمي منخفض (GI = ${state.mealStats.avgGI}):</b> الوجبة غنية بالألياف وسيكون ارتفاع السكر تدريجياً ومستقراً.</div>`;
+      html += `<div class="uf4d3ed2b">🥗 <b>مؤشر جلايسيمي منخفض (GI = ${state.mealStats.avgGI}):</b> الوجبة غنية بالألياف وسيكون ارتفاع السكر تدريجياً ومستقراً.</div>`;
 
     }
 
@@ -1260,7 +1260,7 @@ async function loadTodayMeals() {
 
   if (validDocs.length === 0) {
 
-    els.dailyMealsBody.innerHTML = `<tr><td colspan="8" class="muted" style="text-align:center;">لا توجد وجبات أو قياسات مسجلة في هذا اليوم</td></tr>`;
+    els.dailyMealsBody.innerHTML = `<tr><td colspan="8" class="muted u539b047e">لا توجد وجبات أو قياسات مسجلة في هذا اليوم</td></tr>`;
 
   } else {
 
@@ -1396,9 +1396,9 @@ async function loadTodayMeals() {
 
           outcomeHTML = `
 
-            <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+            <div class="u535415fe">
 
-              <span style="font-size:11px; color:#dc2626; font-weight:bold;">⏰ حان موعد القياس!</span>
+              <span class="ub9530786">⏰ حان موعد القياس!</span>
 
               <a href="${measUrl}" class="btn-measure-pill alert-pulse">🩸 سجّل القياس الآن</a>
 
@@ -1408,9 +1408,9 @@ async function loadTodayMeals() {
 
           outcomeHTML = `
 
-            <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+            <div class="u535415fe">
 
-              <span style="font-size:11px; color:#64748b;">⏳ موعد القياس: ${expectedTime}</span>
+              <span class="ud08c624e">⏳ موعد القياس: ${expectedTime}</span>
 
               <a href="${measUrl}" class="btn-measure-pill">📊 تسجيل القياس</a>
 
@@ -1438,15 +1438,15 @@ async function loadTodayMeals() {
 
           <td>${esc(m.correctionDose || 0)}U</td>
 
-          <td><strong style="color:var(--primary); font-size:15px;">${esc(m.totalDose || m.totalInsulin || 0)}U</strong></td>
+          <td><strong class="ufd87ab19">${esc(m.totalDose || m.totalInsulin || 0)}U</strong></td>
 
           <td>${outcomeHTML}</td>
 
           <td>
 
-            <button class="btn ghost sm" data-act="edit" data-slot="${esc(m.slotKey)}" style="padding:4px; font-size:12px;">✏️ تعديل</button>
+            <button class="btn ghost sm u75f0fd0c" data-act="edit" data-slot="${esc(m.slotKey)}">✏️ تعديل</button>
 
-            <button class="btn danger sm" data-act="del" data-id="${esc(m.id)}" style="padding:4px; font-size:12px;">🗑️</button>
+            <button class="btn danger sm u75f0fd0c" data-act="del" data-id="${esc(m.id)}">🗑️</button>
 
           </td>
 
@@ -1972,7 +1972,7 @@ function setupEvents() {
 
       if (els.presetItemsSummary) {
 
-        els.presetItemsSummary.innerHTML = `<b>الأصناف:</b> ${esc(summaryText)}<br><div style="margin-top:4px; color:#475569;"><b>الكارب:</b> ${fmt(state.currentMealCarbs)}g • <b>السعرات:</b> ${fmt(state.currentMealCalories, 0)} kcal</div>`;
+        els.presetItemsSummary.innerHTML = `<b>الأصناف:</b> ${esc(summaryText)}<br><div class="uf98c6eac"><b>الكارب:</b> ${fmt(state.currentMealCarbs)}g • <b>السعرات:</b> ${fmt(state.currentMealCalories, 0)} kcal</div>`;
 
       }
 
@@ -2925,7 +2925,7 @@ function appendMealAiMessage(role, text, actionData = null) {
       const estDose = round(totalNetCarbs / ctx.activeCR, 1);
 
       const itemsListHtml = normalizedItems.map(it =>
-        `<li><b>${esc(it.name)}</b>: ${esc(it.displayQtyUnit)} <span style="color:#6d28d9;font-size:11.5px;">(${it.netCarbs}g كارب)</span></li>`
+        `<li><b>${esc(it.name)}</b>: ${esc(it.displayQtyUnit)} <span class="u212ab9ac">(${it.netCarbs}g كارب)</span></li>`
       ).join('');
 
       card.innerHTML = `
@@ -3144,7 +3144,7 @@ function libCardHtml(f) {
             <div class="m-box"><span class="m-val" data-k="fiber">${libNum(mm.fiber)}${mm.fiber === null ? '' : 'g'}</span><span class="m-lbl">ألياف</span></div>
             <div class="m-box"><span class="m-val" data-k="protein">${libNum(mm.protein)}${mm.protein === null ? '' : 'g'}</span><span class="m-lbl">بروتين</span></div>
             <div class="m-box"><span class="m-val" data-k="fat">${libNum(mm.fat)}${mm.fat === null ? '' : 'g'}</span><span class="m-lbl">دهون</span></div>
-            <div class="m-box"><span class="m-val" data-k="kcal" style="color:#f59e0b">${libNum(mm.kcal, 0)}</span><span class="m-lbl">kcal</span></div>
+            <div class="m-box"><span class="m-val u2a4cda41" data-k="kcal">${libNum(mm.kcal, 0)}</span><span class="m-lbl">kcal</span></div>
           </div>
           <div class="lib-gi-row">${giHtml}</div>
         </div>

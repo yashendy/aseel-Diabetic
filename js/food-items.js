@@ -1718,17 +1718,17 @@ function renderCategoriesList() {
 
     return `
 
-      <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:13px;">
+      <div class="ueeb6cbb4">
 
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div class="u492ec04a">
 
-          <span style="font-weight:bold; color:var(--text);">${esc(cat)}</span>
+          <span class="u21992d5d">${esc(cat)}</span>
 
           ${isBase ? 
 
-            `<span style="font-size:10.5px; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:999px; font-weight:bold;">🔒 أساسية معتمدة</span>` : 
+            `<span class="uc96143a2">🔒 أساسية معتمدة</span>` : 
 
-            `<span style="font-size:10.5px; background:#fef3c7; color:#b45309; padding:2px 8px; border-radius:999px; font-weight:bold;">✨ مخصصة</span>`
+            `<span class="u5b988ea8">✨ مخصصة</span>`
 
           }
 
@@ -1736,7 +1736,7 @@ function renderCategoriesList() {
 
         ${!isBase ? `
 
-          <button class="btn ghost danger sm btn-del-cat" data-cat="${esc(cat)}" type="button" title="حذف الفئة المخصصة" style="padding:2px 8px; font-size:12px; color:#dc2626;">
+          <button class="btn ghost danger sm btn-del-cat ud90a8e2b" data-cat="${esc(cat)}" type="button" title="حذف الفئة المخصصة">
 
             🗑️ حذف
 

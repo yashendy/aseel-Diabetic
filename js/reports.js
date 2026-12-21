@@ -330,8 +330,8 @@ function fillThresholdChips() {
     <span class="chip">ارتفاع: <b>&gt; ${L.high} ${u}</b></span>
     <span class="chip">ارتفاع حرج: <b>&gt; ${L.critHigh} ${u}</b></span>
     ${childProto && childProto.limitsCustom
-      ? '<span class="chip" style="border-color:#fdba74; background:#fff7ed; color:#9a3412">⚠️ حدود مخصصة لهذا الطفل</span>'
-      : '<span class="chip" style="color:#64748b">الحدود القياسية (ISPAD/ADA)</span>'}
+      ? '<span class="chip u630fd15b">⚠️ حدود مخصصة لهذا الطفل</span>'
+      : '<span class="chip ud2abea56">الحدود القياسية (ISPAD/ADA)</span>'}
   `;
 }
 
@@ -532,7 +532,7 @@ async function renderReport() {
     const row = document.createElement('div');
     row.className = 'grid-row';
     const totalCell = `
-      <div class="cell-data" style="justify-content:center;">
+      <div class="cell-data uc157e3ce">
         ${d.dailyCarbs > 0 ? `<div class="badge-carb" title="إجمالي النشويات">${round1(d.dailyCarbs)}g</div>` : ''}
         ${(d.basalConfirmed || d.dailyBolus > 0) ? `
           <div class="badge-tresiba" title="ترسيبا (قاعدي)">${d.basalConfirmed ? `${round1(d.dailyBasal)}U` : '—'}</div>
@@ -540,11 +540,11 @@ async function renderReport() {
           ${d.basalConfirmed ? `<div class="badge-tdd" title="إجمالي الأنسولين: ترسيبا ${round1(d.dailyBasal)}U + نوفو ${round1(d.dailyBolus)}U">⚡ ${round1(d.dailyTDD)}U</div>` : `<div class="badge-incomplete" title="مجموع المسجل فقط، لا جرعة ترسيبا مسجلة لهذا اليوم">⚡ ${round1(d.dailyBolus)}U*</div>`}
         ` : ''}
         ${d.dailyCarbs === 0 && !d.basalConfirmed && d.dailyBolus === 0 ? '<span class="muted">—</span>' : ''}
-        ${(() => { if (d.key === isoLocal(new Date())) return ''; const hi = childProto?.limits?.high; const him = hi == null ? null : (childProto.unit === 'mg/dL' ? hi / MGDL_PER_MMOL : hi); const m = dayCompleteness(d, him); const red = m.primary.length ? `<div class="badge-incomplete" title="ناقص: ${esc(m.primary.join('، '))}" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;padding:2px 6px;font-size:11px;font-weight:bold;">🔴 تسجيل اليوم ناقص (خارج المقارنة)<br><span style="font-weight:normal">${esc(m.primary.join('، '))}</span></div>` : ''; const grey = m.secondary.length ? `<div style="color:#92400e;font-size:11px;" title="تنبيه فقط">⚠️ ${esc(m.secondary.join('، '))}</div>` : ''; return red + grey; })()}
+        ${(() => { if (d.key === isoLocal(new Date())) return ''; const hi = childProto?.limits?.high; const him = hi == null ? null : (childProto.unit === 'mg/dL' ? hi / MGDL_PER_MMOL : hi); const m = dayCompleteness(d, him); const red = m.primary.length ? `<div class="badge-incomplete ua0e021e2" title="ناقص: ${esc(m.primary.join('، '))}">🔴 تسجيل اليوم ناقص (خارج المقارنة)<br><span class="u9aa76ee8">${esc(m.primary.join('، '))}</span></div>` : ''; const grey = m.secondary.length ? `<div class="uaa516c60" title="تنبيه فقط">⚠️ ${esc(m.secondary.join('، '))}</div>` : ''; return red + grey; })()}
       </div>`;
 
     row.innerHTML = `
-      <div class="grid-cell" style="font-weight:bold; color:#475569;">${formatDate(d.date)}</div>
+      <div class="grid-cell u93c9df6c">${formatDate(d.date)}</div>
       <div class="grid-cell col-total">${totalCell}</div>
       ` +
       ['NIGHT_AM','FASTING','PRE_BREAKFAST','POST_BREAKFAST','PRE_LUNCH','POST_LUNCH','PRE_DINNER','POST_DINNER','SNACK','BEDTIME','DURING_SLEEP']
@@ -975,7 +975,7 @@ async function runCompare() {
 function spotOnlyInsufficiency(valid, L, unit) {
   const lows = valid.filter(x => x.val < L.low).length;
   const highs = valid.filter(x => x.val > L.high).length;
-  return `<div style="grid-column:1/-1; padding:14px; color:#334155; line-height:1.9;">
+  return `<div class="u0f46a57e">
     <b>التحليل الذكي غير معروض لهذه الفترة.</b> القراءات الحالية متفرقة وليست بيانات حساس مستمر، فلا تكفي لاستخراج أنماط أو تقييمات.<br>
     <span class="muted">عدد القراءات: ${valid.length} • تحت ${L.low} ${unit}: ${lows} • فوق ${L.high} ${unit}: ${highs}. التفاصيل في سجل القياسات، والقرار العلاجي للطبيب.</span>
   </div>`;
@@ -986,7 +986,7 @@ function buildAI(list, unit, days = []) {
   const patt = [];
   const valid = list.filter(x => x.val !== null);
   if (valid.length === 0) {
-    $('aiTable').innerHTML = `<div style="grid-column:1/-1; padding:15px; text-align:center; color:#64748b;">لا توجد بيانات كافية للتحليل الذكي</div>`;
+    $('aiTable').innerHTML = `<div class="u747d45b5">لا توجد بيانات كافية للتحليل الذكي</div>`;
     return;
   }
   if (!coverageVerified(valid)) {
@@ -1096,14 +1096,14 @@ function buildAI(list, unit, days = []) {
 
   const uniquePatt = Array.from(new Set(patt.map(p => JSON.stringify(p)))).map(str => JSON.parse(str));
   aiTable.innerHTML = `
-    <div style="font-weight:bold; background:#f1f5f9; padding:8px; border-radius: 0 8px 0 0;">النمط</div>
-    <div style="font-weight:bold; background:#f1f5f9; padding:8px;">الوصف</div>
-    <div style="font-weight:bold; background:#f1f5f9; padding:8px;">التوصية الطبية والسبب المحتمل</div>
-    <div style="font-weight:bold; background:#f1f5f9; padding:8px; border-radius: 8px 0 0 0;">مستوى الأهمية</div>
+    <div class="ua6c1df82">النمط</div>
+    <div class="u3d028b3c">الوصف</div>
+    <div class="u3d028b3c">التوصية الطبية والسبب المحتمل</div>
+    <div class="ue50a9bdc">مستوى الأهمية</div>
   ` + uniquePatt.map(p => `
     <div style="font-weight:bold; color:${p.color}">${p.name}</div>
-    <div style="font-size:13px;">${p.desc}</div>
-    <div style="font-size:13px; color:#2563eb;">${p.rec}</div>
+    <div class="ub84c7dfa">${p.desc}</div>
+    <div class="u8bd3df8b">${p.rec}</div>
     <div style="font-size:13px; font-weight:bold; color:${p.color}">${p.conf}</div>
   `).join('');
 }
@@ -1187,17 +1187,17 @@ function measurementCardHTML(v, unit, isLatest = false) {
     time = v.when.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
   }
   const method = x.measureMethod === 'sensor' ? '📡 حساس' : x.measureMethod === 'blood' ? '🩸 وخز' : '';
-  const latestBadge = (isLatest && !x.doseOnly) ? `<span style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700;">⚡ أحدث قياس مسجل</span>` : '';
+  const latestBadge = (isLatest && !x.doseOnly) ? `<span class="u0a978c34">⚡ أحدث قياس مسجل</span>` : '';
 
-  let html = `<div class="md-card ${isLatest ? 'is-latest' : ''}"><div class="md-card-head"><span class="md-time">🕒 ${esc(time || '—')}</span> <div style="display:flex; align-items:center; gap:6px;">${latestBadge}<span class="md-method">${method}</span></div></div>`;
-  if (x.doseOnly) html += `<div class="md-muted" style="margin:4px 0;">💉 جرعة مسجلة بدون قياس سكر</div>`;
+  let html = `<div class="md-card ${isLatest ? 'is-latest' : ''}"><div class="md-card-head"><span class="md-time">🕒 ${esc(time || '—')}</span> <div class="u8834a2d0">${latestBadge}<span class="md-method">${method}</span></div></div>`;
+  if (x.doseOnly) html += `<div class="md-muted u1ebab301">💉 جرعة مسجلة بدون قياس سكر</div>`;
   if (v.val !== null) {
     html += `<div class="md-bg-row"><span class="md-bg ${classFor(v.val, unit)}">${esc(v.val)} <small>${esc(unit)}</small></span><span class="md-state">${stateText(v.val, unit)}</span></div>`;
   }
 
   if (x.hypoTreatment) html += `<div class="md-box md-hypo"><b>🧃 علاج الهبوط</b><div>${esc(x.hypoTreatment)}</div></div>`;
 
-  if (x.bgTime && v.val !== null) html += `<div class="md-muted" style="margin:2px 0;">🩸 وقت قياس السكر: ${esc(x.bgTime)}</div>`;
+  if (x.bgTime && v.val !== null) html += `<div class="md-muted u5a467a26">🩸 وقت قياس السكر: ${esc(x.bgTime)}</div>`;
   const carbDose = num(x.carbDose), corr = num(x.correctionDose), earlier = num(x.earlierCorrectionDose);
   const total = num(x.totalDose ?? x.totalInsulin ?? x.dose), iob = num(x.iobUsed);
   const isMeal = !!(x.mealSaved || num(x.carbs) > 0 || carbDose > 0);
@@ -1251,7 +1251,7 @@ function detailHTML(day, slot, unit) {
   return {
     title: SLOT_FULL[slot] || esc(slot),
     sub: `${formatDate(day.date)}${sorted.length > 1 ? ` — مكتبة القياسات المسجلة (${sorted.length} قياسات)` : ''}`,
-    body: sorted.map((v, idx) => (slot === 'NIGHT_AM' ? `<div class="md-sub" style="margin:6px 2px 2px;font-weight:700;">${esc(SLOT_LABEL[v.slot] || v.slot)}</div>` : '') + measurementCardHTML(v, unit, slot !== 'NIGHT_AM' && idx === 0 && sorted.length > 1)).join('')
+    body: sorted.map((v, idx) => (slot === 'NIGHT_AM' ? `<div class="md-sub u9ce6ba62">${esc(SLOT_LABEL[v.slot] || v.slot)}</div>` : '') + measurementCardHTML(v, unit, slot !== 'NIGHT_AM' && idx === 0 && sorted.length > 1)).join('')
   };
 }
 

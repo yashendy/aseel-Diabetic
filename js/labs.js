@@ -565,13 +565,13 @@ function renderDueTracker(allDocs) {
           </div>
           <span class="dc-badge ${badgeClass}">${badgeText}</span>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div class="u7904c988">
           <span class="dc-freq">${cat.freqText}</span>
-          <span style="font-size:11.5px; color:#2563eb; font-weight:600;">${cat.target}</span>
+          <span class="ucb585984">${cat.target}</span>
         </div>
         <div class="dc-body">
           <div>آخر نتيجة: <b>${item ? esc(item.val) : 'لا توجد بيانات'}</b></div>
-          <div class="tiny" style="color:#64748b;">${subText}</div>
+          <div class="tiny ud114d319">${subText}</div>
         </div>
       </div>
     `;
@@ -720,7 +720,7 @@ async function loadHistory(uid, childId, childName){
   const allDocs = [];
 
   if (sn.empty){
-    historyBody.innerHTML = `<tr><td colspan="4" class="muted" style="text-align: center; padding: 20px;">لا توجد سجلات سابقة</td></tr>`;
+    historyBody.innerHTML = `<tr><td colspan="4" class="muted u31d7b11e">لا توجد سجلات سابقة</td></tr>`;
     renderDueTracker([]);
     renderHbA1cTrend([]);
     return;
@@ -737,9 +737,9 @@ async function loadHistory(uid, childId, childName){
       <td>${fmt(when)}</td>
       <td style="font-weight: bold; color: ${v?.hba1c?.value >= 7 ? '#ef4444' : '#15803d'}">${v?.hba1c?.value!=null ? Number(v.hba1c.value).toFixed(1)+'%' : '—'}</td>
       <td>${esc(v?.hba1c?.note ?? '—')}</td>
-      <td style="text-align: center;">
-        <div class="row" style="justify-content: center;">
-          <button class="btn small ghost act-open" style="border-color:#cbd5e1;">📄 PDF</button>
+      <td class="ucdd8ca06">
+        <div class="row u95f7f0d8">
+          <button class="btn small ghost act-open u3c671c62">📄 PDF</button>
           <button class="btn small secondary act-edit">✏️ تعديل</button>
           ${isDoctorView ? '' : '<button class="btn small danger act-del">🗑️ حذف</button>'}
         </div>

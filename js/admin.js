@@ -315,7 +315,7 @@ async function loadChildren() {
     filterChildrenTable();
   } catch (e) {
     console.error("Error loading children:", e);
-    if ($('childrenTbody')) $('childrenTbody').innerHTML = `<tr><td colspan="3" style="text-align:center; padding:15px; color:var(--muted);">لا توجد بيانات أطفال متاحة حالياً.</td></tr>`;
+    if ($('childrenTbody')) $('childrenTbody').innerHTML = `<tr><td colspan="3" class="uf981571f">لا توجد بيانات أطفال متاحة حالياً.</td></tr>`;
   }
 }
 
@@ -355,7 +355,7 @@ function renderPendingDoctors() {
   if (!tbody) return;
   tbody.innerHTML = '';
   if (!ALL_DOCTORS_PENDING.length) { 
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted);">لا يوجد أطباء بانتظار الاعتماد.</td></tr>`; 
+    tbody.innerHTML = `<tr><td colspan="4" class="u40925688">لا يوجد أطباء بانتظار الاعتماد.</td></tr>`; 
     return; 
   }
   
@@ -363,14 +363,14 @@ function renderPendingDoctors() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>
-        <div style="font-weight:bold;">${escapeHtml(d.name || '—')}</div>
-        <div style="font-size:12px; color:var(--muted); margin-top:2px;">🏥 ${escapeHtml(d.center)}</div>
+        <div class="u043cdaec">${escapeHtml(d.name || '—')}</div>
+        <div class="u7459e625">🏥 ${escapeHtml(d.center)}</div>
       </td>
       <td>${escapeHtml(d.email)}</td>
       <td><span class="badge warn">جديد</span></td>
-      <td style="text-align:center;">
+      <td class="u539b047e">
         <button class="btn primary btn-sm" data-act="approve">✅ اعتماد</button>
-        <button class="btn-sm btn-danger-outline" style="margin-inline-start:6px;" data-act="reject">❌ رفض</button>
+        <button class="btn-sm btn-danger-outline u79b9b3bc" data-act="reject">❌ رفض</button>
       </td>`;
     // لا onclick مضمّن: بيانات الطبيب لا تدخل أبداً في سياق JavaScript
     tr.querySelector('[data-act="approve"]').addEventListener('click', () => window.approveDoctor(d.uid));
@@ -384,7 +384,7 @@ function renderApprovedDoctors(list) {
   if (!tbody) return;
   tbody.innerHTML = '';
   if (!list.length) { 
-    tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:var(--muted);">لا يوجد أطباء معتمدين.</td></tr>`; 
+    tbody.innerHTML = `<tr><td colspan="2" class="u40925688">لا يوجد أطباء معتمدين.</td></tr>`; 
     return; 
   }
   
@@ -393,15 +393,15 @@ function renderApprovedDoctors(list) {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>
-        <div style="font-weight:bold; font-size:15px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+        <div class="ub93b8ba4">
           <span>${escapeHtml(d.name)}</span>
           <button type="button" class="btn-sm btn-danger-outline" title="إلغاء اعتماد الطبيب" data-act="revoke">إلغاء الاعتماد</button>
         </div>
-        <div style="font-size:12px; color:var(--muted); margin-top:4px;">🏥 ${escapeHtml(d.center)}</div>
-        <div style="font-size:11px; color:var(--success); margin-top:3px; font-weight:bold;">👶 المرضى المسندين: <b>${patientCount}</b></div>
+        <div class="uef2d7f37">🏥 ${escapeHtml(d.center)}</div>
+        <div class="udf5d8519">👶 المرضى المسندين: <b>${patientCount}</b></div>
       </td>
-      <td style="text-align:center; vertical-align:middle;">
-        <input type="radio" name="doctorPick" value="${escapeHtml(d.uid)}" data-name="${escapeHtml(d.name||'')}" data-email="${escapeHtml(d.email||'')}" style="transform: scale(1.4); cursor:pointer;">
+      <td class="uf6e3cddb">
+        <input type="radio" name="doctorPick" value="${escapeHtml(d.uid)}" data-name="${escapeHtml(d.name||'')}" data-email="${escapeHtml(d.email||'')}" class="ud1abbd74">
       </td>
     `;
     tr.querySelector('[data-act="revoke"]').addEventListener('click', () => window.revokeDoctorApproval(d.uid, d.name));
@@ -425,7 +425,7 @@ function renderChildrenTable(list) {
   if (!tbody) return;
   tbody.innerHTML = '';
   if (!list.length) { 
-    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--muted); padding:20px;">لا توجد بيانات مطابقة للفلتر المحدد.</td></tr>`; 
+    tbody.innerHTML = `<tr><td colspan="3" class="u56fbea67">لا توجد بيانات مطابقة للفلتر المحدد.</td></tr>`; 
     return; 
   }
   
@@ -433,28 +433,28 @@ function renderChildrenTable(list) {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>
-        <div style="font-weight:bold; font-size:15px;">${escapeHtml(c.name)}</div>
-        <div style="font-size:12px; color:var(--muted); margin-top:3px;">ولي الأمر: ${escapeHtml(c.parentName || 'غير مسجل')}${c.parentPhone ? ` — 📞 <span dir="ltr">${escapeHtml(c.parentPhone)}</span>` : ''}</div>
-        ${c.civilId ? `<div style="font-size:12px; color:var(--muted); margin-top:3px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div class="ube4c256e">${escapeHtml(c.name)}</div>
+        <div class="uac677e03">ولي الأمر: ${escapeHtml(c.parentName || 'غير مسجل')}${c.parentPhone ? ` — 📞 <span dir="ltr">${escapeHtml(c.parentPhone)}</span>` : ''}</div>
+        ${c.civilId ? `<div class="u71ea53f2">
           <span>🪪 الرقم المدني:</span>
-          <span class="civil-val" dir="ltr" data-civil="${escapeHtml(c.civilId)}" data-shown="0" style="font-family:ui-monospace,Consolas,monospace; letter-spacing:1px; font-weight:700; color:var(--text);">${escapeHtml(maskCivil(c.civilId))}</span>
+          <span class="civil-val u30e3917d" dir="ltr" data-civil="${escapeHtml(c.civilId)}" data-shown="0">${escapeHtml(maskCivil(c.civilId))}</span>
           <button type="button" class="btn-sm" data-act="toggle-civil">إظهار</button>
         </div>` : ''}
         ${c.assignedDoctor ? `
-          <div style="font-size:12px; color:var(--primary); margin-top:5px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div class="ud9e7d21f">
             <span>👨‍⚕️ <b>${escapeHtml(c.assignedDoctorName || 'طبيب مسند')}</b></span>
             <button type="button" class="btn-sm btn-danger-outline" data-act="unassign">فك الارتباط ✕</button>
           </div>
-        ` : `<div style="font-size:11px; color:var(--warn); margin-top:4px;">⏳ لم يتم إسناد طبيب بعد</div>`}
+        ` : `<div class="u7deabcd4">⏳ لم يتم إسناد طبيب بعد</div>`}
       </td>
       <td>
-        <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-start;">
+        <div class="u0c997b87">
           ${c.consent ? '<span class="badge">✅ مُصرّح بالمشاركة</span>' : '<span class="badge err">❌ غير مُصرّح</span>'}
-          ${c.assignedDoctor ? `<span class="badge" style="background:rgba(59,130,246,0.15);color:var(--primary);border-color:var(--primary);">🔗 مسند</span>` : '<span class="badge warn">حُر</span>'}
+          ${c.assignedDoctor ? `<span class="badge ue35629f1">🔗 مسند</span>` : '<span class="badge warn">حُر</span>'}
         </div>
       </td>
-      <td style="text-align:center; vertical-align:middle;">
-        <input type="radio" name="childPick" value="${escapeHtml(`${c.parentId}|${c.childId}`)}" data-name="${escapeHtml(c.name||'')}" style="transform: scale(1.4); cursor:pointer;">
+      <td class="uf6e3cddb">
+        <input type="radio" name="childPick" value="${escapeHtml(`${c.parentId}|${c.childId}`)}" data-name="${escapeHtml(c.name||'')}" class="ud1abbd74">
       </td>
     `;
     tr.querySelector('[data-act="toggle-civil"]')?.addEventListener('click', (e) => toggleCivil(e.currentTarget));

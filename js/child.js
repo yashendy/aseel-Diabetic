@@ -133,7 +133,7 @@ async function renderGlucoseSparkline(uid, child){
   const snap = await getDocs(query(ref, orderBy('when','desc'), limit(50)));
 
   if(snap.empty){
-    container.innerHTML = '<p style="color:#94a3b8;font-size:13px;padding:12px 0;text-align:center">لا توجد قراءات مسجلة بعد. ابدأ بتسجيل أول قراءة اليوم!</p>';
+    container.innerHTML = '<p class="u03824b53">لا توجد قراءات مسجلة بعد. ابدأ بتسجيل أول قراءة اليوم!</p>';
     return;
   }
 
@@ -151,7 +151,7 @@ async function renderGlucoseSparkline(uid, child){
   }).filter(p=>p.val != null && !isNaN(p.val) && p.when).reverse();
 
   if(!points.length){
-    container.innerHTML = '<p style="color:#94a3b8;font-size:13px;padding:8px 0;text-align:center">لا توجد قراءات صالحة للعرض</p>';
+    container.innerHTML = '<p class="u58fd7644">لا توجد قراءات صالحة للعرض</p>';
     return;
   }
 
@@ -180,9 +180,9 @@ async function renderGlucoseSparkline(uid, child){
   const tir = Math.round(inRange / relevantPoints.length * 100);
 
   container.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span style="font-size:14px;font-weight:700;color:#0f172a">📊 تحليل الجلوكوز الحي</span>
+    <div class="u3047c195">
+      <div class="u747a392f">
+        <span class="ucd8c5177">📊 تحليل الجلوكوز الحي</span>
         <span style="background:${gs?.color??'#10b981'}22;color:${gs?.color??'#10b981'};border:1px solid ${gs?.color??'#10b981'}55;
               padding:3px 12px;border-radius:999px;font-size:13px;font-weight:700">
           آخر قراءة: ${last.val} ${unit} (${gs?.label??''}) • ${timeAgoText}
@@ -190,26 +190,26 @@ async function renderGlucoseSparkline(uid, child){
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px">
-      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px;text-align:center">
-        <div style="font-size:18px;font-weight:800;color:#0f172a">${todayAvg}</div>
-        <div style="font-size:11px;color:#64748b">${todayVals.length ? 'متوسط اليوم' : 'المتوسط العام'} (${unit})</div>
+    <div class="ud4f05964">
+      <div class="uf9d00697">
+        <div class="u69be9569">${todayAvg}</div>
+        <div class="ub432e682">${todayVals.length ? 'متوسط اليوم' : 'المتوسط العام'} (${unit})</div>
       </div>
-      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px;text-align:center">
-        <div style="font-size:18px;font-weight:800;color:#15803d">${tir}%</div>
-        <div style="font-size:11px;color:#64748b">داخل النطاق (TIR)</div>
+      <div class="u1cfa6479">
+        <div class="u4d1200db">${tir}%</div>
+        <div class="ub432e682">داخل النطاق (TIR)</div>
       </div>
-      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:10px;text-align:center">
-        <div style="font-size:18px;font-weight:800;color:#1e40af">${minVal}</div>
-        <div style="font-size:11px;color:#64748b">الأدنى (${unit})</div>
+      <div class="u6ea01e15">
+        <div class="u820c5abb">${minVal}</div>
+        <div class="ub432e682">الأدنى (${unit})</div>
       </div>
-      <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px;text-align:center">
-        <div style="font-size:18px;font-weight:800;color:#9a3412">${maxVal}</div>
-        <div style="font-size:11px;color:#64748b">الأعلى (${unit})</div>
+      <div class="u7df446a0">
+        <div class="uea8c2f18">${maxVal}</div>
+        <div class="ub432e682">الأعلى (${unit})</div>
       </div>
     </div>
 
-    <div style="position:relative;height:120px;width:100%">
+    <div class="u8f817dcc">
       <canvas id="glucoseSparkCanvas"></canvas>
     </div>
   `;

@@ -137,7 +137,7 @@ async function loadChildSettings() {
     if ($('therapyChips')) {
       $('therapyChips').innerHTML =
         `<span class="chip">🎯 الهدف: ${esc(therapy.target ?? '—')}</span><span class="chip">💉 التصحيحي: ${esc(therapy.CF ?? '—')}</span><span class="chip">📊 ${esc(therapy.unit)}</span>` +
-        (therapy.missing.length ? `<span class="chip" style="background:#fef2f2;color:#991b1b;">⚠️ ناقص: ${esc(therapy.missing.join('، '))}</span>` : '');
+        (therapy.missing.length ? `<span class="chip u6292d66f">⚠️ ناقص: ${esc(therapy.missing.join('، '))}</span>` : '');
     }
 
     const isDoctor = parentId !== currentUser?.uid;
@@ -439,7 +439,7 @@ async function saveMeasurement() {
 
       const mealUrl = `meals.html?child=${encodeURIComponent(childId)}&bg=${encodeURIComponent(rawVal)}&unit=${encodeURIComponent(selectedUnit)}&slot=${encodeURIComponent(slotKey)}&date=${encodeURIComponent(day)}&time=${encodeURIComponent(time)}`;
 
-      toast(`تم الحفظ بنجاح! ✔️ <a href="${mealUrl}" style="color:#60a5fa; text-decoration:underline; font-weight:bold; margin-right:8px;">🍽️ تسجيل وجبة بهذه القراءة ➔</a>`, 6000);
+      toast(`تم الحفظ بنجاح! ✔️ <a href="${mealUrl}" class="uc2f53a18">🍽️ تسجيل وجبة بهذه القراءة ➔</a>`, 6000);
 
     } else {
 
@@ -533,15 +533,15 @@ function renderTimeline(dataArray) {
 
       detailsHTML = `<div class="tl-details mt-10">`;
 
-      if (m.hypoTreatment) detailsHTML += `<div class="tl-detail-item"><span>🧃 علاج هبوط</span><b style="color:#b45309;">${esc(m.hypoTreatment)}</b></div>`;
+      if (m.hypoTreatment) detailsHTML += `<div class="tl-detail-item"><span>🧃 علاج هبوط</span><b class="ue04aeda4">${esc(m.hypoTreatment)}</b></div>`;
 
-      if (m.correctionDose) detailsHTML += `<div class="tl-detail-item"><span>💧 تصحيح</span><b style="color:#ef4444;">${esc(m.correctionDose)} U</b></div>`;
+      if (m.correctionDose) detailsHTML += `<div class="tl-detail-item"><span>💧 تصحيح</span><b class="u25cb8a6a">${esc(m.correctionDose)} U</b></div>`;
 
       if (m.carbs) detailsHTML += `<div class="tl-detail-item"><span>🍔 كارب وجبة</span><b>${esc(m.carbs)}g</b></div>`;
 
       if (m.mealDose) detailsHTML += `<div class="tl-detail-item"><span>💉 جرعة أكل</span><b>${esc(m.mealDose)} U</b></div>`;
 
-      if (m.totalDose) detailsHTML += `<div class="tl-detail-item" style="border-right:2px solid #cbd5e1; padding-right:10px;"><span>⚡ الإجمالي</span><b style="color:#2563eb;">${esc(m.totalDose)} U</b></div>`;
+      if (m.totalDose) detailsHTML += `<div class="tl-detail-item u04a41a99"><span>⚡ الإجمالي</span><b class="ud8c2db59">${esc(m.totalDose)} U</b></div>`;
 
       detailsHTML += `</div>`;
 
@@ -571,7 +571,7 @@ function renderTimeline(dataArray) {
 
         const diffColor = (diff > 50) ? '#ea580c' : (diff < 0) ? '#10b981' : '#166534';
 
-        diffBadgeHTML = `<div class="tl-diff-badge" style="margin-top:6px;"><span>📊 الفارق عن قبل الأكل:</span><b style="color:${diffColor};">${diffSign} ${therapy.unit}</b></div>`;
+        diffBadgeHTML = `<div class="tl-diff-badge uff6eee77"><span>📊 الفارق عن قبل الأكل:</span><b style="color:${diffColor};">${diffSign} ${therapy.unit}</b></div>`;
 
       }
 
@@ -609,7 +609,7 @@ function renderTimeline(dataArray) {
 
         <div class="tl-head"><div><span class="tl-time">🕒 ${esc(mTime)}</span> | <span class="tl-slot">${esc(slotName)}</span></div><button class="icon-btn del-btn" data-id="${esc(m.id)}" data-meal="${(m.carbs > 0 || m.totalDose > 0) ? '1' : ''}">🗑️</button></div>
 
-        ${m.doseOnly ? `<div class="tl-body"><div style="font-size:15px; font-weight:800;">💉 جرعة بدون قياس سكر${m.reportSlot ? " · " + esc(SLOT_NAMES[m.reportSlot] || m.reportSlot) : ""}</div></div>` : `<div class="tl-body"><div class="tl-bg ${css.bg}">${esc(m.value)} <span style="font-size:14px;">${esc(mUnit)}</span></div><div style="font-size:13px; font-weight:bold;">${css.text}</div></div>`}
+        ${m.doseOnly ? `<div class="tl-body"><div class="u4aa6b089">💉 جرعة بدون قياس سكر${m.reportSlot ? " · " + esc(SLOT_NAMES[m.reportSlot] || m.reportSlot) : ""}</div></div>` : `<div class="tl-body"><div class="tl-bg ${css.bg}">${esc(m.value)} <span class="u6c3ca254">${esc(mUnit)}</span></div><div class="u2026714c">${css.text}</div></div>`}
 
         ${diffBadgeHTML}
 
