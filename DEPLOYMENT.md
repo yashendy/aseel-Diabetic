@@ -52,3 +52,49 @@ npx -y firebase-tools@latest deploy --only functions:<name> --project aseel-stag
   أخطاء `FAILED_PRECONDITION` حتى تُصدَّر فهارس الإنتاج كاملة.
 - مفاتيح AI على التجربة قيم وهمية معطلة؛ المساعد الذكي لا
   يعمل على Staging حتى قرار منفصل.
+
+## إشعارات التنبيه من الخادم (FCM)
+
+تذكير فقط وليس جهاز إنذار؛ النص بلا أرقام ولا أسماء. المستلمون: ولي الأمر
+ومقدمو الرعاية (viewer/logger). **الطبيب لا يستلم إشعارات.** التفعيل برضا
+المستخدم على كل جهاز من لوحة 🔔 في صفحتي الطفل والقياسات.
+
+مكوّناتها: `functions/push-logic.js` (المنطق) و`notifyOutOfRange` (عند تسجيل
+قياس) و`notifyReviewDue` (يوميًا 07:00 UTC) و`js/push.js` و`sw.js` وقواعد
+`users/{uid}/pushTokens`. حالة الحد في `parents/.../children/.../private/pushState`
+(الخادم وحده، لا يصلها أي عميل).
+
+### الإعداد لمرة واحدة لكل بيئة (قبل التفعيل)
+
+1. Firebase Console ← Project settings ← Cloud Messaging ← Web Push certificates
+   ← Generate key pair، وانسخ المفتاح **العام**.
+2. ضعه في `js/env-config.js` (`STAGING_VAPID_KEY` للتجربة، و`PRODUCTION_VAPID_KEY`
+   للإنتاج لاحقًا). فارغ = الميزة معطلة على هذه البيئة وتظهر رسالة توضح ذلك.
+
+### النشر على التجربة أولًا
+
+```
+npx -y firebase-tools@latest deploy --only firestore:rules --project aseel-staging
+npx -y firebase-tools@latest deploy --only firestore:indexes --project aseel-staging
+npx -y firebase-tools@latest deploy --only functions:notifyOutOfRange,functions:notifyReviewDue --project aseel-staging
+npx -y firebase-tools@latest deploy --only hosting --project aseel-staging
+```
+
+عند `firestore:indexes` قد يسأل الـCLI عن فهارس موجودة في المشروع وليست في الملف:
+**أجب لا (لا تحذف شيئًا)**. الإضافة الوحيدة المطلوبة فهرس المجموعات
+`children.settingsReviewDate` (تعديل `fieldOverrides` في `firestore.indexes.json`).
+
+### فحص الدخان (بيانات وهمية فقط)
+
+1. فعّل الإشعارات من 🔔 على جهازين: حساب ولي أمر وحساب شريك (viewer).
+2. سجّل قياسًا خارج المدى من الولي: يصل إشعار الشريك فقط (من سجّل لا يُنبَّه).
+3. سجّل قياسًا آخر خلال ساعتين: لا إشعار جديد (الحد).
+4. اربط طبيبًا بموافقة مفعّلة: الطبيب لا يصله شيء.
+5. أوقف الإشعارات من 🔔: لا يصل شيء، ورمز الجهاز يُحذف.
+6. ضع `settingsReviewDate` لغد/اليوم لطفل وهمي وشغّل `notifyReviewDue` من Console
+   (Cloud Scheduler ← Force run): يصل تذكير المراجعة مرة واحدة.
+
+### التراجع
+
+`firebase functions:delete notifyOutOfRange notifyReviewDue --project <المشروع>`
+ثم إعادة نشر hosting من commit سابق. الرموز المخزنة تبقى خاملة ولا تؤثر على البيانات.

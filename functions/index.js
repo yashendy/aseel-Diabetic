@@ -14,10 +14,15 @@
  *   وكيل آمن لاستدعاء Gemini. المفتاح محفوظ في Secret Manager ولا يصل للمتصفح.
  *   يتحقق من تسجيل الدخول، ويقيّد حجم الطلب، ويطبّق حدّاً لكل مستخدم (ساعة/يوم).
  *
+ * notifyOutOfRange / notifyReviewDue:
+ *   إشعارات تنبيه (تذكير فقط) لولي الأمر ومقدمي الرعاية، حتى والتطبيق مقفول.
+ *   الطبيب لا يستلم أبدًا. النص بلا أرقام ولا أسماء (functions/push-logic.js).
+ *
  * ملاحظة خصوصية: لا نسجّل أسماء الأطفال ولا نصوص المحادثات في السجلات.
  */
 
-const { onDocumentWritten } = require("firebase-functions/v2/firestore");
+const { onDocumentWritten, onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const { setGlobalOptions } = require("firebase-functions/v2");
@@ -26,6 +31,7 @@ const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { getAuth } = require("firebase-admin/auth");
+const { getMessaging } = require("firebase-admin/messaging");
 
 const {
   doctorOf,
@@ -43,6 +49,7 @@ const { deleteChildCascade, DeleteChildError } = require("./delete-child");
 const { deleteParentAccount } = require("./delete-account");
 const { deleteDoctorAccount } = require("./delete-doctor-account");
 const { matchTopic, searchPubMed } = require("./pubmed");
+const push = require("./push-logic");
 
 // المفتاح: firebase functions:secrets:set GEMINI_API_KEY
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
@@ -359,5 +366,114 @@ exports.deleteDoctorAccount = onCall(
       logger.error(`deleteDoctorAccount failed: ${e && e.message}`);
       throw new HttpsError("internal", "تعذّر إتمام حذف الحساب. أعد المحاولة وسيكمل من حيث توقف.");
     }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────
+// إشعارات التنبيه (FCM). تذكير فقط وليس جهاز إنذار.
+//   رموز الأجهزة: users/{uid}/pushTokens/{id} (يكتبها صاحبها بموافقته على جهازه)
+//   حالة الحد: parents/{pid}/children/{cid}/private/pushState (الخادم وحده)
+// ─────────────────────────────────────────────────────────────────────
+
+// يحجز الإرسال بمعاملة لمنع التكرار؛ يرجع true لو يجوز الإرسال الآن
+async function claimPush(stateRef, kind, key, nowMs) {
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(stateRef);
+    const s = snap.exists ? snap.data() : {};
+    if (kind === "out") {
+      if (!push.capAllows(s.lastOut, nowMs)) return false;
+      tx.set(stateRef, { ...s, lastOut: nowMs });
+      return true;
+    }
+    const review = { ...(s.review || {}) };
+    if (review[key]) return false;
+    review[key] = nowMs;
+    const keep = Object.keys(review).sort().slice(-6); // حالة صغيرة
+    tx.set(stateRef, { ...s, review: Object.fromEntries(keep.map((k) => [k, review[k]])) });
+    return true;
+  });
+}
+
+// أجهزة المستلمين التي فعّلت هذا النوع وخارج ساعات الهدوء
+async function pushTargets(uids, kind, nowMs) {
+  const targets = [];
+  for (const uid of uids) {
+    const snap = await db.collection(`users/${uid}/pushTokens`).get();
+    snap.forEach((d) => {
+      const t = d.data();
+      if (push.tokenWants(t, kind, nowMs)) targets.push({ ref: d.ref, token: t.token });
+    });
+  }
+  return targets;
+}
+
+// بيانات فقط (النوع والوسم)؛ الـ Service Worker يبني النص الآمن محليًا
+async function sendPush(targets, kind) {
+  let sent = 0, removed = 0;
+  for (let i = 0; i < targets.length; i += 500) {
+    const chunk = targets.slice(i, i + 500);
+    const res = await getMessaging().sendEachForMulticast({
+      tokens: chunk.map((t) => t.token),
+      data: { type: kind, tag: `aseel-${kind}` },
+      webpush: { headers: { Urgency: "high", TTL: "3600" } },
+    });
+    for (let j = 0; j < res.responses.length; j++) {
+      const r = res.responses[j];
+      if (r.success) { sent++; continue; }
+      if (push.isDeadTokenError(r.error && r.error.code)) {
+        await chunk[j].ref.delete().catch(() => {});
+        removed++;
+      }
+    }
+  }
+  return { sent, removed };
+}
+
+exports.notifyOutOfRange = onDocumentCreated(
+  "parents/{parentId}/children/{childId}/measurements/{measurementId}",
+  async (event) => {
+    const m = event.data && event.data.data();
+    const nowMs = Date.now();
+    if (!push.shouldAlertOut(m, nowMs)) return;
+
+    const { parentId, childId } = event.params;
+    const childRef = db.doc(`parents/${parentId}/children/${childId}`);
+    const childSnap = await childRef.get();
+    if (!childSnap.exists) return;
+
+    const uids = push.recipientsOf(parentId, childSnap.data(), m.createdBy);
+    const targets = await pushTargets(uids, "out", nowMs);
+    if (!targets.length) return;
+
+    const ok = await claimPush(childRef.collection("private").doc("pushState"), "out", "", nowMs);
+    if (!ok) { logger.info("out alert capped"); return; }
+
+    const r = await sendPush(targets, "out");
+    logger.info("out alert sent", r); // بلا معرّفات ولا قيم
+  }
+);
+
+// يوميًا 07:00 UTC = 10:00 بتوقيت الكويت (نفس "من 10:00" في js/alerts.js)
+exports.notifyReviewDue = onSchedule(
+  { schedule: "0 7 * * *", timeZone: "UTC", timeoutSeconds: 300, memory: "256MiB" },
+  async () => {
+    const nowMs = Date.now();
+    const today = new Date(nowMs).toISOString().slice(0, 10);
+    const tomorrow = push.addDays(today, 1);
+    const snap = await db.collectionGroup("children")
+      .where("settingsReviewDate", "in", [today, tomorrow]).get();
+    let sentTotal = 0;
+    for (const d of snap.docs) {
+      const child = d.data();
+      const kind = push.reviewKind(child.settingsReviewDate, today);
+      if (!kind || !d.ref.parent.parent) continue;
+      const parentId = d.ref.parent.parent.id;
+      const targets = await pushTargets(push.recipientsOf(parentId, child, null), "review", nowMs);
+      if (!targets.length) continue;
+      const key = `${child.settingsReviewDate}:${kind}`;
+      if (!(await claimPush(d.ref.collection("private").doc("pushState"), "review", key, nowMs))) continue;
+      sentTotal += (await sendPush(targets, "review")).sent;
+    }
+    logger.info("review reminders done", { children: snap.size, sent: sentTotal });
   }
 );

@@ -39,6 +39,11 @@ export const STAGING_FIREBASE_CONFIG = Object.freeze({
 // فارغ = لا تهيئة App Check على مضيف التجربة حتى يُضبط هناك.
 export const STAGING_APP_CHECK_SITE_KEY = "6Le2RkwuAAAAAKxDs6uw-I3DtrW2i8rpm9am72R5";
 
+// مفتاح VAPID العام لإشعارات الويب (Firebase Console ← Cloud Messaging ← Web Push certificates).
+// مفتاح عام غير سري. فارغ = الإشعارات من الخادم غير مفعّلة على هذه البيئة.
+export const PRODUCTION_VAPID_KEY = "";
+export const STAGING_VAPID_KEY = "";
+
 export function isStagingHostname(hostname) {
   return STAGING_HOSTNAMES.includes(String(hostname || '').toLowerCase());
 }
@@ -51,6 +56,7 @@ export function selectEnvironment(hostname) {
       isStaging: true,
       firebaseConfig: STAGING_FIREBASE_CONFIG,
       appCheckSiteKey: STAGING_APP_CHECK_SITE_KEY,
+      vapidKey: STAGING_VAPID_KEY,
     };
   }
   return {
@@ -58,5 +64,6 @@ export function selectEnvironment(hostname) {
     isStaging: false,
     firebaseConfig: PRODUCTION_FIREBASE_CONFIG,
     appCheckSiteKey: PRODUCTION_APP_CHECK_SITE_KEY,
+    vapidKey: PRODUCTION_VAPID_KEY,
   };
 }
