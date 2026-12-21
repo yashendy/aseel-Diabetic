@@ -744,7 +744,7 @@ async function loadKetones() {
       const w = e.when?.toDate ? e.when.toDate() : null;
       const ts = w ? localDateTimeStr(w) : '';
       const color = !c ? '#64748b' : c.tone === 'ok' ? '#166534' : c.tone === 'warn' ? '#92400e' : '#991b1b';
-      return `<div class="ue2be431a"><b style="color:${color}">${escapeHtml(c ? c.ar : '—')}</b> ${escapeHtml(formatKetone(e))} <span class="muted">${escapeHtml(ts)}</span>`
+      return `<div class="ue2be431a"><b class="ket-${!c ? 'none' : c.tone}">${escapeHtml(c ? c.ar : '—')}</b> ${escapeHtml(formatKetone(e))} <span class="muted">${escapeHtml(ts)}</span>`
         + (e.glucose != null ? ` · جلوكوز ${escapeHtml(String(e.glucose))}` : '')
         + (e.notes ? ` · ${escapeHtml(e.notes)}` : '') + '</div>';
     }).join('');

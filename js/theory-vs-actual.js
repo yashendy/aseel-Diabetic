@@ -199,40 +199,40 @@ export function renderTheoryVsActual(el, ctx) {
 
   const maxDet = ctx.print ? 4 : Infinity;
   const truncNote = (list, label) => list.length > maxDet ? `<div class="ufb169498">يُعرض أول ${maxDet} ${label} في الطباعة — القائمة الكاملة على شاشة التقارير.</div>` : '';
-  const corrRows = corrEvents.slice(0, maxDet).map(e => `<tr><td style="${td}">${e.date} ${e.time}</td><td style="${td}">${e.units}</td><td style="${td}">${fmt(toU(e.before), dd)}</td><td style="${td}">${fmt(toU(e.after), dd)}</td><td style="${td}">${e.perUnit === undefined ? 'لا قياس بعد 2–3 س' : fmt(toU(e.perUnit), dd)}</td></tr>`).join('');
-  const mealRows = mealEvents.slice(0, maxDet).map(e => `<tr><td style="${td}">${e.date} ${e.time}</td><td style="${td}">${MEAL_AR[e.meal] || '—'}</td><td style="${td}">${fmt(e.carbs, 0)}</td><td style="${td}">${e.carbDose ?? '—'}</td><td style="${td}">${e.icr === undefined ? '—' : fmt(e.icr, 1)}</td><td style="${td}">${e.rise === undefined ? '—' : fmt(toU(e.rise), dd)}</td></tr>`).join('');
+  const corrRows = corrEvents.slice(0, maxDet).map(e => `<tr><td class="tva-td">${e.date} ${e.time}</td><td class="tva-td">${e.units}</td><td class="tva-td">${fmt(toU(e.before), dd)}</td><td class="tva-td">${fmt(toU(e.after), dd)}</td><td class="tva-td">${e.perUnit === undefined ? 'لا قياس بعد 2–3 س' : fmt(toU(e.perUnit), dd)}</td></tr>`).join('');
+  const mealRows = mealEvents.slice(0, maxDet).map(e => `<tr><td class="tva-td">${e.date} ${e.time}</td><td class="tva-td">${MEAL_AR[e.meal] || '—'}</td><td class="tva-td">${fmt(e.carbs, 0)}</td><td class="tva-td">${e.carbDose ?? '—'}</td><td class="tva-td">${e.icr === undefined ? '—' : fmt(e.icr, 1)}</td><td class="tva-td">${e.rise === undefined ? '—' : fmt(toU(e.rise), dd)}</td></tr>`).join('');
 
   const noteHtml = notes.length
     ? `<ul class="ua9e46b94">${notes.map(x => `<li>${x.text}</li>`).join('')}</ul>`
     : '<div class="uaa6bbd55">✅ لا توجد ملاحظات: القياسات قبل الوجبات والجرعات والنشويات مسجلة في الفترة.</div>';
 
   el.innerHTML = `
-  <div style="${box}">
+  <div class="tva-box">
     <h3 class="u96106e4e">📐 الهدف مقابل الواقعي (للمقارنة والتعليم فقط)</h3>
     <div class="u2638e732">
       هذا القسم مقارنة تعليمية ولمناقشة الدكتور، وليس توصية بجرعة. لا يغيّر أي قيمة في ملف الطفل. الجرعات المعتمدة هي التي كتبها الدكتور.
       المرجع: <a href="ispad-reference.html" target="_blank" rel="noopener">صفحة مرجع ISPAD</a>.
     </div>
-    <div style="background:${excluded.length ? '#fee2e2' : '#f0fdf4'};border:1px solid ${excluded.length ? '#fca5a5' : '#bbf7d0'};border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px;">
+    <div class="tva-note ${excluded.length ? 'tva-note-bad' : 'tva-note-good'}">
       الأيام المستخدمة في الحساب: <b>${usedDays}</b>${excluded.length ? ` | الأيام المستبعدة لأن تسجيلها ناقص: <b>${excluded.length}</b> (${excluded.slice(0, 8).map(x => x.key.slice(5) + ': ' + x.miss.join('، ')).join(' / ')}${excluded.length > 8 ? '…' : ''})` : ''}
     </div>
     <div class="u77c8140b">
     <table class="uf761cc45">
-      <thead><tr><th style="${th}"></th><th style="${th}">الهدف</th><th style="${th}">الواقعي (من التسجيل)</th></tr></thead>
+      <thead><tr><th class="tva-th"></th><th class="tva-th">الهدف</th><th class="tva-th">الواقعي (من التسجيل)</th></tr></thead>
       <tbody>
-        <tr><td style="${td}"><b>إجمالي الجرعة اليومية</b></td><td style="${td}">${tddTarget}</td><td style="${td}">${theory ? theory.tdd + ' وحدة (متوسط ' + theory.n + ' يوم)' : 'لا أيام مكتملة'}</td></tr>
-        <tr><td style="${td}"><b>معامل الكارب</b> (جم لكل وحدة)</td><td style="${td}">${goalCell(crAppr, icrTheory)}</td><td style="${td}">${ip.length ? fmt(median(ip), 1) + ' (وسيط ' + ip.length + ' وجبة)' : 'لا وجبات بجرعة وكارب مسجلين'}</td></tr>
-        <tr><td style="${td}"><b>معامل التصحيح</b> (${mg ? 'مجم/دل' : 'مليمول'} لكل وحدة)</td><td style="${td}">${goalCell(cfAppr, isfTheory)}</td><td style="${td}">${medPer === null ? 'لا تصحيحات بقياس بعدها' : fmt(toU(medPer), dd) + ' (وسيط ' + cp.length + ' تصحيح)'}</td></tr>
-        <tr><td style="${td}"><b>ارتفاع بعد الوجبة</b> (بعد 1.5–3 س)</td><td style="${td}">—</td><td style="${td}">${rs.length ? fmt(toU(median(rs)), dd) + ' (وسيط ' + rs.length + ' وجبة)' : '—'}</td></tr>
+        <tr><td class="tva-td"><b>إجمالي الجرعة اليومية</b></td><td class="tva-td">${tddTarget}</td><td class="tva-td">${theory ? theory.tdd + ' وحدة (متوسط ' + theory.n + ' يوم)' : 'لا أيام مكتملة'}</td></tr>
+        <tr><td class="tva-td"><b>معامل الكارب</b> (جم لكل وحدة)</td><td class="tva-td">${goalCell(crAppr, icrTheory)}</td><td class="tva-td">${ip.length ? fmt(median(ip), 1) + ' (وسيط ' + ip.length + ' وجبة)' : 'لا وجبات بجرعة وكارب مسجلين'}</td></tr>
+        <tr><td class="tva-td"><b>معامل التصحيح</b> (${mg ? 'مجم/دل' : 'مليمول'} لكل وحدة)</td><td class="tva-td">${goalCell(cfAppr, isfTheory)}</td><td class="tva-td">${medPer === null ? 'لا تصحيحات بقياس بعدها' : fmt(toU(medPer), dd) + ' (وسيط ' + cp.length + ' تصحيح)'}</td></tr>
+        <tr><td class="tva-td"><b>ارتفاع بعد الوجبة</b> (بعد 1.5–3 س)</td><td class="tva-td">—</td><td class="tva-td">${rs.length ? fmt(toU(median(rs)), dd) + ' (وسيط ' + rs.length + ' وجبة)' : '—'}</td></tr>
       </tbody>
     </table></div>
     <div class="u7487c68e">
       الهدف هو المكتوب في ملف الطفل أو إرشاد ISPAD العام (حسب الوزن أو متوسط الجرعة اليومية)، وهو للمقارنة والمناقشة مع الطبيب فقط وليس توصية بجرعة. الواقعي يتأثر بالأكل والنشاط والقاعدي والتأخر في القياس، فهو تقريب وليس قياساً دقيقاً. التصحيح الخالص فقط (بدون وجبة) يدخل الحساب.
     </div>
-    ${corrRows ? `<h4 class="u844169a4">التصحيحات المسجلة</h4><div class="u77c8140b"><table class="ucab73899"><thead><tr><th style="${th}">الوقت</th><th style="${th}">الوحدات</th><th style="${th}">قبل</th><th style="${th}">بعد 2–3 س</th><th style="${th}">الانخفاض لكل وحدة</th></tr></thead><tbody>${corrRows}</tbody></table></div>${truncNote(corrEvents, 'تصحيحات')}` : ''}
-    ${mealRows ? `<h4 class="u844169a4">الوجبات المسجلة بنشويات</h4><div class="u77c8140b"><table class="uf761cc45"><thead><tr><th style="${th}">الوقت</th><th style="${th}">الوجبة</th><th style="${th}">نشويات (جم)</th><th style="${th}">جرعة الوجبة</th><th style="${th}">جم/وحدة</th><th style="${th}">الارتفاع بعدها</th></tr></thead><tbody>${mealRows}</tbody></table></div>${truncNote(mealEvents, 'وجبات')}` : ''}
+    ${corrRows ? `<h4 class="u844169a4">التصحيحات المسجلة</h4><div class="u77c8140b"><table class="ucab73899"><thead><tr><th class="tva-th">الوقت</th><th class="tva-th">الوحدات</th><th class="tva-th">قبل</th><th class="tva-th">بعد 2–3 س</th><th class="tva-th">الانخفاض لكل وحدة</th></tr></thead><tbody>${corrRows}</tbody></table></div>${truncNote(corrEvents, 'تصحيحات')}` : ''}
+    ${mealRows ? `<h4 class="u844169a4">الوجبات المسجلة بنشويات</h4><div class="u77c8140b"><table class="uf761cc45"><thead><tr><th class="tva-th">الوقت</th><th class="tva-th">الوجبة</th><th class="tva-th">نشويات (جم)</th><th class="tva-th">جرعة الوجبة</th><th class="tva-th">جم/وحدة</th><th class="tva-th">الارتفاع بعدها</th></tr></thead><tbody>${mealRows}</tbody></table></div>${truncNote(mealEvents, 'وجبات')}` : ''}
   </div>
-  <div style="${box}border:1px solid ${notes.length ? '#fdba74' : '#bbf7d0'};">
+  <div class="tva-box ${notes.length ? 'tva-border-warn' : 'tva-border-good'}">
     <h3 class="u82333ae8">🧾 اكتمال البيانات</h3>
     <div class="ua6c10ed5">لحساب صحيح لازم تكون القياسات قبل الوجبات مسجلة، وأي جرعة بعد قراءة مرتفعة تكون مسجلة، وأي وجبة لها نشويات بالجرام على الأقل.</div>
     ${noteHtml}
@@ -308,21 +308,21 @@ export function renderDailyComparison(el, ctx) {
 
     const miss = dayCompleteness(d, hiM).primary;
     const ex = miss.length > 0;
-    const dim = ex ? ' style="opacity:.55;"' : '';
+    const dim = ex ? ' class="tva-dim"' : '';
     const star = rowEst ? '*' : '';
     const status = ex ? ('<span class="ufbaea3a0">خارج المقارنة: ' + miss.join('، ') + '</span>') : '<span class="uaa6bbd55">مكتمل ✅</span>';
 
-    return `<tr${dim}><td style="${td}">${d.key.slice(5)}</td><td style="${td}">${carbs || '—'}</td>`
-      + `<td style="${td}">${ex || tMeal === null ? '—' : r1(tMeal) + star}</td><td style="${td}">${actMeal || '—'}</td>`
-      + `<td style="${td}">${ex || tCorr === null ? '—' : r1(tCorr) + star}</td><td style="${td}">${actCorr || '—'}</td>`
-      + `<td style="${td}"><b>${ex || tTot === null ? '—' : tTot + star}</b> / ${actBolus || '—'}</td>`
-      + `<td style="${td}">${d.basalConfirmed ? r1(d.dailyBasal) : 'غير مؤكدة'}</td>`
-      + `<td style="${td}">${lows ? '<span class="ufbaea3a0">' + lows + '</span>' : '0'} / ${highs ? '<span class="ue04aeda4">' + highs + '</span>' : '0'}</td>`
-      + `<td style="${td}">${avg}</td><td style="${td};font-size:11px;">${status}</td></tr>`;
+    return `<tr${dim}><td class="tva-td">${d.key.slice(5)}</td><td class="tva-td">${carbs || '—'}</td>`
+      + `<td class="tva-td">${ex || tMeal === null ? '—' : r1(tMeal) + star}</td><td class="tva-td">${actMeal || '—'}</td>`
+      + `<td class="tva-td">${ex || tCorr === null ? '—' : r1(tCorr) + star}</td><td class="tva-td">${actCorr || '—'}</td>`
+      + `<td class="tva-td"><b>${ex || tTot === null ? '—' : tTot + star}</b> / ${actBolus || '—'}</td>`
+      + `<td class="tva-td">${d.basalConfirmed ? r1(d.dailyBasal) : 'غير مؤكدة'}</td>`
+      + `<td class="tva-td">${lows ? '<span class="ufbaea3a0">' + lows + '</span>' : '0'} / ${highs ? '<span class="ue04aeda4">' + highs + '</span>' : '0'}</td>`
+      + `<td class="tva-td">${avg}</td><td class="tva-td tva-small">${status}</td></tr>`;
   }).join('');
 
   el.innerHTML = `
-  <div style="${box}">
+  <div class="tva-box">
     <h3 class="u96106e4e">📅 المقارنة اليومية — آخر 7 أيام (للطبيب)</h3>
     <div class="u2638e732">
       مقارنة تعليمية تساعد الدكتور في القرار، وليست توصية بجرعة ولا تغيّر أي قيمة في ملف الطفل.
@@ -331,11 +331,11 @@ export function renderDailyComparison(el, ctx) {
     <div class="u77c8140b">
     <table class="u13260bb6">
       <thead><tr>
-        <th style="${th}">اليوم</th><th style="${th}">كارب (جم)</th>
-        <th style="${th}">هدف الوجبات</th><th style="${th}">واقعي الوجبات</th>
-        <th style="${th}">هدف التصحيح</th><th style="${th}">واقعي التصحيح</th>
-        <th style="${th}">إجمالي السريع هدف/واقعي</th><th style="${th}">قاعدي (تريسيبا)</th>
-        <th style="${th}">تحت ${fmt(toU(loM), dd)} / فوق ${fmt(toU(hiM), dd)}</th><th style="${th}">متوسط السكر</th><th style="${th}">الحالة</th>
+        <th class="tva-th">اليوم</th><th class="tva-th">كارب (جم)</th>
+        <th class="tva-th">هدف الوجبات</th><th class="tva-th">واقعي الوجبات</th>
+        <th class="tva-th">هدف التصحيح</th><th class="tva-th">واقعي التصحيح</th>
+        <th class="tva-th">إجمالي السريع هدف/واقعي</th><th class="tva-th">قاعدي (تريسيبا)</th>
+        <th class="tva-th">تحت ${fmt(toU(loM), dd)} / فوق ${fmt(toU(hiM), dd)}</th><th class="tva-th">متوسط السكر</th><th class="tva-th">الحالة</th>
       </tr></thead>
       <tbody>${rowsHtml}</tbody>
     </table></div>

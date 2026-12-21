@@ -183,8 +183,7 @@ async function renderGlucoseSparkline(uid, child){
     <div class="u3047c195">
       <div class="u747a392f">
         <span class="ucd8c5177">📊 تحليل الجلوكوز الحي</span>
-        <span style="background:${gs?.color??'#10b981'}22;color:${gs?.color??'#10b981'};border:1px solid ${gs?.color??'#10b981'}55;
-              padding:3px 12px;border-radius:999px;font-size:13px;font-weight:700">
+        <span class="gs-badge gs-${gs?.cls??'ok'}">
           آخر قراءة: ${last.val} ${unit} (${gs?.label??''}) • ${timeAgoText}
         </span>
       </div>

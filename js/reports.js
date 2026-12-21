@@ -1101,10 +1101,10 @@ function buildAI(list, unit, days = []) {
     <div class="u3d028b3c">التوصية الطبية والسبب المحتمل</div>
     <div class="ue50a9bdc">مستوى الأهمية</div>
   ` + uniquePatt.map(p => `
-    <div style="font-weight:bold; color:${p.color}">${p.name}</div>
+    <div class="patt-name" data-c="${p.color}">${p.name}</div>
     <div class="ub84c7dfa">${p.desc}</div>
     <div class="u8bd3df8b">${p.rec}</div>
-    <div style="font-size:13px; font-weight:bold; color:${p.color}">${p.conf}</div>
+    <div class="patt-conf" data-c="${p.color}">${p.conf}</div>
   `).join('');
 }
 
