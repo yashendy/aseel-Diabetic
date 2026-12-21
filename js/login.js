@@ -36,7 +36,7 @@ async function getRole(uid){
 
 /* التوجيه بناءً على الدور */
 async function route(uid){
-  const role = (await getRole(uid)).toLowerCase();
+  const role = String(await getRole(uid)).trim().toLowerCase();
   if (role === 'admin')          { location.href = ROUTES.admin;   return; }
   if (role === 'doctor')         { location.href = ROUTES.doctor;  return; }
   if (role === 'doctor-pending') { location.href = ROUTES.pending; return; }

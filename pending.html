@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://images.openfoodfacts.org; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://world.openfoodfacts.org wss://*.firebaseio.com; frame-src https://www.google.com https://www.recaptcha.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://images.openfoodfacts.org; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://world.openfoodfacts.org wss://*.firebaseio.com; frame-src https://www.google.com https://www.recaptcha.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>قيد المراجعة</title>
   <link rel="stylesheet" href="css/meals.css" />
@@ -16,28 +16,6 @@
     <div id="hint" class="muted" style="margin-top:10px"></div>
   </div>
 
-  <script type="module">
-    import { auth, db } from './js/firebase-config.js';
-    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-    import { clearSessionData } from './js/session-clear.js';
-    import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-
-    document.getElementById('btnLogout').addEventListener('click', async ()=>{
-      try { await signOut(auth); } catch(e) {}
-      clearSessionData();
-      location.href = 'index.html';
-    });
-
-    // Reads only users/{uid} (the owner can read it under firestore.rules).
-    // doctors/{uid} is not readable by rules, so it is no longer listened to.
-    onAuthStateChanged(auth, (u)=>{
-      if(!u) return location.href='index.html';
-      onSnapshot(doc(db,'users',u.uid), (s)=>{
-        const d = s.exists()? s.data() : {};
-        if(d.role==='doctor' && d.isApproved===true){ location.href='doctor-dashboard.html'; return; }
-        if(d.status==='rejected') document.getElementById('hint').textContent='تم رفض الطلب. يمكنك تعديل بياناتك وإعادة الإرسال.';
-      }, (err)=>{ console.warn('pending listener', err && err.code); });
-    });
-  </script>
+  <script type="module" src="js/pending.js"></script>
 </body>
 </html>

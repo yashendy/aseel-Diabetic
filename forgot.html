@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://images.openfoodfacts.org; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://world.openfoodfacts.org wss://*.firebaseio.com; frame-src https://www.google.com https://www.recaptcha.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://images.openfoodfacts.org; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://world.openfoodfacts.org wss://*.firebaseio.com; frame-src https://www.google.com https://www.recaptcha.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>استعادة كلمة المرور — منصّة متابعة سكر الأطفال</title>
   <link rel="icon" href="data:,">
@@ -41,41 +41,6 @@
     </div>
   </div>
 
-  <script type="module">
-    import { auth } from './js/firebase-config.js';
-    import { sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-
-    const f = document.getElementById('forgotForm');
-    const emailEl = document.getElementById('f-email');
-    const btn = document.getElementById('btnSend');
-    const msg = document.getElementById('msg');
-
-    function niceErr(e){
-      const m = {
-        'auth/invalid-email':'صيغة البريد غير صحيحة.',
-        'auth/missing-email':'اكتب بريدك الإلكتروني.',
-        'auth/user-not-found':'هذا البريد غير مسجل.',
-        'auth/too-many-requests':'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.',
-        'auth/network-request-failed':'تعذّر الاتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.',
-        'auth/user-disabled':'تم إيقاف هذا الحساب.'
-      };
-      return m[e && e.code] || 'تعذّر الإرسال. حاول مرة أخرى.';
-    }
-    function say(t, ok=false){ msg.textContent=t; msg.className = ok? 'ok' : 'err'; }
-
-    f.addEventListener('submit', async (e)=>{
-      e.preventDefault();
-      btn.disabled = true; btn.textContent='...جارٍ الإرسال';
-      msg.textContent='';
-      try{
-        await sendPasswordResetEmail(auth, emailEl.value.trim());
-        say('تم إرسال الرابط إلى بريدك الإلكتروني.', true);
-      }catch(err){
-        say(niceErr(err));
-      }finally{
-        btn.disabled = false; btn.textContent='إرسال الرابط';
-      }
-    });
-  </script>
+  <script type="module" src="js/forgot.js"></script>
 </body>
 </html>
