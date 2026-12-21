@@ -1,7 +1,8 @@
 import test from 'node:test';
 import { assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { setup, as, PARENT, DOC, STRANGER, CHILD_PATH } from './helpers.mjs';
-import { serverTimestamp } from 'firebase/firestore';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/firestore';
 
 let env;
 test.before(async () => {
@@ -12,7 +13,7 @@ test.after(async () => { await env.cleanup(); });
 const tok = (o = {}) => ({
   token: 'x'.repeat(64), out: true, review: true,
   quietFrom: '23:00', quietTo: '07:00', tz: 'Asia/Kuwait',
-  updatedAt: serverTimestamp(), ...o,
+  updatedAt: firebase.firestore.FieldValue.serverTimestamp(), ...o,
 });
 const p = (uid, id = 'a1') => `users/${uid}/pushTokens/${id}`;
 
