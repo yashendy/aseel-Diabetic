@@ -7,6 +7,7 @@
   <title>بوابة الطبيب والعيادة الذكية | منصة أسيل</title>
   <link rel="stylesheet" href="./css/doctor-dashboard.css?v=5" />
   <link rel="icon" href="favicon.ico" />
+  <link rel="stylesheet" href="css/utilities.css" />
 </head>
 <body>
 
@@ -15,8 +16,8 @@
     <div class="brand-area">
       <span class="icon">🩺</span>
       <div class="titles">
-        <h1 style="margin: 0; font-size: 18px; color: #fff;">بوابة الأطباء والعيادة الذكية (Doctor Portal)</h1>
-        <p style="margin: 0; font-size: 12px; color: #bfdbfe;">المتابعة السريرية والفرز الذكي للمرضى وفق معايير ADA / ISPAD</p>
+        <h1 class="u7d6f6778">بوابة الأطباء والعيادة الذكية (Doctor Portal)</h1>
+        <p class="u97f47706">المتابعة السريرية والفرز الذكي للمرضى وفق معايير ADA / ISPAD</p>
       </div>
     </div>
     <div class="doctor-profile">
@@ -32,7 +33,7 @@
         <div class="doc-avatar-badge" id="docAvatar">👨‍⚕️</div>
         <div class="doc-info-col">
           <div class="doc-title-line">
-            <h2 id="docCardName" style="margin:0; font-size:20px; color:#1e3a8a;">د. جاري التحميل...</h2>
+            <h2 id="docCardName" class="ue5715a61">د. جاري التحميل...</h2>
             <span class="doc-badge-status" id="docStatusBadge">طبيب معتمد ✅</span>
           </div>
           <div class="doc-meta-grid">
@@ -113,7 +114,7 @@
         <h2>🔗 أكواد ربط المرضى بالعيادة</h2>
         <button id="btnCreateCode" class="btn good sm">➕ توليد كود ربط جديد</button>
       </div>
-      <p class="muted tiny" style="margin-top:0;">
+      <p class="muted tiny u6039a3a0">
         أعطِ هذا الكود لولي الأمر لربط ملف طفله بعيادتك الطبية فوراً وبشكل آمن.
       </p>
       <div id="codesList" class="codes-scroll">
@@ -139,7 +140,7 @@
         </div>
 
         <div class="inline">
-          <input id="childSearch" class="input" type="search" placeholder="ابحث باسم المريض أو الملاحظات…" style="width:240px;" />
+          <input id="childSearch" class="input uc7180d3f" type="search" placeholder="ابحث باسم المريض أو الملاحظات…" />
           <span class="badge badge-primary" id="childrenCount">—</span>
         </div>
       </div>
@@ -153,7 +154,7 @@
               <th>آخر قراءة مسجلة</th>
               <th>مؤشر النطاق (7 أيام)</th>
               <th>الفحوصات المخبرية</th>
-              <th style="text-align: center;">الإجراءات السريرية المباشرة</th>
+              <th class="ucdd8ca06">الإجراءات السريرية المباشرة</th>
             </tr>
           </thead>
           <tbody id="childrenTbody">
@@ -163,10 +164,10 @@
       </div>
     </section>
 
-    <section id="doctorAccountDanger" class="card hidden" style="margin-top:40px;border:1px solid #fecaca;background:#fff7f7">
-      <h3 style="color:#b91c1c">⚠️ حذف حساب الطبيب نهائيًا</h3>
+    <section id="doctorAccountDanger" class="card hidden u182a5c45">
+      <h3 class="u53875d1b">⚠️ حذف حساب الطبيب نهائيًا</h3>
       <p class="muted">حذف حسابك ينزع ربطك بكل الأطفال المرتبطين بك ويحذف أكواد الربط وفهرس مرضاك وحسابك نفسه نهائيًا. سجلات الأطفال تبقى عند أسرهم كما هي. التفاصيل في <a href="privacy.html">سياسة الخصوصية</a>.</p>
-      <button id="deleteDoctorAccountBtn" class="btn ghost" style="color:#b91c1c;border-color:#fecaca">حذف حسابي نهائيًا</button>
+      <button id="deleteDoctorAccountBtn" class="btn ghost uaee1e9b8">حذف حسابي نهائيًا</button>
     </section>
   </div>
 
@@ -175,7 +176,7 @@
     <form id="medical-form" method="dialog">
       <div class="dialog-header">
         <div>
-          <h3 id="patientNameTitle" style="margin:0; color:#1e3a8a;">ملف المريض والجرعات</h3>
+          <h3 id="patientNameTitle" class="u608a28e4">ملف المريض والجرعات</h3>
           <span class="tiny muted">تعديل معاملات الكارب، التصحيح، والروشتة المباشرة</span>
         </div>
         <button id="modal-close" class="icon-btn" type="button">✕</button>
@@ -195,7 +196,7 @@
                 <label class="field"><span>الهدف (Target BG)</span><input id="targetBg" type="number" step="0.1" required></label>
                 <label class="field"><span>معامل التصحيح</span><input id="cfVal" type="number" step="0.1" required></label>
               </div>
-              <hr style="border-top:1px dashed #cbd5e1; margin:12px 0;">
+              <hr class="u84424ac1">
               <strong>معاملات الكارب (CR) للوجبات:</strong>
               <div class="grid-2-mini mt-10">
                 <label class="field"><span>الفطور</span><input id="crBreakfast" type="number" step="0.1" required></label>
@@ -205,9 +206,9 @@
               </div>
             </div>
 
-            <div class="section-card" style="background:#eff6ff; border-color:#bfdbfe;">
+            <div class="section-card u82baa60e">
               <h4>👨‍⚕️ روشتة وتعليمات الطبيب المباشرة للأم</h4>
-              <p class="muted tiny" style="margin-bottom:8px;">تظهر هذه التعليمات فوراً كشريط تنبيه مميز في لوحة ولي الأمر والطفل.</p>
+              <p class="muted tiny ub30e2c0f">تظهر هذه التعليمات فوراً كشريط تنبيه مميز في لوحة ولي الأمر والطفل.</p>
               <textarea id="doctorNote" rows="3" placeholder="اكتب تعليماتك وتوجيهاتك للأهل هنا..."></textarea>
             </div>
           </div>
@@ -238,7 +239,7 @@
       <div class="dialog-footer">
         <button type="button" id="btn-view-workstation" class="btn primary">🩺 فتح المحطة السريرية للمريض</button>
         <button type="button" id="btn-view-reports" class="btn alt">📊 تقرير الـ AGP</button>
-        <div style="flex:1"></div>
+        <div class="uda5cd676"></div>
         <button class="btn ghost" type="button" id="btn-cancel">إلغاء</button>
         <button id="btn-save-medical" class="btn good" type="submit">💾 اعتماد وتحديث البروتوكول</button>
       </div>
@@ -253,7 +254,7 @@
   <div id="docProfileModal" class="modal-overlay hidden">
     <div class="modal-box">
       <div class="modal-head">
-        <h3 style="margin:0; color:#1e3a8a;">✏️ تعديل بيانات الطبيب والعيادة</h3>
+        <h3 class="u608a28e4">✏️ تعديل بيانات الطبيب والعيادة</h3>
         <button id="btnCloseDocModal" class="btn ghost sm">✕</button>
       </div>
       <div class="modal-body">
@@ -283,7 +284,7 @@
   <div id="deleteDoctorAccountDlg" class="modal-overlay hidden">
     <div class="modal-box">
       <div class="modal-head">
-        <h3 style="margin:0;color:#b91c1c">⚠️ حذف حساب الطبيب نهائيًا</h3>
+        <h3 class="uf6846c7d">⚠️ حذف حساب الطبيب نهائيًا</h3>
       </div>
       <div class="modal-body">
         <p>سيُنزع ربطك بكل الأطفال المرتبطين بك، وستُحذف أكواد الربط وفهرس مرضاك وبيانات حسابك وحساب تسجيل الدخول نفسه. <strong>سجلات الأطفال — قياساتهم وتحاليلهم وزياراتهم — تبقى عند أسرهم كما هي ولا تُحذف.</strong> هذا الحذف نهائي ولا يمكن التراجع عنه.</p>
@@ -295,10 +296,10 @@
           <span>أعد إدخال كلمة السر</span>
           <input id="deleteDoctorAccountPassword" type="password" class="input" autocomplete="current-password">
         </label>
-        <div id="deleteDoctorAccountMsg" class="hidden" style="color:#b91c1c"></div>
+        <div id="deleteDoctorAccountMsg" class="hidden u53875d1b"></div>
       </div>
       <div class="modal-foot">
-        <button id="deleteDoctorAccountConfirm" class="btn" style="background:#b91c1c;color:#fff" disabled>حذف الحساب نهائيًا</button>
+        <button id="deleteDoctorAccountConfirm" class="btn u02161b40" disabled>حذف الحساب نهائيًا</button>
         <button id="deleteDoctorAccountCancel" class="btn secondary">إلغاء</button>
       </div>
     </div>

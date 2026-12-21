@@ -10,7 +10,7 @@ const html = readFileSync(join(root, 'doctor-dashboard.html'), 'utf8');
 const js = readFileSync(join(root, 'js', 'doctor-dashboard.js'), 'utf8');
 
 test('danger section hidden until doctor load, explains records stay with families', () => {
-  assert.match(html, /id="doctorAccountDanger" class="card hidden"/);
+  assert.match(html, /id="doctorAccountDanger" class="card hidden[ "]/);
   assert.match(html, /سجلات الأطفال تبقى عند أسرهم/);
   assert.match(html, /id="deleteDoctorAccountPassword" type="password"/);
   assert.match(js, /\$\('doctorAccountDanger'\)\?\.classList\.remove\('hidden'\)/);

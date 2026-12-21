@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./css/doctor-child.css?v=7" />
   <link rel="icon" href="favicon.ico" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="css/utilities.css" />
 </head>
 <body>
 
@@ -16,8 +17,8 @@
     <div class="topbar-right">
       <div class="patient-avatar" id="patientAvatar">أ</div>
       <div class="patient-header-info">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <h2 id="patientName" style="margin:0; font-size:18px; color:#fff;">جاري التحميل...</h2>
+        <div class="u492ec04a">
+          <h2 id="patientName" class="ue7381874">جاري التحميل...</h2>
           <span class="badge-tag" id="patientRegimen">حقن MDI</span>
         </div>
         <span id="patientMeta" class="muted-text tiny">—</span>
@@ -58,10 +59,10 @@
     <!-- 1. محرك الذكاء الاصطناعي السريري المتقدم (Clinical AI Pattern Engine) -->
     <section class="card ai-engine-card">
       <div class="section-head">
-        <div style="display:flex; align-items:center; gap:10px;">
+        <div class="u54a40d7d">
           <span class="ai-spark-icon">🧠</span>
           <div>
-            <h2 style="margin:0; color:#1e3a8a;">محرك الذكاء الاصطناعي السريري (Clinical AI Engine)</h2>
+            <h2 class="u608a28e4">محرك الذكاء الاصطناعي السريري (Clinical AI Engine)</h2>
             <span class="tiny muted">رصد الأنماط الطبية المعقدة، التذبذبات، وتوصيات ضبط الجرعات ومعاملات الكارب</span>
           </div>
         </div>
@@ -69,17 +70,17 @@
       </div>
 
       <div id="aiPatternsGrid" class="ai-patterns-grid">
-        <div class="tiny muted" style="padding:20px; text-align:center;">جاري تحليل القراءات والوجبات والأنماط...</div>
+        <div class="tiny muted ueafc9813">جاري تحليل القراءات والوجبات والأنماط...</div>
       </div>
     </section>
 
     <!-- 2. لوحة المؤشرات السريرية المعيارية (ADA / ISPAD Clinical Standards) -->
     <section class="card clinical-summary-card">
       <div class="section-head">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:20px;">🎯</span>
+        <div class="u492ec04a">
+          <span class="uff9ec5b7">🎯</span>
           <div>
-            <h2 style="margin:0; font-size:16px;">المؤشرات الحيوية المعيارية (Clinical Targets)</h2>
+            <h2 class="u531a9822">المؤشرات الحيوية المعيارية (Clinical Targets)</h2>
             <span class="tiny muted">ملخص الفترة الحالية وفق توصيات الجمعية الأمريكية والمنظمة الدولية لسكري الأطفال</span>
           </div>
         </div>
@@ -131,16 +132,16 @@
           <p class="muted">مؤشر كتلة الجسم والطول بالنسبة للعمر — أرقام ونِسَب مئينية</p>
         </div>
       </div>
-      <div id="growthBody" style="padding:0 4px"></div>
+      <div id="growthBody" class="u1236b02e"></div>
     </section>
 
     <!-- 3. كارت طلب الفحوصات والتحاليل المباشر من الطبيب (Lab Ordering System) -->
     <section class="card lab-order-card">
       <div class="section-head">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:20px;">🔬</span>
+        <div class="u492ec04a">
+          <span class="uff9ec5b7">🔬</span>
           <div>
-            <h2 style="margin:0; font-size:16px;">طلب فحوصات وتحاليل طبية للطفل (Prescribe Labs)</h2>
+            <h2 class="u531a9822">طلب فحوصات وتحاليل طبية للطفل (Prescribe Labs)</h2>
             <span class="tiny muted">حدد الفحوصات المطلوبة لإرسال تنبيه مباشر للأم ومزامنتها مع سجل التحاليل والزيارات</span>
           </div>
         </div>
@@ -155,7 +156,7 @@
         <label class="lab-check-label"><input type="checkbox" value="دهون الدم (Lipid Profile)" class="lab-order-item"> 🫀 دهون الدم الشاملة</label>
         <label class="lab-check-label"><input type="checkbox" value="فحص قاع العين السنوي" class="lab-order-item"> 👁️ فحص قاع العين السنوي</label>
       </div>
-      <div style="margin-top:10px;">
+      <div class="u92d17336">
         <input type="text" id="labOrderNote" class="input full-width" placeholder="ملاحظات أو توجيهات خاصة بالتحاليل (مثال: صيام 8 ساعات قبل فحص دهون الدم)...">
       </div>
     </section>
@@ -164,7 +165,7 @@
     <section class="card medical-settings-card" id="protocolSection">
       <div class="section-head">
         <div>
-          <h2 style="margin:0; color:#1e3a8a;">⚙️ بروتوكول العلاج الطبي وضبط الجرعات</h2>
+          <h2 class="u608a28e4">⚙️ بروتوكول العلاج الطبي وضبط الجرعات</h2>
           <span class="tiny muted">تعديل معاملات الكارب، معامل التصحيح، جرعات الإنسولين، وخريطة أماكن الحقن</span>
         </div>
         <button id="btnSaveMedical" class="btn good">💾 حفظ واعتماد البروتوكول وتوثيقه</button>
@@ -172,9 +173,9 @@
 
       <!-- روشتة الطبيب المباشرة للأم -->
       <div class="prescription-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <h4 style="margin:0; color:#1d4ed8; font-size:14px;">📝 روشتة وتعليمات الطبيب المباشرة لولي الأمر</h4>
-          <span class="tiny" style="color:#2563eb; font-weight:bold;">تظهر فوراً في لوحة ولي الأمر والطفل ⚡</span>
+        <div class="u7904c988">
+          <h4 class="u470971a4">📝 روشتة وتعليمات الطبيب المباشرة لولي الأمر</h4>
+          <span class="tiny u70a36b0e">تظهر فوراً في لوحة ولي الأمر والطفل ⚡</span>
         </div>
         <textarea id="doctorPrescription" class="input-area" rows="3" placeholder="اكتب تعليماتك وتوجيهاتك للأسرة هنا (مثال: تم تعديل معامل الغداء، يرجى الالتزام بقياس السكر بعد الوجبة بساعتين والابتعاد عن الذراع الأيمن لوجود تكتل)..."></textarea>
       </div>
@@ -212,14 +213,14 @@
             <label class="field"><span>جرعة القاعدي (وحدة U)</span><input id="f_basal_dose" type="number" step="0.5" placeholder="مثال: 12"/></label>
             <label class="field"><span>نوع السريع (Bolus)</span><input id="f_bolus" type="text" placeholder="نوفورابيد / هيومالوج"/></label>
             <label class="field"><span>وزن الطفل الحالي (kg)</span><input id="f_child_weight" type="number" step="0.1" placeholder="مثال: 30"/></label>
-            <label class="field"><span>تاريخ آخر مراجعة للطبيب لإعدادات الجرعات</span><input id="f_review_date" type="date"/><small style="color:#64748b">يُسجَّل يدويًا. للتذكير فقط ولا يغيّر أي حساب.</small></label>
+            <label class="field"><span>تاريخ آخر مراجعة للطبيب لإعدادات الجرعات</span><input id="f_review_date" type="date"/><small class="ud2abea56">يُسجَّل يدويًا. للتذكير فقط ولا يغيّر أي حساب.</small></label>
           </div>
         </div>
 
         <!-- خريطة الحقن -->
         <div class="sub-card">
           <h4>🧍‍♂️ خريطة أماكن الحقن والتكتلات (Injection Map)</h4>
-          <p class="tiny muted" style="margin:0 0 8px 0;">حدد مناطق التكتل لتنبيه الأسرة بالابتعاد عنها فترة التعافي.</p>
+          <p class="tiny muted ub700d3cf">حدد مناطق التكتل لتنبيه الأسرة بالابتعاد عنها فترة التعافي.</p>
           <div class="injection-grid">
             <label class="field"><span>البطن يمين علوي</span><select id="inj_abd_top_right"><option value="normal">سليم ✅</option><option value="lump">تكتل دهني 🚨</option><option value="rest">فترة إراحة ⏸</option></select></label>
             <label class="field"><span>البطن يسار علوي</span><select id="inj_abd_top_left"><option value="normal">سليم ✅</option><option value="lump">تكتل دهني 🚨</option><option value="rest">فترة إراحة ⏸</option></select></label>
@@ -234,8 +235,8 @@
       </div>
 
       <!-- سجل التعديلات التاريخي للجرعات (Regimen History & Audit Trail) -->
-      <div class="history-audit-box" style="margin-top:20px; border-top:1px dashed #e2e8f0; padding-top:15px;">
-        <h4 style="margin:0 0 10px 0; color:#475569; font-size:14px;">📜 سجل تعديلات الجرعات والبروتوكول السابقة (Audit Trail)</h4>
+      <div class="history-audit-box u2d6aad65">
+        <h4 class="u99b0b87b">📜 سجل تعديلات الجرعات والبروتوكول السابقة (Audit Trail)</h4>
         <div id="regimenHistoryList" class="history-list">
           <div class="tiny muted">جاري جلب سجل التعديلات التاريخية...</div>
         </div>
@@ -246,7 +247,7 @@
     <section class="card" id="ketoneSection">
       <div class="section-head">
         <div>
-          <h2 style="margin:0;">🧪 سجل الكيتونات</h2>
+          <h2 class="u46dcee64">🧪 سجل الكيتونات</h2>
           <span class="tiny muted">آخر الفحوصات التي سجلتها الأسرة. العتبات من ISPAD 2022 للعرض فقط.</span>
         </div>
       </div>
@@ -257,7 +258,7 @@
     <section class="card readings-card">
       <div class="section-head">
         <div>
-          <h2 style="margin:0;">سجل القياسات والوجبات التفصيلي</h2>
+          <h2 class="u46dcee64">سجل القياسات والوجبات التفصيلي</h2>
           <span class="tiny muted">استعراض قراءات الفترة المحددة مع تفاصيل الكارب وجرعات الإنسولين</span>
         </div>
         <button id="exportCsv" class="btn secondary sm">⬇️ تصدير CSV</button>

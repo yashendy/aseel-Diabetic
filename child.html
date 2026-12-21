@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/child.css?v=4">
   <link rel="icon" type="image/png" href="favicon.png" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="css/utilities.css" />
 </head>
 <body>
   <!-- 1. شريط التنقل العلوي (Topbar) -->
@@ -31,7 +32,7 @@
     </nav>
 
     <!-- شريط تنقل الطبيب السريري الموحد -->
-    <nav class="topbar-nav hidden" id="doctorNav" style="display:none;">
+    <nav class="topbar-nav hidden u93b8ea5b" id="doctorNav">
       <a href="doctor-child.html" class="nav-pill" id="navDocStation">🩺 المحطة السريرية</a>
       <a href="reports.html" class="nav-pill" id="navDocReports">📈 التقرير (AGP)</a>
       <a href="labs.html" class="nav-pill" id="navDocLabs">🔬 التحاليل</a>
@@ -40,8 +41,8 @@
     </nav>
 
     <div class="topbar-left">
-      <button id="backBtn" class="btn hidden" style="background:#3b82f6; color:#fff; border:none; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:bold;">🏠 رجوع للوحة العيادة</button>
-      <button id="logoutBtn" class="btn-logout-outline" style="margin-inline-start:8px;">↪ خروج</button>
+      <button id="backBtn" class="btn hidden u0bc3aeab">🏠 رجوع للوحة العيادة</button>
+      <button id="logoutBtn" class="btn-logout-outline u59bc0a7d">↪ خروج</button>
     </div>
   </header>
 
@@ -73,11 +74,11 @@
     </header>
 
     <!-- تنبيه روشتة الطبيب (إغلاق الدائرة) -->
-    <div id="doctorNoteAlert" class="hidden" style="background: #eff6ff; border: 1px solid #bfdbfe; border-inline-start: 4px solid #3b82f6; border-radius: 12px; padding: 16px; margin-bottom: 24px; display: flex; gap: 12px; align-items: flex-start; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-      <div style="font-size: 24px;">👨‍⚕️</div>
+    <div id="doctorNoteAlert" class="hidden u9e04f87b">
+      <div class="u1551e6d7">👨‍⚕️</div>
       <div>
-        <strong style="color: #1e40af; display: block; margin-bottom: 4px; font-size: 15px;">تعليمات الطبيب المباشرة:</strong>
-        <p id="doctorNoteText" style="margin: 0; color: #1e3a8a; font-size: 14px; line-height: 1.5;"></p>
+        <strong class="u6a00b3f1">تعليمات الطبيب المباشرة:</strong>
+        <p id="doctorNoteText" class="u9cfd7ddc"></p>
       </div>
     </div>
 
@@ -140,7 +141,7 @@
             <button id="btnCancelBasalDose" type="button" class="btn ghost btn-sm">إلغاء</button>
           </div>
         </div>
-        <div id="basalDateWarn" class="basal-date-warn hidden" style="margin-top:8px;font-size:13px;font-weight:600;"></div>
+        <div id="basalDateWarn" class="basal-date-warn hidden ueaefdbfe"></div>
       </div>
     </section>
 
@@ -216,7 +217,7 @@
             <span class="muted">آخر HbA1c</span>
             <strong id="labHba1cVal" class="tone">—</strong>
           </div>
-          <div style="flex:1; height:40px;"><canvas id="hbaSpark"></canvas></div>
+          <div class="u12305a97"><canvas id="hbaSpark"></canvas></div>
         </div>
         <div class="lab-actions">
           <button id="addLabBtn" class="btn ghost btn-sm">➕ إضافة</button>
@@ -301,14 +302,14 @@
           <div class="em-section em-regimen-box" id="emGlucagonBox">
             <h4 class="em-section-title">🧰 الجلوكاجون (معلومات مسجلة):</h4>
             <div class="em-regimen-chips" id="emGlucagonRows"></div>
-            <p class="em-note" style="margin:8px 0 0;font-size:12px;color:#64748b;">معلومات أدخلتها الأسرة أو منقولة عن الطبيب. المنصة لا تضيف جرعة أو تعليمات استخدام من عندها.</p>
+            <p class="em-note udbd2a2c2">معلومات أدخلتها الأسرة أو منقولة عن الطبيب. المنصة لا تضيف جرعة أو تعليمات استخدام من عندها.</p>
           </div>
 
           <!-- تعليمات الطبيب للهبوط والجلوكاجون: نص الطبيب المسجّل فقط، بدون نص علاجي ثابت من المنصة -->
           <div class="em-section em-protocol-box" id="emDoctorTextBox">
             <h4 class="em-section-title">👨‍⚕️ تعليمات الطبيب للهبوط والجلوكاجون:</h4>
-            <p id="emDoctorText" style="margin:0 0 8px;white-space:pre-wrap;font-weight:700;">—</p>
-            <p style="margin:0;font-size:13px;">في الطوارئ اتصل بولي الأمر والطبيب والإسعاف <b>112</b>.</p>
+            <p id="emDoctorText" class="uec104501">—</p>
+            <p class="u2d5a3694">في الطوارئ اتصل بولي الأمر والطبيب والإسعاف <b>112</b>.</p>
           </div>
         </div>
       </div>

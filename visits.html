@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/visits.css?v=7">
   <link rel="icon" href="favicon.ico">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="css/utilities.css" />
 </head>
 <body>
   <!-- 1. شريط التنقل الموحد -->
@@ -38,8 +39,8 @@
       <a href="doctor-child.html#protocolSection" class="nav-pill" id="navDocDoses">⚙️ تعديل الجرعات</a>
     </nav>
     <div class="topbar-left">
-      <button id="backBtn" class="btn" style="background:#3b82f6; color:#fff; border:none; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:bold;">🏠 رجوع</button>
-      <button id="logoutBtn" class="btn-logout-outline" style="margin-inline-start:8px;">↪ خروج</button>
+      <button id="backBtn" class="btn u0bc3aeab">🏠 رجوع</button>
+      <button id="logoutBtn" class="btn-logout-outline u59bc0a7d">↪ خروج</button>
     </div>
   </header>
 
@@ -93,19 +94,19 @@
       <section class="visits-section">
         <!-- منحنى نمو الطفل والكتلة (Pediatric Growth & BMI Tracker) -->
         <section class="growth-card no-print">
-          <div class="row space" style="border-bottom:1px solid #f1f5f9; padding-bottom:10px; margin-bottom:12px;">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:22px;">📈</span>
+          <div class="row space u61f455e2">
+            <div class="u492ec04a">
+              <span class="ubffeb9ae">📈</span>
               <div>
-                <h3 style="margin:0; font-size:15px; color:#1e3a8a;">منحنى نمو الطفل والعلامات الحيوية (Pediatric Growth & Vitals)</h3>
-                <span class="tiny-text" style="color:#64748b;">تطور الوزن (kg) والطول (cm) ومؤشر كتلة الجسم (BMI) عبر الزيارات الطبية</span>
+                <h3 class="ucfae47f8">منحنى نمو الطفل والعلامات الحيوية (Pediatric Growth & Vitals)</h3>
+                <span class="tiny-text ud114d319">تطور الوزن (kg) والطول (cm) ومؤشر كتلة الجسم (BMI) عبر الزيارات الطبية</span>
               </div>
             </div>
             <div id="latestGrowthBadges" class="growth-badges-wrap">
               <!-- Dynamic Badges -->
             </div>
           </div>
-          <div style="position:relative; height:200px; width:100%;">
+          <div class="ue496c3dd">
             <canvas id="growthCanvas"></canvas>
           </div>
         </section>
@@ -204,12 +205,12 @@
           <section class="form-section files">
             <h4 class="section-title"><span class="ico">📎</span> المرفقات (روشتة / تحاليل)</h4>
             <label class="dropzone" for="attachments">
-              <span style="font-size:22px">⬆️</span>
+              <span class="ub5ef888d">⬆️</span>
               <span>اضغط لاختيار ملفات<small>PDF أو صور (JPG / PNG)</small></span>
               <input type="file" id="attachments" multiple accept=".png,.jpg,.jpeg,.pdf">
             </label>
-            <div class="hint" style="margin-top:8px">الحد الأقصى: <b>10 ميجا</b> لملف الـ PDF، وحتى <b>5 ملفات</b> لكل زيارة. الصور تُصغَّر تلقائياً قبل الرفع.</div>
-            <div id="uploadHint" class="hint" style="color:#6d28d9"></div>
+            <div class="hint ud4316970">الحد الأقصى: <b>10 ميجا</b> لملف الـ PDF، وحتى <b>5 ملفات</b> لكل زيارة. الصور تُصغَّر تلقائياً قبل الرفع.</div>
+            <div id="uploadHint" class="hint u421e8bae"></div>
             <div id="selectedFiles" class="files-wrap"></div>
             <div class="hidden" id="existingWrap">
               <div class="files-sub">المرفقات الحالية (اضغط على اسم الملف لعرضه)</div>

@@ -30,7 +30,7 @@ test('error messages Arabic, wrong password deletes nothing', () => {
 test('danger section hidden until parent load, reauth before callable, no password logging', () => {
   const html = readFileSync(join(root, 'parent.html'), 'utf8');
   const js = readFileSync(join(root, 'js', 'parent.js'), 'utf8');
-  assert.match(html, /id="accountDanger" class="hidden"/);
+  assert.match(html, /id="accountDanger" class="hidden[ "]/);
   assert.match(html, /id="deleteAccountPassword" type="password"/);
   assert.match(js, /reauthenticateWithCredential\(currentUser, cred\)/);
   assert.match(js, /httpsCallable\(getFunctions\(app, 'europe-west1'\), 'deleteAccount'/);

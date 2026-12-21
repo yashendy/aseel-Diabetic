@@ -17,6 +17,7 @@
 
   <!-- دعم تشكيل العربية + ترتيب RTL -->
   <script src="https://cdn.jsdelivr.net/npm/bidi-js@1.0.3/dist/bidi.min.js" integrity="sha384-wQtTdqzwTFhzi4xIX4wrLGvJHshKoK61RCcjZ4lwr/sZBggODJHSpl5bHBcUfeV2" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="css/utilities.css" />
 </head>
 <body>
   <!-- 1. شريط التنقل الموحد -->
@@ -39,7 +40,7 @@
     </nav>
 
     <!-- شريط تنقل الطبيب السريري الموحد -->
-    <nav class="topbar-nav hidden" id="doctorNav" style="display:none;">
+    <nav class="topbar-nav hidden u93b8ea5b" id="doctorNav">
       <a href="doctor-child.html" class="nav-pill" id="navDocStation">🩺 المحطة السريرية</a>
       <a href="reports.html" class="nav-pill" id="navDocReports">📈 التقرير (AGP)</a>
       <a href="#" class="nav-pill active" id="navDocLabs">🔬 التحاليل</a>
@@ -47,8 +48,8 @@
       <a href="doctor-child.html#protocolSection" class="nav-pill" id="navDocDoses">⚙️ تعديل الجرعات</a>
     </nav>
     <div class="topbar-left">
-      <button id="backBtn" class="btn" style="background:#3b82f6; color:#fff; border:none; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:bold;">🏠 رجوع</button>
-      <button id="logoutBtn" class="btn-logout-outline" style="margin-inline-start:8px;">↪ خروج</button>
+      <button id="backBtn" class="btn u0bc3aeab">🏠 رجوع</button>
+      <button id="logoutBtn" class="btn-logout-outline u59bc0a7d">↪ خروج</button>
     </div>
   </header>
 
@@ -59,9 +60,9 @@
 
   <div class="container">
 
-    <div class="row space no-print" style="margin-bottom: 15px;">
+    <div class="row space no-print ub0473a88">
       <div class="row">
-        <button class="btn ghost" id="fileBackBtn" style="border: 1px solid #cbd5e1;">↩︎ رجوع للملف</button>
+        <button class="btn ghost u693ccac1" id="fileBackBtn">↩︎ رجوع للملف</button>
       </div>
       <div class="row">
         <button id="printBtn" class="btn secondary">🖨️ طباعة السجل</button>
@@ -70,9 +71,9 @@
 
     <!-- لوحة المتابعة الدورية والفحوصات السنوية (ADA / ISPAD Periodic Due Tracker) -->
     <section class="card due-tracker-card no-print">
-      <div class="row space" style="border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 12px;">
+      <div class="row space u680327db">
         <div>
-          <h3 style="margin:0; border:none; padding:0; display:flex; align-items:center; gap:8px;">
+          <h3 class="uf344e85a">
             <span>📅</span> جدول الفحوصات الدورية والسنوية لأطفال السكري
           </h3>
           <span class="tiny muted">متابعة الفحوصات الإلزامية وفق توصيات ISPAD و ADA لاكتشاف المضاعفات مبكراً</span>
@@ -81,37 +82,37 @@
       </div>
 
       <div class="due-grid" id="dueGrid">
-        <div class="tiny muted" style="grid-column:1/-1; text-align:center; padding:15px;">جاري حساب مواعيد استحقاق الفحوصات...</div>
+        <div class="tiny muted u417b35e7">جاري حساب مواعيد استحقاق الفحوصات...</div>
       </div>
     </section>
 
     <!-- مسار تطور السكر التراكمي (HbA1c Trend Tracker) -->
     <section class="card trend-card no-print">
-      <div class="row space" style="border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 12px;">
+      <div class="row space u680327db">
         <div>
-          <h3 style="margin:0; border:none; padding:0; display:flex; align-items:center; gap:8px;">
+          <h3 class="uf344e85a">
             <span>📈</span> مسار تطور السكر التراكمي (HbA1c Trend)
           </h3>
           <span class="tiny muted">رصد قراءات التراكمي عبر الزمن ومقارنتها بالهدف السريري (&lt; 7.0%)</span>
         </div>
-        <span class="tiny" style="color:#15803d; font-weight:bold; background:#dcfce7; padding:4px 8px; border-radius:6px;">الهدف السريري: &lt; 7.0% 🎯</span>
+        <span class="tiny ubfcbb932">الهدف السريري: &lt; 7.0% 🎯</span>
       </div>
-      <div style="position:relative; height:200px; width:100%;">
+      <div class="ue496c3dd">
         <canvas id="hba1cTrendCanvas"></canvas>
       </div>
     </section>
 
     <!-- بيانات عامة -->
     <div class="card">
-      <div class="row space" style="border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 15px;">
+      <div class="row space u190fe2f5">
         <div class="row">
-          <div style="font-size: 15px; color: #475569;">اسم الطفل: <b id="childName" style="color: #0f172a; font-size: 18px;">—</b></div>
+          <div class="u15409b68">اسم الطفل: <b id="childName" class="u5c03f8fc">—</b></div>
           <span id="dueBadge" class="pill tiny"></span>
         </div>
         <div class="row">
           <button id="saveBtn" class="btn">💾 حفظ التقرير</button>
           <button id="savePdfBtn" class="btn ghost">💾 حفظ + ⬇️ PDF</button>
-          <button id="pdfBtn" class="btn ghost" style="color: #2563eb; border-color: #bfdbfe; background: #eff6ff;">👁️ معاينة PDF</button>
+          <button id="pdfBtn" class="btn ghost u65219b00">👁️ معاينة PDF</button>
         </div>
       </div>
 
@@ -128,17 +129,17 @@
           </select>
         </div>
       </div>
-      <div class="tiny" id="fileLinkBox" style="margin-top: 8px;"></div>
+      <div class="tiny u68a09f73" id="fileLinkBox"></div>
     </div>
 
     <!-- HbA1c -->
     <div class="card">
-      <h3>السكر التراكمي (HbA1c) <span class="tiny muted" style="font-weight:normal;">(الهدف: أقل من 7.0%)</span></h3>
+      <h3>السكر التراكمي (HbA1c) <span class="tiny muted u6c282809">(الهدف: أقل من 7.0%)</span></h3>
       <table>
         <tr><th>القيمة</th><th>الوحدة</th><th>ملاحظات الطبيب</th></tr>
         <tr>
           <td data-label="القيمة"><input id="hba1cVal" type="number" step="0.1" placeholder="مثال: 6.5"></td>
-          <td data-label="الوحدة" style="text-align: center;">%</td>
+          <td data-label="الوحدة" class="ucdd8ca06">%</td>
           <td data-label="ملاحظات"><input id="hba1cNote" placeholder="تعليق الطبيب / الهدف القادم"></td>
         </tr>
       </table>
@@ -171,9 +172,9 @@
     
     <!-- حساسية القمح (Celiac Disease Screening) -->
     <div class="card">
-      <div class="row space" style="border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; margin-bottom: 12px;">
-        <h3 style="margin:0; border:none; padding:0;">حساسية القمح (Celiac Screening - Anti-tTG IgA) <span class="tiny muted" style="font-weight:normal;">(فحص مناعي سنوي إلزامي لسكري النوع الأول)</span></h3>
-        <span class="tiny" style="color:#2563eb; font-weight:bold;">المرجع: &lt; 10 U/mL</span>
+      <div class="row space ud2c40ad4">
+        <h3 class="u95bdc9a3">حساسية القمح (Celiac Screening - Anti-tTG IgA) <span class="tiny muted u6c282809">(فحص مناعي سنوي إلزامي لسكري النوع الأول)</span></h3>
+        <span class="tiny u70a36b0e">المرجع: &lt; 10 U/mL</span>
       </div>
       <table>
         <tr><th>الاختبار</th><th>القيمة</th><th>المعدل الطبيعي</th><th>الوحدة</th><th>ملاحظات والنتيجة</th></tr>
@@ -183,7 +184,7 @@
           <td data-label="المرجع" class="tiny">&lt; 10 (سلبي)</td>
           <td data-label="الوحدة">U/mL</td>
           <td data-label="ملاحظات">
-            <select id="cel_result" style="padding:6px; font-size:13px;">
+            <select id="cel_result" class="uab707fca">
               <option value="">اختر التقييم</option>
               <option value="negative">سلبي (سليم) ✅</option>
               <option value="weak_positive">إيجابي ضعيف (متابعة) ⚠️</option>
@@ -209,7 +210,7 @@
         <tr>
           <td data-label="الفحص">👁️ فحص قاع العين السنوي (Dilated Eye Exam)</td>
           <td data-label="الحالة">
-            <select id="eye_status" style="padding:6px; font-size:13px;">
+            <select id="eye_status" class="uab707fca">
               <option value="">اختر الحالة</option>
               <option value="normal">سليم تماماً (Normal) ✅</option>
               <option value="followup">يحتاج متابعة دورية ⚠️</option>
@@ -223,7 +224,7 @@
         <tr>
           <td data-label="الفحص">🦷 فحص الأسنان والقدمين (Dental & Foot Screening)</td>
           <td data-label="الحالة">
-            <select id="foot_status" style="padding:6px; font-size:13px;">
+            <select id="foot_status" class="uab707fca">
               <option value="">اختر الحالة</option>
               <option value="normal">سليم (خالي من التقرحات والالتهابات) ✅</option>
               <option value="needs_care">يحتاج علاج أو عناية لثوية ⚠️</option>
@@ -244,22 +245,22 @@
 
     <!-- السجلات السابقة -->
     <div class="card no-print">
-      <div class="row space" style="margin-bottom: 12px;">
-        <h3 style="margin:0;">السجلات السابقة</h3>
+      <div class="row space u7b754eef">
+        <h3 class="u46dcee64">السجلات السابقة</h3>
         <small class="muted">آخر 20 تقرير</small>
       </div>
-      <div style="overflow-x: auto;">
-        <table id="historyTable" style="margin-top:0;">
+      <div class="ub56181dc">
+        <table id="historyTable" class="u6039a3a0">
           <thead>
             <tr>
               <th>التاريخ</th>
               <th>HbA1c</th>
               <th>ملاحظات</th>
-              <th style="text-align: center;">العمليات</th>
+              <th class="ucdd8ca06">العمليات</th>
             </tr>
           </thead>
           <tbody id="historyBody">
-            <tr><td colspan="4" class="muted" style="text-align: center; padding: 20px;">لا توجد سجلات سابقة</td></tr>
+            <tr><td colspan="4" class="muted u31d7b11e">لا توجد سجلات سابقة</td></tr>
           </tbody>
         </table>
       </div>
