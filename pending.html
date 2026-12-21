@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>قيد المراجعة</title>
   <link rel="stylesheet" href="css/meals.css" />
+  <link rel="stylesheet" href="css/doctor-dashboard.css?v=5" />
 </head>
 <body>
   <div class="container card" style="margin-top:40px;max-width:720px">
@@ -14,6 +15,28 @@
     <a href="index.html" class="secondary">⬅️ العودة لصفحة الدخول</a>
     <button id="btnLogout" type="button" class="secondary" style="margin-inline-start:8px">↪ تسجيل خروج</button>
     <div id="hint" class="muted" style="margin-top:10px"></div>
+    <hr style="margin:24px 0">
+    <h3 style="color:#b91c1c">حذف الحساب نهائيًا</h3>
+    <p class="muted">لو مش عايز تكمل، تقدر تحذف حسابك وبياناتك نهائيًا.</p>
+    <button id="deleteDoctorAccountBtn" type="button" class="secondary" style="color:#b91c1c">حذف حسابي</button>
+  </div>
+
+  <div id="deleteDoctorAccountDlg" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-head"><h3 style="margin:0;color:#b91c1c">⚠️ حذف حساب الطبيب نهائيًا</h3></div>
+      <div class="modal-body">
+        <p>ستُحذف بيانات حسابك وحساب تسجيل الدخول نفسه نهائيًا، ولا يمكن التراجع.</p>
+        <label class="field"><span>اكتب «حذف حسابي نهائيًا» للتأكيد</span>
+          <input id="deleteDoctorAccountPhrase" type="text" class="input" autocomplete="off"></label>
+        <label class="field"><span>أعد إدخال كلمة السر</span>
+          <input id="deleteDoctorAccountPassword" type="password" class="input" autocomplete="current-password"></label>
+        <div id="deleteDoctorAccountMsg" class="hidden" style="color:#b91c1c"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="deleteDoctorAccountConfirm" class="btn" style="background:#b91c1c;color:#fff" disabled>حذف الحساب نهائيًا</button>
+        <button id="deleteDoctorAccountCancel" class="secondary">إلغاء</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="js/pending.js"></script>
