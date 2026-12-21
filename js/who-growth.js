@@ -96,17 +96,17 @@ export function whoGrowth(child, now = new Date()) {
 // بناء محتوى كارت النمو (HTML) للعرض في صفحتي ولي الأمر والطبيب.
 export function growthCardHTML(child, now = new Date()) {
   const g = whoGrowth(child, now);
-  const note = '<div style="margin-top:10px;font-size:12px;color:#64748b;line-height:1.6">نِسَب مئينية استرشادية محسوبة وفق مرجع منظمة الصحة العالمية للنمو 2007 (5-19 سنة). للمتابعة فقط ولا تُغني عن تقييم الطبيب.</div>';
+  const note = '<div class="u5f93b5f0">نِسَب مئينية استرشادية محسوبة وفق مرجع منظمة الصحة العالمية للنمو 2007 (5-19 سنة). للمتابعة فقط ولا تُغني عن تقييم الطبيب.</div>';
   if (g.missing.length) {
-    return '<div style="font-size:14px;color:#64748b;padding:8px 0">أكمل بيانات الطفل (تاريخ الميلاد، الجنس، الوزن، الطول) من صفحة تعديل الملف لعرض مؤشرات النمو.</div>' + note;
+    return '<div class="u7e0866be">أكمل بيانات الطفل (تاريخ الميلاد، الجنس، الوزن، الطول) من صفحة تعديل الملف لعرض مؤشرات النمو.</div>' + note;
   }
   if (!g.covered) {
-    return '<div style="font-size:14px;color:#64748b;padding:8px 0">مؤشرات النمو المعروضة هنا تغطي الأعمار من 5 إلى 19 سنة فقط.</div>' + note;
+    return '<div class="u7e0866be">مؤشرات النمو المعروضة هنا تغطي الأعمار من 5 إلى 19 سنة فقط.</div>' + note;
   }
   const row = (label, valueHtml) =>
-    '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9">'
-    + '<span style="font-size:14px;color:#334155">' + label + '</span><span style="font-size:15px">' + valueHtml + '</span></div>';
-  const pct = (z, p) => '<b style="color:' + growthColor(z) + '">المئين ' + p + '</b>';
+    '<div class="u087daef0">'
+    + '<span class="u0fba43cd">' + label + '</span><span class="u3dd9b4c5">' + valueHtml + '</span></div>';
+  const pct = (z, p) => '<b class="u8bcd4ceb">المئين ' + p + '</b>';
   return row('مؤشر كتلة الجسم (BMI)', g.bmi + ' kg/m² &nbsp;·&nbsp; ' + pct(g.bmiZ, g.bmiPct))
        + row('الطول بالنسبة للعمر', g.heightCm + ' سم &nbsp;·&nbsp; ' + pct(g.hfaZ, g.hfaPct))
        + note;

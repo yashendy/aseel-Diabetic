@@ -208,19 +208,19 @@ async function loadCodes() {
 
       const dateStr = c.createdAt?.toDate ? c.createdAt.toDate().toLocaleDateString('ar-EG') : 'حديث';
       const statusHtml = c.used
-        ? `<span style="color:var(--danger)">مستخدم ❌</span>`
+        ? `<span class="ua7ceb264">مستخدم ❌</span>`
         : (expired
-            ? `<span style="color:var(--muted)">منتهي ⌛</span>`
-            : `<span style="color:var(--good); font-weight:bold;">متاح للاستخدام ✅</span>`);
+            ? `<span class="u87ddc0dc">منتهي ⌛</span>`
+            : `<span class="u866a3e5e">متاح للاستخدام ✅</span>`);
       const expHtml = (!c.used && expMs !== null && !expired)
-        ? `<br><small style="color:var(--muted)">ينتهي: ${new Date(expMs).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })}</small>`
+        ? `<br><small class="u87ddc0dc">ينتهي: ${new Date(expMs).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })}</small>`
         : '';
       html += `
         <div class="code-row">
           <div class="code-val">${escapeHtml(d.id)}</div>
           <div class="code-meta">
             ${statusHtml}
-            <br><small style="color:var(--muted)">تاريخ الإنشاء: ${dateStr}</small>${expHtml}
+            <br><small class="u87ddc0dc">تاريخ الإنشاء: ${dateStr}</small>${expHtml}
           </div>
         </div>
       `;
@@ -287,7 +287,7 @@ async function loadPatients() {
     pausedCount = 0;
 
     if (!currentDoctorData.isApproved) {
-      if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="empty" style="text-align:center; padding:30px; color:#64748b;">حسابك بانتظار اعتماد الإدارة، وسيظهر مرضاك هنا بعد الاعتماد.</td></tr>`;
+      if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="empty u38797939">حسابك بانتظار اعتماد الإدارة، وسيظهر مرضاك هنا بعد الاعتماد.</td></tr>`;
       updateTriageCounts();
       return;
     }
@@ -461,7 +461,7 @@ function getPatientStatusBadge(m, p) {
   const shown = fmtGlucose(val, childUnit, effectiveUnit(displayPref, childUnit));
 
   const timeStr = m.time || (m.when?.toDate ? m.when.toDate().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '');
-  const timeDisplay = timeStr ? `<small style="display:block; font-size:10px; color:#64748b; font-weight:normal;">${escapeHtml(timeStr)}</small>` : '';
+  const timeDisplay = timeStr ? `<small class="u3fdfd2b4">${escapeHtml(timeStr)}</small>` : '';
 
   const key = classifyGlucose(val, lim);
   if (key === 'critLow') return `<span class="status-badge bg-danger">هبوط حرج 🚨 (${shown})</span>${timeDisplay}`;
@@ -474,7 +474,7 @@ function getPatientStatusBadge(m, p) {
 // سطر تنبيه: أسر أوقفت مشاركة بيانات أطفالها (لا تُعرض أي بيانات لهم)
 function pausedNoticeHtml() {
   if (!pausedCount) return '';
-  return `<tr><td colspan="6" style="text-align:center; padding:14px; color:#64748b; font-size:13px;">ℹ️ ${pausedCount} مريض في انتظار موافقة الأسرة على مشاركة البيانات (لم تُفعَّل بعد أو أُوقفت)، ولا تظهر بياناتهم هنا حتى تفعّل الأسرة المشاركة.</td></tr>`;
+  return `<tr><td colspan="6" class="uf02553f6">ℹ️ ${pausedCount} مريض في انتظار موافقة الأسرة على مشاركة البيانات (لم تُفعَّل بعد أو أُوقفت)، ولا تظهر بياناتهم هنا حتى تفعّل الأسرة المشاركة.</td></tr>`;
 }
 
 function renderPatients() {
@@ -500,7 +500,7 @@ function renderPatients() {
   }
 
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty" style="text-align:center; padding:30px; color:#64748b;">لا يوجد مرضى مطابقين لهذا الفرز حالياً.</td></tr>` + pausedNoticeHtml();
+    tbody.innerHTML = `<tr><td colspan="6" class="empty u38797939">لا يوجد مرضى مطابقين لهذا الفرز حالياً.</td></tr>` + pausedNoticeHtml();
     return;
   }
 
@@ -531,15 +531,15 @@ function renderPatients() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>
-        <div style="font-weight:bold; color:var(--primary); font-size:15px;">${escapeHtml(p.name || '—')}</div>
-        <small style="color:var(--muted); font-size:11px;">رقم الملف: ${escapeHtml(p.id.slice(0, 8))}</small>
+        <div class="uea5295ad">${escapeHtml(p.name || '—')}</div>
+        <small class="u58c42b3d">رقم الملف: ${escapeHtml(p.id.slice(0, 8))}</small>
       </td>
       <td>
         <div>${age} سنة • ${p.gender === 'female' ? 'أنثى' : 'ذكر'}</div>
-        <span class="badge" style="background:#eef2ff; color:#3b82f6; font-size:11px;">${regimen}</span>
+        <span class="badge uaa7907c1">${regimen}</span>
       </td>
       <td>
-        <div style="font-weight:bold;">${statusHtml}</div>
+        <div class="u043cdaec">${statusHtml}</div>
       </td>
       <td>
         <div>${tirBadge}</div>
@@ -547,7 +547,7 @@ function renderPatients() {
       <td>
         <div>${labBadge}</div>
       </td>
-      <td style="text-align: center;">
+      <td class="ucdd8ca06">
         <div class="actions-cell">
           <a href="doctor-child.html?child=${encodeURIComponent(p.id)}&parentId=${encodeURIComponent(p.parentId)}" class="action-link-btn primary" title="محطة المريض والجرعات والذكاء الاصطناعي">
             🩺 المحطة السريرية

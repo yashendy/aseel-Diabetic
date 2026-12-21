@@ -34,12 +34,12 @@ async function renderShare() {
   const fresh = await getDoc(doc(db, `parents/${me.uid}/children/${k.id}`));
   const cg = fresh.data()?.caregivers || {};
   const rows = Object.entries(cg).map(([uid, c]) =>
-    `<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0"><span>${esc(c.name || 'شريك')} (${esc(ROLE_AR[c.role] || c.role)})</span><button class="btn ghost rev" data-uid="${esc(uid)}">سحب الوصول</button></div>`);
+    `<div class="ub0ee5d82"><span>${esc(c.name || 'شريك')} (${esc(ROLE_AR[c.role] || c.role)})</span><button class="btn ghost rev" data-uid="${esc(uid)}">سحب الوصول</button></div>`);
   const inv = await getDocs(query(collection(db, 'caregiverInvites'), where('parentId', '==', me.uid)));
   const pend = inv.docs.filter(d => d.data().childId === k.id && !d.data().used && d.data().expiresAt?.toMillis() > Date.now());
-  const prow = pend.map(d => `<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0"><span dir="ltr">${esc(d.id)}</span><span>${esc(ROLE_AR[d.data().role] || '')}</span><button class="btn ghost can" data-id="${esc(d.id)}">إلغاء</button></div>`);
-  box.innerHTML = `<div class="muted" style="margin:6px 0">الشركاء الحاليون (${rows.length}/5):</div>${rows.join('') || '<div class="tiny">لا يوجد</div>'}` +
-    `<div class="muted" style="margin:10px 0 6px">دعوات لم تُستخدم بعد:</div>${prow.join('') || '<div class="tiny">لا يوجد</div>'}`;
+  const prow = pend.map(d => `<div class="ub0ee5d82"><span dir="ltr">${esc(d.id)}</span><span>${esc(ROLE_AR[d.data().role] || '')}</span><button class="btn ghost can" data-id="${esc(d.id)}">إلغاء</button></div>`);
+  box.innerHTML = `<div class="muted ub493c786">الشركاء الحاليون (${rows.length}/5):</div>${rows.join('') || '<div class="tiny">لا يوجد</div>'}` +
+    `<div class="muted uc8bdf9ed">دعوات لم تُستخدم بعد:</div>${prow.join('') || '<div class="tiny">لا يوجد</div>'}`;
   box.querySelectorAll('.rev').forEach(b => b.onclick = async () => {
     if (!confirm('سحب وصول هذا الشريك؟')) return;
     try { await updateDoc(doc(db, `parents/${me.uid}/children/${k.id}`), { ['caregivers.' + b.dataset.uid]: deleteField() }); renderShare(); }

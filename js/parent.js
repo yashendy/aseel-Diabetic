@@ -155,7 +155,7 @@ function getGlucoseStatus(valDisplay, valNorm, child) {
   const L = child._limits;
   const v = valNorm ?? valDisplay; 
   const u = child._unit;
-  const disp = `<span dir="ltr">${esc(valDisplay)} <span style="font-size:11px;font-weight:normal">${esc(u)}</span></span>`;
+  const disp = `<span dir="ltr">${esc(valDisplay)} <span class="uaa197c16">${esc(u)}</span></span>`;
 
   const key = classifyGlucose(v, L);
   if (key === 'critLow') return { text: `هبوط حرج 🚨 ${disp}`, cls: 'g-danger', alert: true };
@@ -175,7 +175,7 @@ function render() {
     const docBadge = linked ? `<span class="doc-badge linked">مرتبط بطبيب ✓</span>` : `<span class="doc-badge unlinked">غير مرتبط</span>`;
     
     const gs = getGlucoseStatus(k._lastGlucoseDisplay, k._lastGlucoseNorm, k);
-    const glucoseHtml = gs ? `<div class="glucose-box ${gs.cls}">آخر قراءة: ${gs.text}</div>` : `<div class="glucose-box" style="background:#f1f5f9; color:#64748b">لا توجد قراءات حديثة</div>`;
+    const glucoseHtml = gs ? `<div class="glucose-box ${gs.cls}">آخر قراءة: ${gs.text}</div>` : `<div class="glucose-box ue128ef99">لا توجد قراءات حديثة</div>`;
 
     const basalHtml = k._basalStatus && k._basalStatus.taken
       ? `<div class="basal-pill done" title="تم تسجيل أخذ جرعة القاعدي اليوم">💉 القاعدي اليوم: تم (${esc(k._basalStatus.dose)}U في ${esc(k._basalStatus.time || '—')}) ✓</div>`
@@ -206,7 +206,7 @@ function render() {
         <span class="factor-chip">الهدف: 🎯 <b>${esc(k._limits.target)}</b></span>
       </div>
 
-      ${linked ? `<label class="tiny" style="display:block;margin:6px 0"><input type="checkbox" class="consent-toggle" ${(k.sharingConsent === true || k.sharingConsent?.doctor === true) ? 'checked' : ''}> مشاركة بيانات الطفل مع الطبيب المعالج</label>
+      ${linked ? `<label class="tiny ua7edc815"><input type="checkbox" class="consent-toggle" ${(k.sharingConsent === true || k.sharingConsent?.doctor === true) ? 'checked' : ''}> مشاركة بيانات الطفل مع الطبيب المعالج</label>
       <div class="kc-doc-actions">
         <button class="btn ghost doc-change">🔁 تغيير الطبيب</button>
         <button class="btn ghost danger doc-unlink">فك الربط</button>
@@ -273,8 +273,8 @@ function openLinkDialog(childId = null) {
     : 'أدخل الكود المكون من حروف وأرقام الذي أعطاه لك الطبيب.';
   $('linkSubmit').textContent = change ? 'تأكيد التغيير' : 'تأكيد الربط';
   const list = change ? kids.filter(k => k.id === childId) : kids;
-  $('linkKids').innerHTML = (change ? '' : '<div class="muted" style="margin-bottom:6px">اختر الطفل/الأطفال الذين سيراهم الطبيب:</div>') +
-    list.map(k => `<label style="display:block;margin:4px 0"><input type="checkbox" class="link-kid" value="${esc(k.id)}" ${change ? 'checked' : ''}> ${esc(k.identity?.name || k.name || 'الطفل')}</label>`).join('');
+  $('linkKids').innerHTML = (change ? '' : '<div class="muted u2937bfc9">اختر الطفل/الأطفال الذين سيراهم الطبيب:</div>') +
+    list.map(k => `<label class="uf7cb5f91"><input type="checkbox" class="link-kid" value="${esc(k.id)}" ${change ? 'checked' : ''}> ${esc(k.identity?.name || k.name || 'الطفل')}</label>`).join('');
   $('linkDlg').classList.remove('hidden');
 }
 $('openLinkDlg').onclick = () => openLinkDialog(null);
@@ -379,7 +379,7 @@ function appendMsg(role, txt, isDisclaimer = false) {
     .replace(/\n/g, '<br>');
     
   if (role === 'assistant' && !isDisclaimer) {
-    html += '<div style="margin-top:8px; padding:6px 8px; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; font-size:11px; color:#92400e; font-weight:600;">⚠️ تنبيه طبي: هذا الشات استرشادي ولا يغني عن مراجعة الطبيب.</div>';
+    html += '<div class="uc8288c06">⚠️ تنبيه طبي: هذا الشات استرشادي ولا يغني عن مراجعة الطبيب.</div>';
   }
 
   div.innerHTML = html;

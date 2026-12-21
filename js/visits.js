@@ -284,7 +284,7 @@ function renderGrowthChart(visits) {
         ${last.bp ? `<span class="growth-badge">💓 الضغط: <b>${escapeHtml(last.bp)}</b></span>` : ''}
       `;
     } else {
-      badgesBox.innerHTML = `<span class="tiny-text" style="color:#64748b;">لا توجد قياسات نمو مسجلة بعد</span>`;
+      badgesBox.innerHTML = `<span class="tiny-text ud114d319">لا توجد قياسات نمو مسجلة بعد</span>`;
     }
   }
 
@@ -411,7 +411,7 @@ function renderVisits() {
   });
 
   if (!filteredVisits.length) {
-    list.innerHTML = `<div style="text-align:center; padding:40px; color:#64748b;">لا توجد زيارات مطابقة للبحث.</div>`;
+    list.innerHTML = `<div class="ua73c0336">لا توجد زيارات مطابقة للبحث.</div>`;
     return;
   }
 
@@ -443,7 +443,7 @@ function renderVisits() {
 
     let dosesHtml = '';
     if (r.longActingChange || r.mealDosesChange) {
-      dosesHtml = `<div class="vc-box" style="border-color:#f59e0b; background:#fffbeb;"><h4>💉 تعديلات الجرعات</h4>
+      dosesHtml = `<div class="vc-box u1aa74f68"><h4>💉 تعديلات الجرعات</h4>
         ${r.longActingChange ? `<div><b>القاعدي:</b> ${escapeHtml(r.longActingChange)}</div>` : ''}
         ${r.mealDosesChange ? `<div><b>الوجبات:</b> ${escapeHtml(r.mealDosesChange)}</div>` : ''}
       </div>`;
@@ -458,7 +458,7 @@ function renderVisits() {
         ${vitalsHtml}
         ${r.reason ? `<div class="vc-reason"><b>السبب:</b> ${escapeHtml(r.reason)}</div>` : ''}
         ${r.summary ? `<div class="vc-box"><h4>📝 خلاصة الزيارة</h4><div>${escapeHtml(r.summary)}</div></div>` : ''}
-        ${r.recommendations ? `<div class="vc-box" style="border-color:#10b981; background:#ecfdf5;"><h4>💡 توصيات الطبيب</h4><div>${escapeHtml(r.recommendations)}</div></div>` : ''}
+        ${r.recommendations ? `<div class="vc-box u354b6b4e"><h4>💡 توصيات الطبيب</h4><div>${escapeHtml(r.recommendations)}</div></div>` : ''}
         ${dosesHtml}
         ${labsHtml}
       </div>
@@ -469,7 +469,7 @@ function renderVisits() {
         <div class="vc-actions">
           ${r.attachments?.length ? `<button type="button" class="attach-chip act-files" title="عرض المرفقات">📎 ${r.attachments.length} ملف</button>` : ''}
           <button class="btn small secondary act-edit">تعديل</button>
-          ${isDoctorMode ? '' : '<button class="btn small ghost act-del" style="color:#dc2626; border-color:#fecaca;">حذف</button>'}
+          ${isDoctorMode ? '' : '<button class="btn small ghost act-del u7eab7828">حذف</button>'}
         </div>
       </div>
     `;

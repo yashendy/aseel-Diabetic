@@ -121,19 +121,19 @@ if (!childId) { /* not a child page */ } else {
       const c = cfg();
       const supported = typeof Notification !== 'undefined';
       const perm = supported ? Notification.permission : 'unsupported';
-      const row = (id, label, checked) => `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}> ${label}</label>`;
+      const row = (id, label, checked) => `<label class="ufaaa794c"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}> ${label}</label>`;
       panel.innerHTML = `<b>🔔 تذكيرات أسيل</b>
-<div style="font-size:12px;color:#475569">تذكيرات للمتابعة فقط، مش جهاز إنذار. إنذار الهبوط والارتفاع الحقيقي على الحساس. للطوارئ 112، والمنصة لا تغني عن الطبيب.</div>
-<div style="font-size:12px;color:#475569;margin:6px 0">بتشتغل طالما أسيل مفتوحة على الجهاز. لو قفلتها تماماً مش هتوصل تنبيهات. على الآيفون لازم تكون مثبتة على الشاشة الرئيسية.</div>
-${!supported ? '<div style="color:#b91c1c">المتصفح ده لا يدعم الإشعارات.</div>' : perm === 'denied' ? '<div style="color:#b91c1c">الإشعارات محظورة من إعدادات المتصفح.</div>' : ''}
+<div class="u561e8018">تذكيرات للمتابعة فقط، مش جهاز إنذار. إنذار الهبوط والارتفاع الحقيقي على الحساس. للطوارئ 112، والمنصة لا تغني عن الطبيب.</div>
+<div class="u5df53e93">بتشتغل طالما أسيل مفتوحة على الجهاز. لو قفلتها تماماً مش هتوصل تنبيهات. على الآيفون لازم تكون مثبتة على الشاشة الرئيسية.</div>
+${!supported ? '<div class="u53875d1b">المتصفح ده لا يدعم الإشعارات.</div>' : perm === 'denied' ? '<div class="u53875d1b">الإشعارات محظورة من إعدادات المتصفح.</div>' : ''}
 ${row('alOn', 'تفعيل التذكيرات على هذا الجهاز', c.on && perm === 'granted')}
 ${row('alLate', 'قياس متأخر (4 ساعات)', c.late)}
 ${row('alOut', 'قراءة خارج المدى (بعد تسجيلها)', c.out)}
 ${row('alRev', 'موعد مراجعة إعدادات الجرعات', c.review)}
 ${row('alMeal', 'تذكير قبل الوجبة (اختياري)', c.meal)}
-<div id="alMealBox" style="font-size:13px;margin:2px 0 4px;${c.meal ? '' : 'opacity:.5'}">قبل الموعد بـ <input type="number" id="alMb" min="1" max="120" value="${c.mealBefore}" style="width:56px"> دقيقة<br>${MEALS.map(([k, n]) => `${n}: <input type="time" data-meal="${k}" value="${(c.meals || {})[k] || ''}">`).join(' ')}<div style="font-size:11px;color:#475569">اترك الموعد فاضي لو مش عايز تذكير للوجبة دي. تذكير بس، من غير أي جرعة.</div></div>
-<div style="margin-top:6px">ساعات الهدوء: من <input type="time" id="alQf" value="${c.quietFrom}"> إلى <input type="time" id="alQt" value="${c.quietTo}"></div>
-<div style="font-size:12px;color:#475569">لا تظهر أرقام السكر أو الجرعات في نص التنبيه. بحد أقصى تنبيه من كل نوع كل ساعتين.</div>`;
+<div id="alMealBox" style="font-size:13px;margin:2px 0 4px;${c.meal ? '' : 'opacity:.5'}">قبل الموعد بـ <input type="number" id="alMb" min="1" max="120" value="${c.mealBefore}" class="u8dbc4f19"> دقيقة<br>${MEALS.map(([k, n]) => `${n}: <input type="time" data-meal="${k}" value="${(c.meals || {})[k] || ''}">`).join(' ')}<div class="uc1e05aec">اترك الموعد فاضي لو مش عايز تذكير للوجبة دي. تذكير بس، من غير أي جرعة.</div></div>
+<div class="u9e3c4ccb">ساعات الهدوء: من <input type="time" id="alQf" value="${c.quietFrom}"> إلى <input type="time" id="alQt" value="${c.quietTo}"></div>
+<div class="u561e8018">لا تظهر أرقام السكر أو الجرعات في نص التنبيه. بحد أقصى تنبيه من كل نوع كل ساعتين.</div>`;
       const $ = id => panel.querySelector('#' + id);
       $('alOn').onchange = async e => {
         const n = cfg();

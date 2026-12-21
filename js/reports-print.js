@@ -380,7 +380,7 @@ onAuthStateChanged(auth, async (user) => {
         const tvaPage = document.createElement('div');
         tvaPage.style.padding = '6mm 10mm';
         tvaPage.className = 'print-page';
-        tvaPage.innerHTML = '<div id="tvaPrintBox" style="padding:4px 10px;"></div><div class="footer">صفحة ' + (totalPagesCount - 1) + ' من ' + totalPagesCount + ' — ملحق: الهدف مقابل الواقعي واكتمال البيانات (للمقارنة التعليمية فقط) — منصة أسيل لرعاية أطفال السكري</div>';
+        tvaPage.innerHTML = '<div id="tvaPrintBox" class="ud58b5cc7"></div><div class="footer">صفحة ' + (totalPagesCount - 1) + ' من ' + totalPagesCount + ' — ملحق: الهدف مقابل الواقعي واكتمال البيانات (للمقارنة التعليمية فقط) — منصة أسيل لرعاية أطفال السكري</div>';
         container.appendChild(tvaPage);
         const rows = adaptRawDocs(data);
         const tvaDays = daysFromRows(rows, basalMap, allDates).filter(d => d._n > 0 || d.basalConfirmed);
@@ -388,7 +388,7 @@ onAuthStateChanged(auth, async (user) => {
         const dPage = document.createElement('div');
         dPage.className = 'print-page';
         dPage.style.padding = '6mm 10mm';
-        dPage.innerHTML = '<div id="dailyPrintBox" style="padding:4px 10px;"></div><div class="footer">صفحة ' + totalPagesCount + ' من ' + totalPagesCount + ' — ملحق: المقارنة اليومية لآخر 7 أيام (للطبيب) — منصة أسيل لرعاية أطفال السكري</div>';
+        dPage.innerHTML = '<div id="dailyPrintBox" class="ud58b5cc7"></div><div class="footer">صفحة ' + totalPagesCount + ' من ' + totalPagesCount + ' — ملحق: المقارنة اليومية لآخر 7 أيام (للطبيب) — منصة أسيل لرعاية أطفال السكري</div>';
         container.appendChild(dPage);
         renderDailyComparison(dPage.querySelector('#dailyPrintBox'), { data: rows, days: tvaDays, proto: childProto || getProtocol(childData), unit: displayUnit, todayISO: localDateISO(), print: true });
       } catch (e) { console.warn('tva print', e); }
@@ -446,8 +446,8 @@ function createPageStructure(child, start, end, pageNum, totalPages, displayUnit
   const dob = child.identity?.dob || child.birthDate;
   const L = limitsInUnit(displayUnit);
   const customChip = (childProto && childProto.limitsCustom)
-    ? `<span style="color:#9a3412; font-weight:700;">⚠️ حدود مخصصة لهذا الطفل</span>`
-    : `<span style="color:#64748b;">الحدود القياسية المعتمدة (ISPAD/ADA)</span>`;
+    ? `<span class="u33bd2987">⚠️ حدود مخصصة لهذا الطفل</span>`
+    : `<span class="ud114d319">الحدود القياسية المعتمدة (ISPAD/ADA)</span>`;
   // حدود التصنيف تظهر مرة واحدة داخل كتلة الدليل الموجودة (صفحة 1 فقط)
   const thresholdsRow = pageNum === 1 ? `
          <div class="print-legend-row">
@@ -560,21 +560,21 @@ function createDayRow(dateStr, dayData, child, displayUnit, basalMap = {}) {
   const dailyBasal = basalConfirmed ? basalMap[dateStr] : 0;
   const dailyTDD = basalConfirmed ? round1(dailyBasal + dailyBolus) : 0;
 
-  let html = `<div class="cell"><b>${esc(dateStr)}</b><small style="color:#475569">${esc(dayName)}</small></div>`;
+  let html = `<div class="cell"><b>${esc(dateStr)}</b><small class="u53deb6e3">${esc(dayName)}</small></div>`;
 
   if (isBlank) {
-    html += `<div class="cell" style="background:#f8fafc; font-size:9.5px; color:#64748b; line-height:1.6;">كارب: .........<br>قاعدي: .........</div>`;
+    html += `<div class="cell uca3c1e4a">كارب: .........<br>قاعدي: .........</div>`;
   } else if (dailyCarbs > 0 || dailyTDD > 0 || dailyBolus > 0) {
-    html += `<div class="cell" style="background:#f8fafc; font-size:10px; line-height:1.25;">
-      ${dailyCarbs > 0 ? `<div style="color:#6d28d9; font-weight:700;">🍔 ${round1(dailyCarbs)}g</div>` : ''}
+    html += `<div class="cell uad86ae87">
+      ${dailyCarbs > 0 ? `<div class="uea16f01f">🍔 ${round1(dailyCarbs)}g</div>` : ''}
       ${(basalConfirmed || dailyBolus > 0) ? `
-        <div style="color:#1d4ed8; font-weight:700;">🔵 ${basalConfirmed ? `${round1(dailyBasal)}U` : '—'}</div>
-        ${dailyBolus > 0 ? `<div style="color:#c2410c; font-weight:700;">🟠 ${round1(dailyBolus)}U</div>` : ''}
-        ${basalConfirmed ? `<div style="color:#047857; font-weight:800;">⚡ ${round1(dailyTDD)}U</div>` : `<div style="color:#b45309; font-weight:800;">⚡ ${round1(dailyBolus)}U*</div>`}
+        <div class="u71308448">🔵 ${basalConfirmed ? `${round1(dailyBasal)}U` : '—'}</div>
+        ${dailyBolus > 0 ? `<div class="u8f06f2f5">🟠 ${round1(dailyBolus)}U</div>` : ''}
+        ${basalConfirmed ? `<div class="u1caed322">⚡ ${round1(dailyTDD)}U</div>` : `<div class="ud60a9fc3">⚡ ${round1(dailyBolus)}U*</div>`}
       ` : ''}
     </div>`;
   } else {
-    html += `<div class="cell" style="background:#f8fafc; color:#cbd5e1;">—</div>`;
+    html += `<div class="cell u0b1b1d69">—</div>`;
   }
 
   SLOT_KEYS.forEach(key => {
@@ -787,7 +787,7 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
   const cmpRow = (lbl, k, pct) => `<tr><td>${lbl}</td><td>${f1(sa ? sa[k] : null, pct)}</td><td>${f1(sb ? sb[k] : null, pct)}</td><td>${fd(sa ? sa[k] : null, sb ? sb[k] : null, pct)}</td></tr>`;
   const cmpHtml = `
         <div class="chart-card cmp-card">
-          <h4 style="margin:0 0 2px 0; color:#0f172a; font-size:11.5px;">🔄 مقارنة الفترة الحالية بالسابقة</h4>
+          <h4 class="u86670ea0">🔄 مقارنة الفترة الحالية بالسابقة</h4>
           <div class="cmp-sub">الحالية: ${esc(fromDate)} إلى ${esc(toDate)} • السابقة: ${cmpPrev && cmpPrev.ok ? esc(cmpPrev.from) + ' إلى ' + esc(cmpPrev.to) : 'تعذر الجلب'}</div>
           <table class="cmp-mini">
             <thead><tr><th>المؤشر</th><th>الحالية</th><th>السابقة</th><th>الفرق</th></tr></thead>
@@ -867,8 +867,8 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
 
       <div class="summary-grid-layout">
         <div class="chart-card">
-          <h4 style="margin:0 0 3px 0; color:#0f172a; font-size:11.5px;">📊 توزيع القراءات</h4>
-          <div style="width:100px; height:100px; position:relative;">
+          <h4 class="u5e404012">📊 توزيع القراءات</h4>
+          <div class="u3596a8a2">
             <canvas class="print-pie-canvas"></canvas>
           </div>
           <div class="range-pills">
@@ -889,13 +889,13 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
 
         <div class="ai-box">
           <div>
-            <h3 style="margin:0 0 8px 0; color:#1e3a8a; font-size:14.5px; border-bottom:1px solid #cbd5e1; padding-bottom:5px;">
+            <h3 class="ud548660b">
               🧠 التقرير الطبي الذكي عن حالة الطفل والأنماط المكتشفة
             </h3>
             <div class="ai-smart-report-content"></div>
           </div>
           ${child.doctor_note ? `
-            <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:6px 10px; font-size:11.5px; color:#1e3a8a; margin-top:6px;">
+            <div class="u4e9a5468">
               <b>🩺 آخر توجيه مسجل من الطبيب المعالج:</b> ${esc(child.doctor_note)}
             </div>
           ` : ''}
@@ -904,15 +904,15 @@ ${cmpHtml}
       </div>
 
       <div class="doctor-sign-row">
-        <div style="flex:1;">
+        <div class="ud5e8c5f3">
           <b>توصيات الطبيب المعالج وخطة التعديل بعد مراجعة التقرير:</b>
-          <div style="border-bottom: 1px dotted #94a3b8; height: 13px; margin-top:1px;"></div>
-          <div style="border-bottom: 1px dotted #94a3b8; height: 13px; margin-top:1px;"></div>
+          <div class="uaa33170f"></div>
+          <div class="uaa33170f"></div>
         </div>
-        <div style="width:230px; text-align:left; padding-inline-start:20px;">
+        <div class="u04d32eab">
           <div><b>الطبيب المعالج:</b> ${docName ? esc(docName) : '....................................'}</div>
-          <div style="margin-top:2px;"><b>التاريخ:</b> ${localDateISO()}</div>
-          <div style="margin-top:2px;"><b>التوقيع / الختم:</b> ....................................</div>
+          <div class="u53425f7d"><b>التاريخ:</b> ${localDateISO()}</div>
+          <div class="u53425f7d"><b>التوقيع / الختم:</b> ....................................</div>
         </div>
       </div>
     </div>
@@ -956,10 +956,10 @@ function renderModalDayPrint(summaryPage, allData, displayUnit) {
   const wrap = document.createElement('div');
   wrap.className = 'chart-card';
   wrap.style.cssText = 'margin-top:5px; padding:6px 10px;';
-  wrap.innerHTML = `<h4 style="margin:0 0 4px 0; color:#0f172a; font-size:11.5px;">📈 منحنى الـ 24 ساعة الموحد: توزيع قراءات الفترة على ساعات اليوم (قراءات متفرقة، وليست قياساً مستمراً)</h4><div style="position:relative; height:112px; width:100%;"><canvas></canvas></div>`;
+  wrap.innerHTML = `<h4 class="u12d60ad4">📈 منحنى الـ 24 ساعة الموحد: توزيع قراءات الفترة على ساعات اليوم (قراءات متفرقة، وليست قياساً مستمراً)</h4><div class="u3cccf229"><canvas></canvas></div>`;
   const anchor = summaryPage.querySelector('.doctor-sign-row') || summaryPage.querySelector('.footer');
   anchor.parentNode.insertBefore(wrap, anchor);
-  if (!pts.length) { wrap.querySelector('div').innerHTML = '<div style="text-align:center;padding:40px 0;color:#64748b;font-size:12px;">لا توجد قراءات بوقت مسجل لعرض المنحنى</div>'; return; }
+  if (!pts.length) { wrap.querySelector('div').innerHTML = '<div class="u898e1a20">لا توجد قراءات بوقت مسجل لعرض المنحنى</div>'; return; }
   const col = v => (v < L.critLow || v > L.critHigh) ? '#dc2626' : (v < L.low ? '#3b82f6' : (v > L.high ? '#f59e0b' : '#10b981'));
   const trend = [];
   for (let h = 0; h <= 24; h += 0.5) {
@@ -1027,14 +1027,14 @@ function renderSmartChildReport(summaryPage, list, displayUnit, child, basalMap,
   const valid = list.filter(x => typeof x.displayValue === 'number' && !isNaN(x.displayValue));
 
   if (valid.length === 0) {
-    aiContainer.innerHTML = `<div class="ai-pattern-row warn"><b>ℹ️ لا توجد قراءات مسجلة في هذه الفترة</b><div style="font-size:11.5px; color:#475569;">يرجى اختيار فترة زمنية تحتوي على قراءات مسجلة لاستخراج التحليل الذكي لحالة الطفل.</div></div>`;
+    aiContainer.innerHTML = `<div class="ai-pattern-row warn"><b>ℹ️ لا توجد قراءات مسجلة في هذه الفترة</b><div class="u89fea375">يرجى اختيار فترة زمنية تحتوي على قراءات مسجلة لاستخراج التحليل الذكي لحالة الطفل.</div></div>`;
     return;
   }
 
   if (!coverageVerified(valid)) {
     const lowsN = valid.filter(x => x.displayValue < L.low).length;
     const highsN = valid.filter(x => x.displayValue > L.high).length;
-    aiContainer.innerHTML = `<div class="ai-pattern-row warn" style="grid-column:1/-1;"><b>ℹ️ التقييم الذكي غير معروض لهذه الفترة</b><div style="font-size:11.5px; color:#475569;">القراءات الحالية متفرقة وليست بيانات حساس مستمر، فلا تكفي لاستخراج أنماط أو تقييمات. عدد القراءات: ${valid.length} • تحت ${L.low} ${displayUnit}: ${lowsN} • فوق ${L.high} ${displayUnit}: ${highsN}. القرار العلاجي للطبيب.</div></div>`;
+    aiContainer.innerHTML = `<div class="ai-pattern-row warn u112b16cb"><b>ℹ️ التقييم الذكي غير معروض لهذه الفترة</b><div class="u89fea375">القراءات الحالية متفرقة وليست بيانات حساس مستمر، فلا تكفي لاستخراج أنماط أو تقييمات. عدد القراءات: ${valid.length} • تحت ${L.low} ${displayUnit}: ${lowsN} • فوق ${L.high} ${displayUnit}: ${highsN}. القرار العلاجي للطبيب.</div></div>`;
     return;
   }
   const p = childProto || getProtocol(child);
@@ -1135,9 +1135,9 @@ function renderSmartChildReport(summaryPage, list, displayUnit, child, basalMap,
   const topPatterns = patterns.slice(0, 4);
   aiContainer.innerHTML = topPatterns.map(p => `
     <div class="ai-pattern-row ${p.cls}">
-      <div style="font-weight:800; color:#0f172a; font-size:12px; margin-bottom:2px;">${p.name}</div>
-      <div style="color:#475569; font-size:11px; margin-bottom:3px;">${p.desc}</div>
-      <div style="color:#1d4ed8; font-size:11px; font-weight:700;">💡 التوصية: ${p.rec}</div>
+      <div class="u680bebc7">${p.name}</div>
+      <div class="u5e5fc8ad">${p.desc}</div>
+      <div class="uc1edea28">💡 التوصية: ${p.rec}</div>
     </div>
   `).join('');
 }

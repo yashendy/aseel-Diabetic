@@ -338,7 +338,7 @@ function evaluateClinicalPatterns() {
 
   const valid = measurementsData.filter(x => x.val !== null);
   if (valid.length === 0) {
-    grid.innerHTML = '<div class="tiny muted" style="padding:20px; text-align:center;">لا توجد قياسات كافية في هذه الفترة لإجراء التحليل السريري.</div>';
+    grid.innerHTML = '<div class="tiny muted ueafc9813">لا توجد قياسات كافية في هذه الفترة لإجراء التحليل السريري.</div>';
     return;
   }
 
@@ -551,29 +551,29 @@ function renderTable() {
     if (m.val !== null) {
       const statusKey = classifyGlucose(m.val, sysLimits);
       if (statusKey === 'critLow') {
-        statusHtml = `<span style="color:#b91c1c; font-weight:700;">🚨 هبوط حرج</span>`;
+        statusHtml = `<span class="u80f99a59">🚨 هبوط حرج</span>`;
       } else if (statusKey === 'low') {
-        statusHtml = `<span style="color:#b45309; font-weight:700;">⬇️ هبوط</span>`;
+        statusHtml = `<span class="uc27f5f92">⬇️ هبوط</span>`;
       } else if (statusKey === 'critHigh') {
-        statusHtml = `<span style="color:#b91c1c; font-weight:700;">🚨 ارتفاع حرج</span>`;
+        statusHtml = `<span class="u80f99a59">🚨 ارتفاع حرج</span>`;
       } else if (statusKey === 'high') {
-        statusHtml = `<span style="color:#b45309; font-weight:700;">⬆️ ارتفاع</span>`;
+        statusHtml = `<span class="uc27f5f92">⬆️ ارتفاع</span>`;
       } else {
-        statusHtml = `<span style="color:#16a34a; font-weight:700;">🎯 في النطاق</span>`;
+        statusHtml = `<span class="ub64bc7b6">🎯 في النطاق</span>`;
       }
     }
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td style="font-size:12px; color:#475569;">
-        ${escapeHtml(m.dateStr)}<br><b style="color:#0f172a;">${escapeHtml(m.timeStr || '—')}</b>
+      <td class="u13954c0c">
+        ${escapeHtml(m.dateStr)}<br><b class="u048a9063">${escapeHtml(m.timeStr || '—')}</b>
       </td>
       <td><b>${escapeHtml(SLOT_LABELS[m.slotKey] || m.slotKey)}</b></td>
-      <td style="font-weight:800; font-size:16px;">${m.val !== null ? showVal(m.val) : '—'}</td>
+      <td class="u1af6557c">${m.val !== null ? showVal(m.val) : '—'}</td>
       <td>${statusHtml}</td>
-      <td style="color:#7c3aed; font-weight:700;">${m.carbs > 0 ? m.carbs + 'g' : '—'}</td>
-      <td style="color:#dc2626; font-weight:700;">${m.ins > 0 ? m.ins + 'U' : '—'}</td>
-      <td style="font-size:12px; color:#64748b; max-width:220px;">${escapeHtml(m.notes || '—')}</td>
+      <td class="ue46961f4">${m.carbs > 0 ? m.carbs + 'g' : '—'}</td>
+      <td class="u6bb5454d">${m.ins > 0 ? m.ins + 'U' : '—'}</td>
+      <td class="u2a2266ec">${escapeHtml(m.notes || '—')}</td>
     `;
     tbody.appendChild(tr);
   });
@@ -744,7 +744,7 @@ async function loadKetones() {
       const w = e.when?.toDate ? e.when.toDate() : null;
       const ts = w ? localDateTimeStr(w) : '';
       const color = !c ? '#64748b' : c.tone === 'ok' ? '#166534' : c.tone === 'warn' ? '#92400e' : '#991b1b';
-      return `<div style="padding:6px 0;border-top:1px solid #eef2f7"><b style="color:${color}">${escapeHtml(c ? c.ar : '—')}</b> ${escapeHtml(formatKetone(e))} <span class="muted">${escapeHtml(ts)}</span>`
+      return `<div class="ue2be431a"><b style="color:${color}">${escapeHtml(c ? c.ar : '—')}</b> ${escapeHtml(formatKetone(e))} <span class="muted">${escapeHtml(ts)}</span>`
         + (e.glucose != null ? ` · جلوكوز ${escapeHtml(String(e.glucose))}` : '')
         + (e.notes ? ` · ${escapeHtml(e.notes)}` : '') + '</div>';
     }).join('');
@@ -762,7 +762,7 @@ async function loadRegimenHistory() {
     const snap = await getDocs(query(historyCol, limit(25)));
 
     if (snap.empty) {
-      listEl.innerHTML = '<div class="tiny muted" style="padding:10px 0;">لا توجد تعديلات مسجلة سابقاً في السجل السريري.</div>';
+      listEl.innerHTML = '<div class="tiny muted u1c306a92">لا توجد تعديلات مسجلة سابقاً في السجل السريري.</div>';
       return;
     }
 
@@ -784,7 +784,7 @@ async function loadRegimenHistory() {
         : (h.doctorName
           ? `👨‍⚕️ د. ${h.doctorName.replace(/^د\.\s*/, '')}`
           : `⚙️ ${h.byName || 'تحديث النظام'}`);
-      const note = h.doctorNote ? `<div style="color:#1d4ed8; font-weight:600; margin-top:3px;">📝 ${escapeHtml(h.doctorNote)}</div>` : '';
+      const note = h.doctorNote ? `<div class="uf0bb2726">📝 ${escapeHtml(h.doctorNote)}</div>` : '';
 
       let detailsHtml = '';
       if (h.cf || h.target || h.targetBg || h.cr) {
