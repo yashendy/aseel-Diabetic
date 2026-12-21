@@ -2,7 +2,7 @@
 import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app-check.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-import { initializeFirestore, getFirestore } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-storage.js";
 
 // اختيار البيئة حسب المضيف (#85 شريحة 1): مضيفا التجربة فقط يختاران
@@ -61,7 +61,10 @@ export const auth = getAuth(app);
 let firestoreInstance;
 try {
   firestoreInstance = initializeFirestore(app, {
-    experimentalAutoDetectLongPolling: true
+    experimentalAutoDetectLongPolling: true,
+    // تخزين محلي دائم: القياس المسجل دون اتصال يبقى على الجهاز
+    // ويُزامَن تلقائيًا عند عودة الشبكة بدل أن يضيع بإغلاق التبويب.
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
   });
 } catch (e) {
   firestoreInstance = getFirestore(app);
