@@ -512,11 +512,11 @@ function evaluateClinicalPatterns() {
   grid.innerHTML = patterns.map(p => `
     <div class="ai-pattern-card ${p.cls}">
       <div class="ai-pat-header">
-        <span class="ai-pat-name">${p.title}</span>
+        <span class="ai-pat-name">${escapeHtml(p.title)}</span>
         <span class="ai-pat-badge ${p.cls}">${p.badge}</span>
       </div>
-      <div class="ai-pat-desc">${p.desc}</div>
-      <div class="ai-pat-rec">${p.rec}</div>
+      <div class="ai-pat-desc">${escapeHtml(p.desc)}</div>
+      <div class="ai-pat-rec">${escapeHtml(p.rec)}</div>
     </div>
   `).join('');
 }
