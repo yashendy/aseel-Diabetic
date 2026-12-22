@@ -41,7 +41,7 @@ export const STAGING_APP_CHECK_SITE_KEY = "6Le2RkwuAAAAAKxDs6uw-I3DtrW2i8rpm9am7
 
 // مفتاح VAPID العام لإشعارات الويب (Firebase Console ← Cloud Messaging ← Web Push certificates).
 // مفتاح عام غير سري. فارغ = الإشعارات من الخادم غير مفعّلة على هذه البيئة.
-export const PRODUCTION_VAPID_KEY = "";
+export const PRODUCTION_VAPID_KEY = "BJfivfNqjiZXpaTOv4vxFVYpBiokUYqqWllBsTTFrskv4vQeAlF4Q0QVEGxUAKOFUDpC_pDBk9wb1ufRrQhpaxc";
 export const STAGING_VAPID_KEY = "BK4c2whOlt2PPfyj-OGbT1I0Dft8JYN3JDgyjQDd-JrvNWMqUbmrddPWumNHHaHMOpdOKzqJpdkIyJu4ec8WU48";
 
 export function isStagingHostname(hostname) {
