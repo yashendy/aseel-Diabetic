@@ -144,7 +144,6 @@ async function loadChildSettings() {
 
     const isDoctor = parentId !== currentUser?.uid;
     if (!isDoctor) $('basalLogCard')?.classList.remove('hidden');
-    else $('basalLogCard')?.remove();
     const safeChild = encodeURIComponent(childId);
     const safeParent = encodeURIComponent(parentId);
     const qDoc = `?child=${safeChild}&parentId=${safeParent}`;
@@ -199,6 +198,8 @@ async function loadChildSettings() {
       $('breadChildName')?.setAttribute('href', `child.html${qChild}`);
     }
     await initFollower(parentId, childId);
+    // الشريك المسجّل (logger) يسجل القاعدي أيضًا؛ الطبيب والمشاهد لا
+    if (window.__careRole === 'logger') $('basalLogCard')?.classList.remove('hidden');
     $('logoutBtn')?.addEventListener('click', () => (clearSessionData(), signOut(auth)).then(() => location.href = 'index.html').catch(() => {}));
 
   } catch (e) { console.error(e); }
