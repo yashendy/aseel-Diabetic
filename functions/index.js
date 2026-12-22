@@ -434,16 +434,16 @@ exports.notifyOutOfRange = onDocumentCreated(
   async (event) => {
     const m = event.data && event.data.data();
     const nowMs = Date.now();
-    if (!push.shouldAlertOut(m, nowMs)) return;
+    if (!push.shouldAlertOut(m, nowMs)) { logger.info("out skipped: not alertable"); return; }
 
     const { parentId, childId } = event.params;
     const childRef = db.doc(`parents/${parentId}/children/${childId}`);
     const childSnap = await childRef.get();
-    if (!childSnap.exists) return;
+    if (!childSnap.exists) { logger.info("out skipped: child missing"); return; }
 
     const uids = push.recipientsOf(parentId, childSnap.data(), m.createdBy);
     const targets = await pushTargets(uids, "out", nowMs);
-    if (!targets.length) return;
+    if (!targets.length) { logger.info("out skipped: no recipients with tokens", { recipients: uids.length }); return; }
 
     const ok = await claimPush(childRef.collection("private").doc("pushState"), "out", "", nowMs);
     if (!ok) { logger.info("out alert capped"); return; }
