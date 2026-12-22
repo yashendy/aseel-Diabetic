@@ -14,12 +14,20 @@ const IN_RANGE = "في النطاق";
 const OUT_FRESH_MS = 60 * 60e3; // نفس OUT_FRESH_MS في js/alerts.js
 const CAP_MS = 2 * 60 * 60e3; // نفس CAP_MS: إشعار واحد من كل نوع كل ساعتين لكل طفل
 const ROLES = ["viewer", "logger"];
+const MGDL_PER_MMOL = 18.0182;
+// هبوط حاد: حد ثابت 3.0 mmol/L (قرار ولي الأمر). يتخطى ساعات الهدوء وحد الساعتين.
+const SEVERE_LOW_MMOL = 3.0;
+const SEVERE_REPEAT_MS = 15 * 60e3; // تذكير كل 15 دقيقة: يقيس تاني أو يصحّح
+const SEVERE_MAX_REMINDERS = 8; // بعد التنبيه الأول: 8 تذكيرات (ساعتان) ثم يتوقف
+const SEVERE_MAX_AGE_MS = 3 * 60 * 60e3; // حالة أقدم من 3 ساعات تُقفل أمانًا
 
 // نصوص آمنة (لا أرقام ولا أسماء). نفس صياغة js/alerts.js
 const TEXT = Object.freeze({
   out: "تنبيه من أسيل: في قراءة جديدة خارج المدى. افتح المنصة للتفاصيل. للطوارئ 112.",
   review:
     "تذكير من أسيل: موعد مراجعة إعدادات الجرعات مع الدكتور قرب. ما تغيّرش أي إعداد من غير الدكتور. للطوارئ 112.",
+  // بلا رقم ولا جرعة: الصياغة النهائية يراجعها الدكتور قبل الإنتاج
+  severe: "تنبيه عاجل من أسيل: قراءة منخفضة جدًا. قيسوا تاني أو اتبعوا خطة الدكتور. للطوارئ 112.",
 });
 
 function cleanId(v) {
@@ -63,6 +71,50 @@ function shouldAlertOut(m, nowMs) {
   if (!t) return false;
   const age = nowMs - t;
   return age <= OUT_FRESH_MS && age >= -5 * 60e3; // قياس حديث فقط (مع سماحية لفرق الساعة)
+}
+
+/** قيمة القراءة بـ mmol/L (الحقل القانوني value_mmol، ثم mg/dL، ثم القيمة والوحدة المُدخلة) أو null */
+function mmolOf(m) {
+  if (!m) return null;
+  const a = Number(m.value_mmol);
+  if (m.value_mmol != null && Number.isFinite(a) && a > 0) return a;
+  const b = Number(m.value_mgdl);
+  if (m.value_mgdl != null && Number.isFinite(b) && b > 0) return b / MGDL_PER_MMOL;
+  const v = Number(m.value);
+  if (m.value == null || !Number.isFinite(v) || v <= 0) return null;
+  const u = String(m.unit || "").toLowerCase();
+  if (u.includes("mmol")) return v;
+  if (u.includes("mg")) return v / MGDL_PER_MMOL;
+  return null; // وحدة غير معروفة: لا نخمّن في إشعار أمان
+}
+
+/** هبوط حاد (< 3.0 mmol/L) وقياس حديث؟ */
+function isSevereLow(m, nowMs) {
+  if (!m || m.doseOnly) return false;
+  const mm = mmolOf(m);
+  if (mm === null || !(mm < SEVERE_LOW_MMOL)) return false;
+  const t = whenMs(m);
+  if (!t) return false;
+  const age = nowMs - t;
+  return age <= OUT_FRESH_MS && age >= -5 * 60e3;
+}
+
+/** هل قياس/علاج أحدث يقفل حالة الهبوط الحاد المفتوحة؟ (قياس غير حاد، أو علاج هبوط مسجَّل) */
+function closesSevere(m, episodeReadingMs) {
+  if (!m) return false;
+  const t = whenMs(m);
+  if (!(t > Number(episodeReadingMs || 0))) return false;
+  if (m.hypoTreatment) return true;
+  if (m.doseOnly || mmolOf(m) === null) return false;
+  return !(mmolOf(m) < SEVERE_LOW_MMOL);
+}
+
+/** هل حان تذكير حالة مفتوحة؟ يرجع 'send' | 'wait' | 'close' */
+function severeStep(ep, nowMs) {
+  if (!ep || ep.open !== true) return "close";
+  if (nowMs - Number(ep.openedMs || 0) > SEVERE_MAX_AGE_MS) return "close";
+  if (Number(ep.reminders || 0) >= SEVERE_MAX_REMINDERS) return "close";
+  return nowMs - Number(ep.lastSentMs || 0) >= SEVERE_REPEAT_MS ? "send" : "wait";
 }
 
 /** حد الإرسال: واحد كل ساعتين لكل نوع ولكل طفل */
@@ -125,7 +177,9 @@ function isQuiet(prefs, nowMs) {
  */
 function tokenWants(tokenDoc, kind, nowMs) {
   if (!tokenDoc || typeof tokenDoc.token !== "string" || !tokenDoc.token) return false;
-  if (kind !== "out" && kind !== "review") return false;
+  if (kind !== "out" && kind !== "review" && kind !== "severe") return false;
+  // الهبوط الحاد يتبع اختيار "قراءة خارج المدى" ويتخطى ساعات الهدوء
+  if (kind === "severe") return tokenDoc.out === true;
   if (tokenDoc[kind] !== true) return false;
   return !isQuiet(tokenDoc, nowMs);
 }
@@ -142,6 +196,8 @@ function isDeadTokenError(code) {
 
 module.exports = {
   IN_RANGE, OUT_FRESH_MS, CAP_MS, TEXT,
+  SEVERE_LOW_MMOL, SEVERE_REPEAT_MS, SEVERE_MAX_REMINDERS, SEVERE_MAX_AGE_MS,
+  mmolOf, isSevereLow, closesSevere, severeStep,
   whenMs, recipientsOf, shouldAlertOut, capAllows, reviewKind,
   isQuiet, tokenWants, isDeadTokenError, validZone, minuteOfDay, addDays,
 };

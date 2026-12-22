@@ -68,3 +68,13 @@ test('push state doc under a child is not reachable by any client', async () => 
     await assertFails(as(env, uid).doc(path).set({ lastOut: 0 }));
   }
 });
+
+test('severeEpisodes is server-only: no client (parent, caregiver, doctor, stranger) can read or write it', async () => {
+  const path = `severeEpisodes/${PARENT}__child1`;
+  for (const uid of [PARENT, 'careUid', DOC, STRANGER]) {
+    const db = as(env, uid);
+    await assertFails(db.doc(path).get());
+    await assertFails(db.doc(path).set({ open: true, parentId: PARENT, childId: 'child1' }));
+    await assertFails(db.doc(path).delete());
+  }
+});

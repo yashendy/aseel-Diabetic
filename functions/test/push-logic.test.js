@@ -101,3 +101,67 @@ test("isDeadTokenError", () => {
   assert.strictEqual(L.isDeadTokenError("messaging/registration-token-not-registered"), true);
   assert.strictEqual(L.isDeadTokenError("messaging/internal-error"), false);
 });
+
+// ---------- الهبوط الحاد (< 3.0 mmol/L) ----------
+const SNOW = Date.UTC(2026, 11, 22, 5, 0, 0);
+const rd = (over) => ({ value: 2.8, unit: "mmol/L", value_mmol: 2.8, state: "منخفض", when: new Date(SNOW - 60e3), ...over });
+
+test("mmolOf يفضّل value_mmol ثم mg/dL ثم الوحدة، ولا يخمّن وحدة مجهولة", () => {
+  assert.equal(L.mmolOf({ value_mmol: 2.9 }), 2.9);
+  assert.ok(Math.abs(L.mmolOf({ value_mgdl: 54 }) - 2.997) < 0.01);
+  assert.equal(L.mmolOf({ value: 2.5, unit: "mmol/L" }), 2.5);
+  assert.ok(Math.abs(L.mmolOf({ value: 54, unit: "mg/dL" }) - 2.997) < 0.01);
+  assert.equal(L.mmolOf({ value: 54, unit: "؟" }), null);
+  assert.equal(L.mmolOf({ value: null }), null);
+  assert.equal(L.mmolOf(null), null);
+});
+
+test("isSevereLow: حد 3.0 بالضبط ليس حادًا، ودون الحد حاد، mg/dL يتحوّل", () => {
+  assert.equal(L.isSevereLow(rd({ value_mmol: 2.99 }), SNOW), true);
+  assert.equal(L.isSevereLow(rd({ value_mmol: 3.0 }), SNOW), false);
+  assert.equal(L.isSevereLow(rd({ value_mmol: undefined, value_mgdl: 53, unit: "mg/dL", value: 53 }), SNOW), true);
+  assert.equal(L.isSevereLow(rd({ value_mmol: undefined, value_mgdl: 60, unit: "mg/dL", value: 60 }), SNOW), false);
+});
+
+test("isSevereLow: يتجاهل جرعة بلا قياس وقياسًا قديمًا وبلا وقت", () => {
+  assert.equal(L.isSevereLow(rd({ doseOnly: true }), SNOW), false);
+  assert.equal(L.isSevereLow(rd({ when: new Date(SNOW - 2 * 60 * 60e3) }), SNOW), false);
+  assert.equal(L.isSevereLow(rd({ when: null }), SNOW), false);
+  assert.equal(L.isSevereLow(null, SNOW), false);
+});
+
+test("closesSevere: قياس أحدث غير حاد أو علاج هبوط يقفل، وحاد أو أقدم لا يقفل", () => {
+  const readingMs = SNOW;
+  const later = (over) => ({ value_mmol: 5.5, when: new Date(SNOW + 20 * 60e3), ...over });
+  assert.equal(L.closesSevere(later(), readingMs), true);
+  assert.equal(L.closesSevere(later({ value_mmol: 3.0 }), readingMs), true);
+  assert.equal(L.closesSevere(later({ value_mmol: 2.7 }), readingMs), false); // حاد جديد: حالة جديدة لا إقفال
+  assert.equal(L.closesSevere({ doseOnly: true, hypoTreatment: "عصير", when: new Date(SNOW + 5 * 60e3) }, readingMs), true);
+  assert.equal(L.closesSevere({ doseOnly: true, when: new Date(SNOW + 5 * 60e3) }, readingMs), false);
+  assert.equal(L.closesSevere(later({ when: new Date(SNOW - 60e3) }), readingMs), false);
+  assert.equal(L.closesSevere(null, readingMs), false);
+});
+
+test("severeStep: كل 15 دقيقة، 8 تذكيرات ثم إقفال، وإقفال بعد 3 ساعات", () => {
+  const ep = (o) => ({ open: true, openedMs: SNOW, lastSentMs: SNOW, reminders: 0, ...o });
+  assert.equal(L.severeStep(ep(), SNOW + 14 * 60e3), "wait");
+  assert.equal(L.severeStep(ep(), SNOW + 15 * 60e3), "send");
+  assert.equal(L.severeStep(ep({ reminders: 7 }), SNOW + 15 * 60e3), "send");
+  assert.equal(L.severeStep(ep({ reminders: 8 }), SNOW + 120 * 60e3), "close");
+  assert.equal(L.severeStep(ep({ openedMs: SNOW - 4 * 60 * 60e3 }), SNOW), "close");
+  assert.equal(L.severeStep({ open: false }, SNOW), "close");
+  assert.equal(L.severeStep(null, SNOW), "close");
+});
+
+test("tokenWants severe: يتبع out ويتخطى ساعات الهدوء، والعادي يحترمها", () => {
+  const quiet = { token: "T".repeat(30), out: true, review: true, quietFrom: "00:00", quietTo: "23:59", tz: "UTC" };
+  assert.equal(L.tokenWants(quiet, "severe", SNOW), true);
+  assert.equal(L.tokenWants(quiet, "out", SNOW), false);
+  assert.equal(L.tokenWants({ ...quiet, out: false }, "severe", SNOW), false);
+  assert.equal(L.tokenWants({ ...quiet, token: "" }, "severe", SNOW), false);
+});
+
+test("نص الهبوط الحاد بلا أرقام ولا أسماء ويحتوي 112", () => {
+  assert.ok(!/\d/.test(L.TEXT.severe.replace("112", "")));
+  assert.ok(L.TEXT.severe.includes("112"));
+});

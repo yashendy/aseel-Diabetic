@@ -105,3 +105,22 @@ test('SW notificationclick opens the parent home when no window exists', async (
   assert.ok(closed);
   assert.deepEqual(sw.opened, ['https://x.test/app/parent.html']);
 });
+
+test('SW push: severe low shows the urgent safe text, re-alerts on every repeat, no numbers', async () => {
+  const sw = loadSw();
+  for (const payload of [{ data: { type: 'severe', tag: 'aseel-severe' } }, { type: 'severe' }]) {
+    const e = pushEvent(payload); sw.listeners.push(e); await e.p;
+  }
+  assert.equal(sw.shown.length, 2);
+  for (const n of sw.shown) {
+    assert.equal(n.o.tag, 'aseel-severe');
+    assert.equal(n.o.renotify, true);            // كل تذكير يهتز/يرنّ رغم تطابق الوسم
+    assert.equal(n.o.requireInteraction, true);
+    assert.match(n.o.body, /منخفضة جدًا/);
+    assert.match(n.o.body, /112/);
+    assert.ok(!/\d/.test(n.o.body.replace('112', '')), 'no numbers in the text');
+  }
+  // الأنواع العادية لا تأخذ renotify
+  const e = pushEvent({ data: { type: 'out' } }); sw.listeners.push(e); await e.p;
+  assert.equal(sw.shown[2].o.renotify, undefined);
+});

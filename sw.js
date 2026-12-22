@@ -1,7 +1,7 @@
 // Aseel service worker. Caches static app files only (HTML/CSS/JS/images from this site).
 // Never caches Firebase, Google, or any other-origin request, so no child/health data is stored by it.
 // To ship an update, bump VERSION: old caches are deleted on activate.
-const VERSION = 'aseel-static-v27';
+const VERSION = 'aseel-static-v28';
 const OFFLINE_URL = 'offline.html';
 const PRECACHE = ['offline.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
@@ -52,6 +52,7 @@ self.addEventListener('fetch', e => {
 // النص يُبنى هنا محليًا: بلا أرقام سكر ولا جرعات ولا أسماء. نفس نصوص js/alerts.js.
 const PUSH_TEXT = {
   out: 'تنبيه من أسيل: في قراءة جديدة خارج المدى. افتح المنصة للتفاصيل. للطوارئ 112.',
+  severe: 'تنبيه عاجل من أسيل: قراءة منخفضة جدًا. قيسوا تاني أو اتبعوا خطة الدكتور. للطوارئ 112.',
   review: 'تذكير من أسيل: موعد مراجعة إعدادات الجرعات مع الدكتور قرب. ما تغيّرش أي إعداد من غير الدكتور. للطوارئ 112.',
 };
 const PUSH_GENERIC = 'تنبيه من أسيل. افتح المنصة للتفاصيل. للطوارئ 112.';
@@ -59,7 +60,7 @@ const PUSH_GENERIC = 'تنبيه من أسيل. افتح المنصة للتفا
 self.addEventListener('push', e => {
   let d = {};
   try { const p = e.data ? e.data.json() : {}; d = (p && p.data) || p || {}; } catch (err) { d = {}; }
-  const type = d.type === 'out' || d.type === 'review' ? d.type : '';
+  const type = d.type === 'out' || d.type === 'review' || d.type === 'severe' ? d.type : '';
   // نفس وسم alerts.js داخل الصفحة: الإشعاران يحلان محل بعض فلا يتكرران
   e.waitUntil(self.registration.showNotification('أسيل', {
     body: PUSH_TEXT[type] || PUSH_GENERIC,
@@ -67,6 +68,8 @@ self.addEventListener('push', e => {
     lang: 'ar',
     dir: 'rtl',
     icon: new URL('icons/icon-192.png', self.registration.scope).href,
+    // الهبوط الحاد يتكرر بنفس الوسم: renotify ليهتز/يرنّ كل مرة، ويبقى ظاهرًا لحد التفاعل
+    ...(type === 'severe' ? { renotify: true, requireInteraction: true } : {}),
   }));
 });
 

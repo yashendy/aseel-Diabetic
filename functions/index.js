@@ -429,14 +429,51 @@ async function sendPush(targets, kind) {
   return { sent, removed };
 }
 
+// حالة هبوط حاد مفتوحة (للخادم فقط: لا قواعد تسمح للعميل بها، فهي مرفوضة افتراضيًا)
+const episodeRef = (parentId, childId) => db.doc(`severeEpisodes/${parentId}__${childId}`);
+
+async function sendSevere(parentId, childId) {
+  const childSnap = await db.doc(`parents/${parentId}/children/${childId}`).get();
+  if (!childSnap.exists) return null;
+  // الجميع يستلم (حتى صاحب القراءة): هو من عليه القياس أو التصحيح
+  const uids = push.recipientsOf(parentId, childSnap.data(), null);
+  const targets = await pushTargets(uids, "severe", Date.now());
+  if (!targets.length) return { sent: 0, removed: 0, recipients: uids.length };
+  return sendPush(targets, "severe");
+}
+
 exports.notifyOutOfRange = onDocumentCreated(
   "parents/{parentId}/children/{childId}/measurements/{measurementId}",
   async (event) => {
     const m = event.data && event.data.data();
     const nowMs = Date.now();
+    const { parentId, childId } = event.params;
+    const epRef = episodeRef(parentId, childId);
+
+    // 1) قياس/علاج أحدث يقفل حالة الهبوط الحاد المفتوحة
+    const epSnap = await epRef.get();
+    if (epSnap.exists && epSnap.data().open === true &&
+        push.closesSevere(m, epSnap.data().readingMs)) {
+      await epRef.set({ open: false, closedMs: nowMs, closedBy: "reading" }, { merge: true });
+      logger.info("severe closed by newer reading");
+    }
+
+    // 2) هبوط حاد جديد: تنبيه فوري ثم تذكير كل 15 دقيقة (يتخطى ساعات الهدوء وحد الساعتين)
+    if (push.isSevereLow(m, nowMs)) {
+      await epRef.set({
+        parentId, childId, open: true, openedMs: nowMs, readingMs: push.whenMs(m),
+        lastSentMs: nowMs, reminders: 0,
+      });
+      const r = await sendSevere(parentId, childId);
+      // حتى لا يلحقه تنبيه "خارج المدى" العادي مباشرة
+      await db.doc(`parents/${parentId}/children/${childId}/private/pushState`)
+        .set({ lastOut: nowMs }, { merge: true });
+      logger.info("severe alert sent", r);
+      return;
+    }
+
     if (!push.shouldAlertOut(m, nowMs)) { logger.info("out skipped: not alertable"); return; }
 
-    const { parentId, childId } = event.params;
     const childRef = db.doc(`parents/${parentId}/children/${childId}`);
     const childSnap = await childRef.get();
     if (!childSnap.exists) { logger.info("out skipped: child missing"); return; }
@@ -450,6 +487,33 @@ exports.notifyOutOfRange = onDocumentCreated(
 
     const r = await sendPush(targets, "out");
     logger.info("out alert sent", r); // بلا معرّفات ولا قيم
+  }
+);
+
+// تذكير الهبوط الحاد كل 15 دقيقة (يُفحص كل دقيقة) حتى قياس/تصحيح أو 8 تذكيرات
+exports.severeLowReminders = onSchedule(
+  { schedule: "every 1 minutes", timeZone: "UTC", timeoutSeconds: 120, memory: "256MiB" },
+  async () => {
+    const snap = await db.collection("severeEpisodes").where("open", "==", true).limit(200).get();
+    let sent = 0, closed = 0;
+    for (const d of snap.docs) {
+      const nowMs = Date.now();
+      // حجز ذرّي: لا يُرسل تذكير مرتين لو تداخل تشغيلان
+      const step = await db.runTransaction(async (tx) => {
+        const cur = await tx.get(d.ref);
+        const ep = cur.exists ? cur.data() : null;
+        const st = push.severeStep(ep, nowMs);
+        if (st === "send") tx.update(d.ref, { lastSentMs: nowMs, reminders: (ep.reminders || 0) + 1 });
+        else if (st === "close") tx.update(d.ref, { open: false, closedMs: nowMs, closedBy: "limit" });
+        return { st, ep };
+      });
+      if (step.st === "close") { closed++; continue; }
+      if (step.st !== "send") continue;
+      const r = await sendSevere(step.ep.parentId, step.ep.childId);
+      if (r === null) { await d.ref.update({ open: false, closedMs: nowMs, closedBy: "child-missing" }); closed++; continue; }
+      sent++;
+    }
+    logger.info("severe reminders tick", { open: snap.size, sent, closed });
   }
 );
 
