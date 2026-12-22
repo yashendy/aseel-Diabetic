@@ -25,6 +25,7 @@ export function buildTokenDoc(token, prefs, tz) {
     token: String(token || ''),
     out: p.out !== false,
     review: p.review !== false,
+    basal: p.basal !== false,
     tz: tz || 'Asia/Kuwait',
   };
   const qf = cleanHHMM(p.quietFrom), qt = cleanHHMM(p.quietTo);

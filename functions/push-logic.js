@@ -20,6 +20,12 @@ const SEVERE_LOW_MMOL = 3.0;
 const SEVERE_REPEAT_MS = 15 * 60e3; // تذكير كل 15 دقيقة: يقيس تاني أو يصحّح
 const SEVERE_MAX_REMINDERS = 8; // بعد التنبيه الأول: 8 تذكيرات (ساعتان) ثم يتوقف
 const SEVERE_MAX_AGE_MS = 3 * 60 * 60e3; // حالة أقدم من 3 ساعات تُقفل أمانًا
+// تذكير الجرعة القاعدية: بعد الموعد بـ10 دقائق ثم كل 5 دقائق لحد التسجيل (حد أقصى 12 تذكيرًا)
+const BASAL_FIRST_MS = 10 * 60e3;
+const BASAL_REPEAT_MS = 5 * 60e3;
+const BASAL_MAX_REMINDERS = 12;
+const BASAL_MAX_AGE_MS = 2 * 60 * 60e3;
+const BASAL_TZ = "Asia/Kuwait"; // لا يوجد توقيت محفوظ على الطفل بعد
 
 // نصوص آمنة (لا أرقام ولا أسماء). نفس صياغة js/alerts.js
 const TEXT = Object.freeze({
@@ -28,6 +34,8 @@ const TEXT = Object.freeze({
     "تذكير من أسيل: موعد مراجعة إعدادات الجرعات مع الدكتور قرب. ما تغيّرش أي إعداد من غير الدكتور. للطوارئ 112.",
   // بلا رقم ولا جرعة: الصياغة النهائية يراجعها الدكتور قبل الإنتاج
   severe: "تنبيه عاجل من أسيل: قراءة منخفضة جدًا. قيسوا تاني أو اتبعوا خطة الدكتور. للطوارئ 112.",
+  // بلا جرعة ولا أرقام؛ الصياغة يراجعها الدكتور قبل الإنتاج
+  basal: "تذكير من أسيل: موعد جرعة الإنسولين طويل المفعول عدّى. لو اتاخدت سجّلوها في أسيل، ولو لأ اتبعوا خطة الدكتور. للطوارئ 112.",
 });
 
 function cleanId(v) {
@@ -117,6 +125,40 @@ function severeStep(ep, nowMs) {
   return nowMs - Number(ep.lastSentMs || 0) >= SEVERE_REPEAT_MS ? "send" : "wait";
 }
 
+/** توقيت جرعة قاعدية 'HH:MM' موحَّد (أو null) */
+function cleanBasalTime(v) {
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(v == null ? "" : v).trim());
+  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : null;
+}
+function localDate(ms, tz) {
+  const zone = validZone(tz) || BASAL_TZ;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" })
+    .format(new Date(ms));
+}
+function hhmmOf(ms, tz) {
+  const min = minuteOfDay(ms, tz);
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
+/**
+ * أوقات الجرعة التي بلغت الآن "الموعد + 10 دقائق": الدقيقة الحالية والسابقة (سماحية لتأخر الجدولة).
+ * كل عنصر: الساعة المحفوظة على الطفل واليوم المحلي الذي وقعت فيه الجرعة (يعالج تجاوز منتصف الليل).
+ */
+function basalWindow(nowMs, tz) {
+  const out = [];
+  for (const back of [0, 60e3]) {
+    const t = nowMs - BASAL_FIRST_MS - back;
+    out.push({ hhmm: hhmmOf(t, tz), date: localDate(t, tz) });
+  }
+  return out;
+}
+/** خطوة تذكير الجرعة القاعدية: 'close' (سُجّلت/انتهى الحد) | 'send' | 'wait' */
+function basalStep(ep, taken, nowMs) {
+  if (!ep || ep.open !== true || taken === true) return "close";
+  if (nowMs - Number(ep.openedMs || 0) > BASAL_MAX_AGE_MS) return "close";
+  if (Number(ep.reminders || 0) >= BASAL_MAX_REMINDERS) return "close";
+  return nowMs - Number(ep.lastSentMs || 0) >= BASAL_REPEAT_MS ? "send" : "wait";
+}
+
 /** حد الإرسال: واحد كل ساعتين لكل نوع ولكل طفل */
 function capAllows(lastMs, nowMs) {
   return !(Number(lastMs) > 0) || nowMs - Number(lastMs) >= CAP_MS;
@@ -177,9 +219,11 @@ function isQuiet(prefs, nowMs) {
  */
 function tokenWants(tokenDoc, kind, nowMs) {
   if (!tokenDoc || typeof tokenDoc.token !== "string" || !tokenDoc.token) return false;
-  if (kind !== "out" && kind !== "review" && kind !== "severe") return false;
+  if (kind !== "out" && kind !== "review" && kind !== "severe" && kind !== "basal") return false;
   // الهبوط الحاد يتبع اختيار "قراءة خارج المدى" ويتخطى ساعات الهدوء
   if (kind === "severe") return tokenDoc.out === true;
+  // تذكير الجرعة: مفعّل ما لم يُطفأ صراحة (توكنات قديمة بلا الحقل)، ويحترم ساعات الهدوء
+  if (kind === "basal") return tokenDoc.basal !== false && !isQuiet(tokenDoc, nowMs);
   if (tokenDoc[kind] !== true) return false;
   return !isQuiet(tokenDoc, nowMs);
 }
@@ -198,6 +242,8 @@ module.exports = {
   IN_RANGE, OUT_FRESH_MS, CAP_MS, TEXT,
   SEVERE_LOW_MMOL, SEVERE_REPEAT_MS, SEVERE_MAX_REMINDERS, SEVERE_MAX_AGE_MS,
   mmolOf, isSevereLow, closesSevere, severeStep,
+  BASAL_FIRST_MS, BASAL_REPEAT_MS, BASAL_MAX_REMINDERS, BASAL_MAX_AGE_MS, BASAL_TZ,
+  cleanBasalTime, localDate, hhmmOf, basalWindow, basalStep,
   whenMs, recipientsOf, shouldAlertOut, capAllows, reviewKind,
   isQuiet, tokenWants, isDeadTokenError, validZone, minuteOfDay, addDays,
 };

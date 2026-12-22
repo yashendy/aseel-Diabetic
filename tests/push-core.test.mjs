@@ -13,9 +13,9 @@ test('cleanHHMM keeps valid times only', () => {
 });
 
 test('buildTokenDoc only emits keys the rules allow, quiet hours need both ends', () => {
-  const allowed = new Set(['token', 'out', 'review', 'quietFrom', 'quietTo', 'tz', 'updatedAt']);
+  const allowed = new Set(['token', 'out', 'review', 'basal', 'quietFrom', 'quietTo', 'tz', 'updatedAt']);
   const full = buildTokenDoc('T'.repeat(30), { out: true, review: false, quietFrom: '23:00', quietTo: '07:00' }, 'Asia/Kuwait');
-  assert.deepEqual(full, { token: 'T'.repeat(30), out: true, review: false, tz: 'Asia/Kuwait', quietFrom: '23:00', quietTo: '07:00' });
+  assert.deepEqual(full, { token: 'T'.repeat(30), out: true, review: false, basal: true, tz: 'Asia/Kuwait', quietFrom: '23:00', quietTo: '07:00' });
   for (const k of Object.keys(full)) assert.ok(allowed.has(k), k);
   const half = buildTokenDoc('T'.repeat(30), { quietFrom: '23:00' }, 'UTC');
   assert.ok(!('quietFrom' in half) && !('quietTo' in half));
@@ -25,7 +25,7 @@ test('buildTokenDoc only emits keys the rules allow, quiet hours need both ends'
 
 test('buildTokenDoc never carries child or health data', () => {
   const d = buildTokenDoc('T'.repeat(30), { out: true, childName: 'x', value: 250, state: 'مرتفع' }, 'UTC');
-  assert.deepEqual(Object.keys(d).sort(), ['out', 'review', 'token', 'tz']);
+  assert.deepEqual(Object.keys(d).sort(), ['basal', 'out', 'review', 'token', 'tz']);
 });
 
 test('tokenIdFor is a stable 40-hex id that does not contain the token', async () => {
@@ -123,4 +123,21 @@ test('SW push: severe low shows the urgent safe text, re-alerts on every repeat,
   // الأنواع العادية لا تأخذ renotify
   const e = pushEvent({ data: { type: 'out' } }); sw.listeners.push(e); await e.p;
   assert.equal(sw.shown[2].o.renotify, undefined);
+});
+
+test('buildTokenDoc: basal reminder pref defaults on and can be switched off', () => {
+  assert.equal(buildTokenDoc('T'.repeat(30), {}, 'UTC').basal, true);
+  assert.equal(buildTokenDoc('T'.repeat(30), { basal: false }, 'UTC').basal, false);
+});
+
+test('SW push: basal reminder shows the safe text, re-alerts each repeat, no numbers', async () => {
+  const sw = loadSw();
+  const e = pushEvent({ data: { type: 'basal', tag: 'aseel-basal' } }); sw.listeners.push(e); await e.p;
+  const n = sw.shown[0];
+  assert.equal(n.o.tag, 'aseel-basal');
+  assert.equal(n.o.renotify, true);
+  assert.equal(n.o.requireInteraction, undefined);   // ليس طارئًا
+  assert.match(n.o.body, /طويل المفعول/);
+  assert.match(n.o.body, /112/);
+  assert.ok(!/\d/.test(n.o.body.replace('112', '')), 'no numbers in the text');
 });

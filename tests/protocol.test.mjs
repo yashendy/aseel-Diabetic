@@ -199,4 +199,32 @@ t('وثيقة بلا وحدة: تنبيه صريح', () => {
   assert.ok(P.canonicalizeChild({}).notes[0].includes('glucoseUnit'));
 });
 
+t('توقيت الجرعة القاعدية: صيغة HH:MM تُوحَّد وتُكتب في الحقلين', () => {
+  const r = P.buildProtocolPatch({ glucoseUnit: 'mmol/L' }, { basalTime: '9:05' });
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.flat.basalTime, '09:05');
+  assert.equal(r.mirror['insulin.basalTime'], '09:05');
+  assert.equal(P.buildProtocolPatch({ glucoseUnit: 'mmol/L' }, { basalTime: '21:00' }).flat.basalTime, '21:00');
+});
+
+t('توقيت الجرعة القاعدية: قيمة خاطئة ترفض، والفارغ يحذف الحقلين، وغير المذكور لا يُلمس', () => {
+  for (const bad of ['24:00', '12:60', 'مساءً', '9', '9:5', '<b>']) {
+    const r = P.buildProtocolPatch({ glucoseUnit: 'mmol/L' }, { basalTime: bad });
+    assert.equal(r.errors.length, 1, bad);
+    assert.ok(!('basalTime' in r.flat), bad);
+  }
+  const blank = P.buildProtocolPatch({ glucoseUnit: 'mmol/L' }, { basalTime: '' });
+  assert.deepEqual(blank.errors, []);
+  assert.ok(blank.remove.includes('basalTime') && blank.remove.includes('insulin.basalTime'));
+  const none = P.buildProtocolPatch({ glucoseUnit: 'mmol/L' }, { cf: 3 });
+  assert.ok(!('basalTime' in none.flat) && !none.remove.includes('basalTime'));
+});
+
+t('توقيت الجرعة القاعدية: getProtocol يقرأ الحقل أو نسخته المتداخلة وينظّفه', () => {
+  assert.equal(P.getProtocol({ glucoseUnit: 'mmol/L', basalTime: '21:30' }).insulin.basalTime, '21:30');
+  assert.equal(P.getProtocol({ glucoseUnit: 'mmol/L', insulin: { basalTime: '7:00' } }).insulin.basalTime, '07:00');
+  assert.equal(P.getProtocol({ glucoseUnit: 'mmol/L', basalTime: 'مساءً' }).insulin.basalTime, null);
+  assert.equal(P.getProtocol({ glucoseUnit: 'mmol/L' }).insulin.basalTime, null);
+});
+
 console.log(process.exitCode ? '\nفشلت بعض الاختبارات ✗' : `\nكل اختبارات البروتوكول نجحت ✅ (${passed})`);

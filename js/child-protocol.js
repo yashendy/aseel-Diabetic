@@ -87,6 +87,11 @@ const RANGES = {
 const STEPS = [0.05, 0.1, 0.25, 0.5, 1];
 
 const num = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
+// توقيت الجرعة القاعدية: HH:MM (24 ساعة) فقط، يُرجع نصًا موحّدًا 'HH:MM' أو null
+export const cleanBasalTime = v => {
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(v ?? '').trim());
+  return m ? `${m[1].padStart(2, '0')}:${m[2]}` : null;
+};
 const isBlank = v => v === null || v === '' || (typeof v === 'number' && Number.isNaN(v));
 const r1 = n => Math.round(n * 10) / 10;
 const getPath = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
@@ -197,7 +202,7 @@ export function getProtocol(child = {}) {
     unit, unitMissing: !unitFound,
     limits, limitsCustom: limits.isCustom,
     target: limits.target, CF, CR, crLegacy,
-    insulin: { basal: child.insulin?.basal ?? child.basalType ?? null, bolus: child.insulin?.bolus ?? child.bolusType ?? null, basalDose },
+    insulin: { basal: child.insulin?.basal ?? child.basalType ?? null, bolus: child.insulin?.bolus ?? child.bolusType ?? null, basalDose, basalTime: cleanBasalTime(child.basalTime ?? child.insulin?.basalTime) },
     safety, assumed,
     weightKg: getWeightKg(child), heightCm: getHeightCm(child),
     missing, warnings
@@ -333,6 +338,16 @@ export function buildProtocolPatch(child = {}, input = {}, opts = {}) {
       const v = Number(input.basalDose);
       if (!Number.isFinite(v) || !inRange(v, RANGES.basalDose)) errors.push(`الجرعة القاعدية يجب أن تكون بين ${RANGES.basalDose[0]} و${RANGES.basalDose[1]} وحدة.`);
       else { flat.basalDose = v; mirror['insulin.basalDose'] = v; }
+    }
+  }
+
+  // توقيت الجرعة القاعدية (يُكتب في الحقلين مثل الجرعة)، ويعتمد عليه تذكير الإشعارات
+  if (input.basalTime !== undefined) {
+    if (isBlank(input.basalTime)) { remove.push('basalTime'); remove.push('insulin.basalTime'); }
+    else {
+      const t = cleanBasalTime(input.basalTime);
+      if (!t) errors.push('توقيت الجرعة القاعدية يجب أن يكون بصيغة ساعة:دقيقة (مثل 21:00).');
+      else { flat.basalTime = t; mirror['insulin.basalTime'] = t; }
     }
   }
 

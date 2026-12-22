@@ -517,6 +517,66 @@ exports.severeLowReminders = onSchedule(
   }
 );
 
+// تذكير الجرعة القاعدية: بعد الموعد بـ10 دقائق ثم كل 5 دقائق لحد التسجيل (12 تذكيرًا كحد أقصى)
+const basalTaken = async (parentId, childId, date) => {
+  const s = await db.doc(`parents/${parentId}/children/${childId}/basalLogs/${date}`).get();
+  return s.exists && s.data().taken === true;
+};
+
+async function sendBasal(parentId, childId) {
+  const childSnap = await db.doc(`parents/${parentId}/children/${childId}`).get();
+  if (!childSnap.exists) return null;
+  const uids = push.recipientsOf(parentId, childSnap.data(), null);
+  const targets = await pushTargets(uids, "basal", Date.now());
+  return targets.length ? sendPush(targets, "basal") : { sent: 0, removed: 0, recipients: uids.length };
+}
+
+exports.basalReminders = onSchedule(
+  { schedule: "every 1 minutes", timeZone: "UTC", timeoutSeconds: 120, memory: "256MiB" },
+  async () => {
+    const nowMs = Date.now();
+    // 1) فتح حالات الأطفال الذين بلغ موعد جرعتهم + 10 دقائق ولم تُسجَّل جرعة اليوم
+    const win = push.basalWindow(nowMs, push.BASAL_TZ);
+    const times = [...new Set(win.map((w) => w.hhmm))];
+    const snap = await db.collectionGroup("children").where("basalTime", "in", times).get();
+    let opened = 0;
+    for (const d of snap.docs) {
+      if (!d.ref.parent.parent) continue;
+      const w = win.find((x) => x.hhmm === push.cleanBasalTime(d.data().basalTime));
+      if (!w) continue;
+      const parentId = d.ref.parent.parent.id, childId = d.id;
+      if (await basalTaken(parentId, childId, w.date)) continue;
+      try {
+        await db.doc(`basalEpisodes/${w.date}__${parentId}__${childId}`).create({
+          parentId, childId, date: w.date, open: true, openedMs: nowMs, lastSentMs: 0, reminders: 0,
+        });
+        opened++;
+      } catch (e) { /* الحالة موجودة أصلًا: لا تُفتح مرتين */ }
+    }
+    // 2) إرسال/إقفال الحالات المفتوحة
+    const open = await db.collection("basalEpisodes").where("open", "==", true).limit(200).get();
+    let sent = 0, closed = 0;
+    for (const d of open.docs) {
+      const ep0 = d.data();
+      const taken = await basalTaken(ep0.parentId, ep0.childId, ep0.date);
+      const step = await db.runTransaction(async (tx) => {
+        const cur = await tx.get(d.ref);
+        const ep = cur.exists ? cur.data() : null;
+        const st = push.basalStep(ep, taken, nowMs);
+        if (st === "send") tx.update(d.ref, { lastSentMs: nowMs, reminders: (ep.reminders || 0) + 1 });
+        else if (st === "close") tx.update(d.ref, { open: false, closedMs: nowMs, closedBy: taken ? "logged" : "limit" });
+        return st;
+      });
+      if (step === "close") { closed++; continue; }
+      if (step !== "send") continue;
+      const r = await sendBasal(ep0.parentId, ep0.childId);
+      if (r === null) { await d.ref.update({ open: false, closedMs: nowMs, closedBy: "child-missing" }); closed++; continue; }
+      sent++;
+    }
+    logger.info("basal reminders tick", { matched: snap.size, opened, open: open.size, sent, closed });
+  }
+);
+
 // يوميًا 07:00 UTC = 10:00 بتوقيت الكويت (نفس "من 10:00" في js/alerts.js)
 exports.notifyReviewDue = onSchedule(
   { schedule: "0 7 * * *", timeZone: "UTC", timeoutSeconds: 300, memory: "256MiB" },

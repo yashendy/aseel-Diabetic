@@ -27,7 +27,7 @@ if (!childId) { /* not a child page */ } else {
   const saveCfg = c => localStorage.setItem(CK, JSON.stringify(c));
   // تفضيلات إشعارات الخادم: لكل جهاز (الرمز لكل مستخدم لا لكل طفل)
   const PK = 'aseelPushPrefs';
-  const pushDef = { out: true, review: true, quietFrom: '', quietTo: '' };
+  const pushDef = { out: true, review: true, basal: true, quietFrom: '', quietTo: '' };
   const pushPrefs = () => load(PK, pushDef);
   const savePushPrefs = c => localStorage.setItem(PK, JSON.stringify(c));
   let pushOnly = false; // مقدم رعاية: إشعارات الخادم فقط، بدون تذكيرات الصفحة
@@ -140,6 +140,7 @@ if (!childId) { /* not a child page */ } else {
       };
       $('alPOut').onchange = e => save('out', e.target.checked);
       $('alPRev').onchange = e => save('review', e.target.checked);
+      $('alPBasal').onchange = e => save('basal', e.target.checked);
       $('alPQf').onchange = e => save('quietFrom', cleanHHMM(e.target.value));
       $('alPQt').onchange = e => save('quietTo', cleanHHMM(e.target.value));
     }
@@ -155,6 +156,7 @@ ${ps.ok || pOn ? '' : '<div class="u53875d1b">' + ps.why + '</div>'}
 ${row('alPush', 'تفعيل على هذا الجهاز', pOn)}
 ${row('alPOut', 'قراءة خارج المدى (بعد تسجيلها)', pp.out)}
 ${row('alPRev', 'موعد مراجعة إعدادات الجرعات', pp.review)}
+${row('alPBasal', 'تذكير جرعة الإنسولين طويل المفعول', pp.basal !== false)}
 <div class="u9e3c4ccb">ساعات هدوء للإشعارات: من <input type="time" id="alPQf" value="${cleanHHMM(pp.quietFrom)}"> إلى <input type="time" id="alPQt" value="${cleanHHMM(pp.quietTo)}"></div>
 <div id="alPushMsg" class="u53875d1b"></div>`;
       if (pushOnly) { panel.innerHTML = `<b>🔔 إشعارات أسيل</b>` + pushHtml; bindPush(); return; }

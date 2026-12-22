@@ -78,3 +78,20 @@ test('severeEpisodes is server-only: no client (parent, caregiver, doctor, stran
     await assertFails(db.doc(path).delete());
   }
 });
+
+test('basal pref is an optional boolean on the token', async () => {
+  const db = as(env, PARENT);
+  await assertSucceeds(db.doc(p(PARENT, 'c1')).set(tok({ basal: true })));
+  await assertSucceeds(db.doc(p(PARENT, 'c2')).set(tok({ basal: false })));
+  await assertFails(db.doc(p(PARENT, 'c3')).set(tok({ basal: 'yes' })));
+});
+
+test('basalEpisodes is server-only: no client can read or write it', async () => {
+  const path = `basalEpisodes/2026-12-22__${PARENT}__child1`;
+  for (const uid of [PARENT, 'careUid', DOC, STRANGER]) {
+    const db = as(env, uid);
+    await assertFails(db.doc(path).get());
+    await assertFails(db.doc(path).set({ open: true, parentId: PARENT, childId: 'child1' }));
+    await assertFails(db.doc(path).delete());
+  }
+});

@@ -165,3 +165,54 @@ test("نص الهبوط الحاد بلا أرقام ولا أسماء ويحت�
   assert.ok(!/\d/.test(L.TEXT.severe.replace("112", "")));
   assert.ok(L.TEXT.severe.includes("112"));
 });
+
+// ---------- تذكير الجرعة القاعدية ----------
+// 18:15 UTC = 21:15 الكويت
+const BNOW = Date.UTC(2026, 11, 22, 18, 15, 30);
+
+test("cleanBasalTime يوحّد HH:MM ويرفض غيرها", () => {
+  assert.equal(L.cleanBasalTime("9:05"), "09:05");
+  assert.equal(L.cleanBasalTime(" 21:00 "), "21:00");
+  for (const bad of ["24:00", "12:60", "مساءً", "", null, undefined, 7]) assert.equal(L.cleanBasalTime(bad), null);
+});
+
+test("basalWindow: الموعد + 10 دقائق بتوقيت الكويت، الدقيقة الحالية والسابقة", () => {
+  const w = L.basalWindow(BNOW, "Asia/Kuwait"); // 21:15 محلي => الموعد 21:05 و21:04
+  assert.deepEqual(w.map((x) => x.hhmm), ["21:05", "21:04"]);
+  assert.ok(w.every((x) => x.date === "2026-12-22"));
+});
+
+test("basalWindow: موعد 23:55 يُنسب ليومه وليس لليوم التالي بعد منتصف الليل", () => {
+  // 21:05 UTC = 00:05 الكويت (اليوم التالي)، الجرعة كانت 23:55 محليًا يوم 22
+  const w = L.basalWindow(Date.UTC(2026, 11, 22, 21, 5, 10), "Asia/Kuwait");
+  assert.equal(w[0].hhmm, "23:55");
+  assert.equal(w[0].date, "2026-12-22");
+});
+
+test("basalStep: يغلق عند التسجيل، ويرسل كل 5 دقائق، 12 تذكيرًا ثم يغلق، ويغلق بعد ساعتين", () => {
+  const ep = (o) => ({ open: true, openedMs: BNOW, lastSentMs: 0, reminders: 0, ...o });
+  assert.equal(L.basalStep(ep(), false, BNOW), "send");
+  assert.equal(L.basalStep(ep({ lastSentMs: BNOW }), false, BNOW + 4 * 60e3), "wait");
+  assert.equal(L.basalStep(ep({ lastSentMs: BNOW }), false, BNOW + 5 * 60e3), "send");
+  assert.equal(L.basalStep(ep({ lastSentMs: BNOW }), true, BNOW + 5 * 60e3), "close");
+  assert.equal(L.basalStep(ep({ reminders: 11, lastSentMs: BNOW }), false, BNOW + 5 * 60e3), "send");
+  assert.equal(L.basalStep(ep({ reminders: 12, lastSentMs: BNOW }), false, BNOW + 5 * 60e3), "close");
+  assert.equal(L.basalStep(ep(), false, BNOW + 3 * 60 * 60e3), "close");
+  assert.equal(L.basalStep({ open: false }, false, BNOW), "close");
+  assert.equal(L.basalStep(null, false, BNOW), "close");
+});
+
+test("tokenWants basal: مفعّل افتراضيًا للتوكنات القديمة، يُطفأ صراحة، ويحترم ساعات الهدوء", () => {
+  const base = { token: "T".repeat(30), out: false, review: false, tz: "Asia/Kuwait" };
+  assert.equal(L.tokenWants(base, "basal", BNOW), true);              // بلا حقل basal
+  assert.equal(L.tokenWants({ ...base, basal: true }, "basal", BNOW), true);
+  assert.equal(L.tokenWants({ ...base, basal: false }, "basal", BNOW), false);
+  // 21:15 الكويت داخل هدوء 21:00-07:00
+  assert.equal(L.tokenWants({ ...base, quietFrom: "21:00", quietTo: "07:00" }, "basal", BNOW), false);
+  assert.equal(L.tokenWants({ ...base, quietFrom: "23:00", quietTo: "07:00" }, "basal", BNOW), true);
+});
+
+test("نص تذكير الجرعة القاعدية بلا أرقام ويحتوي 112", () => {
+  assert.ok(!/\d/.test(L.TEXT.basal.replace("112", "")));
+  assert.ok(L.TEXT.basal.includes("112"));
+});

@@ -201,6 +201,7 @@ async function loadChildData() {
     
     $('#f_basal').value = p.insulin.basal || '';
     if ($('#f_basal_dose')) $('#f_basal_dose').value = p.insulin.basalDose ?? '';
+    if ($('#f_basal_time')) $('#f_basal_time').value = p.insulin.basalTime || '';
     $('#f_bolus').value = p.insulin.bolus || '';
     $('#f_cf').value = p.CF ?? '';
     if ($('#f_step')) $('#f_step').value = String(p.safety.step || 0.5);
@@ -352,6 +353,7 @@ async function saveChildData() {
       bolus: $('#f_bolus')?.value
     },
     basalDose: $('#f_basal_dose')?.value,
+    basalTime: $('#f_basal_time')?.value,
     insulinStep: $('#f_step')?.value,
     maxDose: $('#f_maxdose')?.value,
     diaHours: $('#f_dia')?.value,
