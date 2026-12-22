@@ -889,14 +889,14 @@ async function saveBasalLog() {
 
 async function undoBasalLog() {
   const day = basalDay();
-  if (!confirm(`إلغاء تسجيل جرعة القاعدي ليوم ${day}؟`)) return;
+  if (!confirm(`حذف تسجيل جرعة القاعدي ليوم ${day} نهائيًا؟`)) return;
   try {
-    await setDoc(basalRef(day), { taken: false }, { merge: true });
-    toast('تم إلغاء التسجيل');
+    await deleteDoc(basalRef(day));
+    toast('تم حذف التسجيل 🗑️');
     refreshBasal();
   } catch (e) {
     console.error(e);
-    alert(e && e.code === 'permission-denied' ? 'لا يمكنك تعديل جرعة سجّلها شخص آخر.' : 'تعذر إلغاء التسجيل');
+    alert(e && e.code === 'permission-denied' ? 'لا يمكنك تعديل جرعة سجّلها شخص آخر.' : 'تعذر حذف التسجيل');
   }
 }
 
