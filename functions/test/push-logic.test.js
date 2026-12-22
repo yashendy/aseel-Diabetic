@@ -238,17 +238,17 @@ test("tokenWants basalDone follows basal pref and quiet hours", () => {
 
 test("labsDueToday: reminder starts one month before due, once per cycle", () => {
   const latest = { hba1c: "2026-01-01", thyroid: "2026-01-01" };
-  // HbA1c: كل 180 يومًا ⇒ يبدأ التذكير عند اليوم 150
-  const d150 = L.addDays("2026-01-01", 150);
-  assert.deepEqual(L.labsDueToday(latest, d150).map((x) => x.cat), ["hba1c"]);
-  assert.deepEqual(L.labsDueToday(latest, L.addDays("2026-01-01", 149)), []);
+  // HbA1c: كل 90 يومًا ⇒ يبدأ التذكير عند اليوم 60
+  const d60 = L.addDays("2026-01-01", 60);
+  assert.deepEqual(L.labsDueToday(latest, d60).map((x) => x.cat), ["hba1c"]);
+  assert.deepEqual(L.labsDueToday(latest, L.addDays("2026-01-01", 59)), []);
   // السنوي: يبدأ عند اليوم 335
   assert.deepEqual(L.labsDueToday(latest, L.addDays("2026-01-01", 335)).map((x) => x.cat), ["thyroid"]);
   // تعويض يومين فاتا، ثم لا شيء بعد النافذة
-  assert.equal(L.labsDueToday(latest, L.addDays("2026-01-01", 152)).length, 1);
-  assert.equal(L.labsDueToday(latest, L.addDays("2026-01-01", 153)).length, 0);
+  assert.equal(L.labsDueToday(latest, L.addDays("2026-01-01", 62)).length, 1);
+  assert.equal(L.labsDueToday(latest, L.addDays("2026-01-01", 63)).length, 0);
   // المفتاح يتغير بتغير آخر فحص (دورة جديدة) ويثبت داخل الدورة
-  assert.equal(L.labsDueToday(latest, d150)[0].key, "hba1c:2026-01-01");
+  assert.equal(L.labsDueToday(latest, d60)[0].key, "hba1c:2026-01-01");
   // لا فحص مسجل ⇒ لا تذكير
   assert.deepEqual(L.labsDueToday({}, "2026-12-22"), []);
 });
@@ -268,7 +268,7 @@ test("latestLabDates + labCategoriesOf follow the labs page rules", () => {
 test("labQueryDates covers each interval's reminder window", () => {
   const today = "2026-12-22";
   const q = L.labQueryDates(today);
-  assert.ok(q.includes(L.addDays(today, -150)));
+  assert.ok(q.includes(L.addDays(today, -60)));
   assert.ok(q.includes(L.addDays(today, -335)));
   assert.ok(q.includes(L.addDays(today, -337)));
   assert.equal(new Set(q).size, q.length);

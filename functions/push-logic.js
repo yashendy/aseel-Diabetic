@@ -149,8 +149,8 @@ function shouldConfirmBasal(before, after, date, nowMs, tz) {
   return date === localDate(nowMs, tz);
 }
 // ── تذكير زيارة الدكتور (موعد المتابعة القادمة) والتحاليل الدورية ──
-// الفترات بالأيام: السكر التراكمي كل 6 أشهر، والباقي سنويًا. التذكير قبل الاستحقاق بشهر.
-const LAB_INTERVALS = { hba1c: 180, thyroid: 365, celiac: 365, renal: 365, lipid: 365, preventive: 365 };
+// الفترات بالأيام: السكر التراكمي كل 3 أشهر، والباقي سنويًا. التذكير قبل الاستحقاق بشهر.
+const LAB_INTERVALS = { hba1c: 90, thyroid: 365, celiac: 365, renal: 365, lipid: 365, preventive: 365 };
 const LAB_LEAD_DAYS = 30;
 const LAB_CATCHUP_DAYS = 2; // يعوّض تعثّر تشغيل يوم أو يومين دون تكرار (المفتاح يمنع التكرار)
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
