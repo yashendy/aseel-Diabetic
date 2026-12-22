@@ -141,3 +141,13 @@ test('SW push: basal reminder shows the safe text, re-alerts each repeat, no num
   assert.match(n.o.body, /112/);
   assert.ok(!/\d/.test(n.o.body.replace('112', '')), 'no numbers in the text');
 });
+
+test('SW push: basalDone shows the confirmation text, no numbers, not an emergency', async () => {
+  const sw = loadSw();
+  const e = pushEvent({ data: { type: 'basalDone', tag: 'aseel-basalDone' } }); sw.listeners.push(e); await e.p;
+  const n = sw.shown[0];
+  assert.match(n.o.body, /اتسجّلت/);
+  assert.match(n.o.body, /112/);
+  assert.equal(n.o.requireInteraction, undefined);
+  assert.ok(!/\d/.test(n.o.body.replace('112', '')), 'no numbers in the text');
+});

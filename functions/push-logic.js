@@ -35,6 +35,8 @@ const TEXT = Object.freeze({
   // بلا رقم ولا جرعة: الصياغة النهائية يراجعها الدكتور قبل الإنتاج
   severe: "تنبيه عاجل من أسيل: قراءة منخفضة جدًا. قيسوا تاني أو اتبعوا خطة الدكتور. للطوارئ 112.",
   // بلا جرعة ولا أرقام؛ الصياغة يراجعها الدكتور قبل الإنتاج
+  // تأكيد تسجيل جرعة القاعدي (بلا جرعة ولا أرقام)
+  basalDone: "أسيل: اتسجّلت جرعة الإنسولين طويل المفعول لليوم ✅. للطوارئ 112.",
   basal: "تذكير من أسيل: موعد جرعة الإنسولين طويل المفعول عدّى. لو اتاخدت سجّلوها في أسيل، ولو لأ اتبعوا خطة الدكتور. للطوارئ 112.",
 });
 
@@ -135,6 +137,15 @@ function localDate(ms, tz) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" })
     .format(new Date(ms));
 }
+/**
+ * هل هذه الكتابة على basalLogs تستحق إشعار "اتسجّلت الجرعة"؟
+ * فقط عند الانتقال إلى taken=true (لا تعديل جرعة مسجلة)، ولسجل اليوم المحلي (لا الأيام السابقة).
+ */
+function shouldConfirmBasal(before, after, date, nowMs, tz) {
+  if (!after || after.taken !== true) return false;
+  if (before && before.taken === true) return false;
+  return date === localDate(nowMs, tz);
+}
 function hhmmOf(ms, tz) {
   const min = minuteOfDay(ms, tz);
   return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
@@ -219,11 +230,11 @@ function isQuiet(prefs, nowMs) {
  */
 function tokenWants(tokenDoc, kind, nowMs) {
   if (!tokenDoc || typeof tokenDoc.token !== "string" || !tokenDoc.token) return false;
-  if (kind !== "out" && kind !== "review" && kind !== "severe" && kind !== "basal") return false;
+  if (kind !== "out" && kind !== "review" && kind !== "severe" && kind !== "basal" && kind !== "basalDone") return false;
   // الهبوط الحاد يتبع اختيار "قراءة خارج المدى" ويتخطى ساعات الهدوء
   if (kind === "severe") return tokenDoc.out === true;
   // تذكير الجرعة: مفعّل ما لم يُطفأ صراحة (توكنات قديمة بلا الحقل)، ويحترم ساعات الهدوء
-  if (kind === "basal") return tokenDoc.basal !== false && !isQuiet(tokenDoc, nowMs);
+  if (kind === "basal" || kind === "basalDone") return tokenDoc.basal !== false && !isQuiet(tokenDoc, nowMs);
   if (tokenDoc[kind] !== true) return false;
   return !isQuiet(tokenDoc, nowMs);
 }
@@ -243,7 +254,7 @@ module.exports = {
   SEVERE_LOW_MMOL, SEVERE_REPEAT_MS, SEVERE_MAX_REMINDERS, SEVERE_MAX_AGE_MS,
   mmolOf, isSevereLow, closesSevere, severeStep,
   BASAL_FIRST_MS, BASAL_REPEAT_MS, BASAL_MAX_REMINDERS, BASAL_MAX_AGE_MS, BASAL_TZ,
-  cleanBasalTime, localDate, hhmmOf, basalWindow, basalStep,
+  cleanBasalTime, localDate, hhmmOf, basalWindow, basalStep, shouldConfirmBasal,
   whenMs, recipientsOf, shouldAlertOut, capAllows, reviewKind,
   isQuiet, tokenWants, isDeadTokenError, validZone, minuteOfDay, addDays,
 };

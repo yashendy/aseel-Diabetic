@@ -523,13 +523,26 @@ const basalTaken = async (parentId, childId, date) => {
   return s.exists && s.data().taken === true;
 };
 
-async function sendBasal(parentId, childId) {
+async function sendBasal(parentId, childId, kind = "basal") {
   const childSnap = await db.doc(`parents/${parentId}/children/${childId}`).get();
   if (!childSnap.exists) return null;
   const uids = push.recipientsOf(parentId, childSnap.data(), null);
-  const targets = await pushTargets(uids, "basal", Date.now());
-  return targets.length ? sendPush(targets, "basal") : { sent: 0, removed: 0, recipients: uids.length };
+  const targets = await pushTargets(uids, kind, Date.now());
+  return targets.length ? sendPush(targets, kind) : { sent: 0, removed: 0, recipients: uids.length };
 }
+
+// تأكيد تسجيل الجرعة: يصل للجميع (بمن فيهم من سجّل) عند أول تسجيل لجرعة اليوم
+exports.notifyBasalLogged = onDocumentWritten(
+  "parents/{parentId}/children/{childId}/basalLogs/{date}",
+  async (event) => {
+    const before = event.data && event.data.before && event.data.before.exists ? event.data.before.data() : null;
+    const after = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
+    const { parentId, childId, date } = event.params;
+    if (!push.shouldConfirmBasal(before, after, date, Date.now(), push.BASAL_TZ)) return;
+    const r = await sendBasal(parentId, childId, "basalDone");
+    logger.info("basal logged confirmation", { sent: r ? r.sent : 0, removed: r ? r.removed : 0 });
+  }
+);
 
 exports.basalReminders = onSchedule(
   { schedule: "every 1 minutes", timeZone: "UTC", timeoutSeconds: 120, memory: "256MiB" },

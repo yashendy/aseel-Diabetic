@@ -216,3 +216,22 @@ test("نص تذكير الجرعة القاعدية بلا أرقام ويحتو
   assert.ok(!/\d/.test(L.TEXT.basal.replace("112", "")));
   assert.ok(L.TEXT.basal.includes("112"));
 });
+
+test("shouldConfirmBasal: only first taken=true transition for today's log", () => {
+  const now = Date.UTC(2026, 11, 22, 8, 0, 0); // 11:00 Kuwait
+  const today = L.localDate(now, L.BASAL_TZ);
+  assert.equal(L.shouldConfirmBasal(null, { taken: true }, today, now, L.BASAL_TZ), true);
+  assert.equal(L.shouldConfirmBasal({ taken: false }, { taken: true }, today, now, L.BASAL_TZ), true);
+  assert.equal(L.shouldConfirmBasal({ taken: true, dose: 10 }, { taken: true, dose: 12 }, today, now, L.BASAL_TZ), false, "edit of a logged dose");
+  assert.equal(L.shouldConfirmBasal({ taken: true }, { taken: false }, today, now, L.BASAL_TZ), false, "undo");
+  assert.equal(L.shouldConfirmBasal({ taken: true }, null, today, now, L.BASAL_TZ), false, "deleted");
+  assert.equal(L.shouldConfirmBasal(null, { taken: true }, "2026-12-20", now, L.BASAL_TZ), false, "past day");
+  assert.equal(L.shouldConfirmBasal(null, { taken: true }, "2026-12-23", now, L.BASAL_TZ), false, "future day");
+});
+
+test("tokenWants basalDone follows basal pref and quiet hours", () => {
+  const now = Date.UTC(2026, 11, 22, 8, 0, 0);
+  assert.equal(L.tokenWants({ token: "t" }, "basalDone", now), true);
+  assert.equal(L.tokenWants({ token: "t", basal: false }, "basalDone", now), false);
+  assert.ok(L.TEXT.basalDone.includes("112"));
+});
