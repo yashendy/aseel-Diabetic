@@ -6,7 +6,7 @@ import { collection, doc, getDoc, getDocs, addDoc, setDoc, deleteField, deleteDo
 
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { clearSessionData } from './session-clear.js';
-import { stamp, initFollower } from './caregiver.js?v=2';
+import { stamp, initFollower } from './caregiver.js?v=3';
 
 import {
 
@@ -15,7 +15,7 @@ import {
   getTherapy, glucoseState, glucoseFields, validateGlucoseEntry, calcIOB, extractDoseEntries
 
 } from './dose-engine.js?v=2';
-import { classifyGlucose, glucoseMgdl } from './child-protocol.js';
+import { classifyGlucose, glucoseMgdl, getProtocol } from './child-protocol.js';
 import { loadFoodLibrary } from './food-cache.js';
 import { hypoItems } from './food-utils.js';
 
@@ -47,6 +47,7 @@ let todayMeasurements = [];
 
 let unsubscribe = null;     // إلغاء المستمع القديم عند تغيير اليوم
 
+let basalChild = null;      // وثيقة الطفل (لبروتوكول القاعدي)
 let currentIOB = 0;         // الأنسولين النشط وقت القراءة المحددة
 
  
@@ -122,6 +123,7 @@ async function loadChildSettings() {
     const c = snap.data();
 
     therapy = getTherapy(c);
+    basalChild = c;
 
  
 
@@ -141,6 +143,8 @@ async function loadChildSettings() {
     }
 
     const isDoctor = parentId !== currentUser?.uid;
+    if (!isDoctor) $('basalLogCard')?.classList.remove('hidden');
+    else $('basalLogCard')?.remove();
     const safeChild = encodeURIComponent(childId);
     const safeParent = encodeURIComponent(parentId);
     const qDoc = `?child=${safeChild}&parentId=${safeParent}`;
@@ -817,6 +821,85 @@ async function saveActivity() {
   } catch (e) { console.error(e); alert('حدث خطأ أثناء حفظ النشاط'); }
 }
 
+// ---------- جرعة القاعدي (الترسيبا): basalLogs/{التاريخ} بنفس شكل child.html ----------
+const basalRef = d => doc(db, 'parents', parentId, 'children', childId, 'basalLogs', d);
+const basalDay = () => $('dayPicker').value || localDateStr(new Date());
+let basalName = 'الأنسولين القاعدي';
+
+function paintBasalStatus(data, day) {
+  const st = $('blStatus');
+  if (!st) return;
+  const done = !!(data && data.taken);
+  st.className = 'basal-log-status ' + (done ? 'done' : 'pending');
+  st.textContent = done
+    ? `✅ مسجّل ليوم ${day}: ${data.dose} وحدة (${data.time || '—'})`
+    : `⏳ لا توجد جرعة قاعدي مسجّلة ليوم ${day}`;
+  $('blUndoBtn')?.classList.toggle('hidden', !done);
+}
+
+async function refreshBasal() {
+  if (!$('blStatus')) return;
+  const day = basalDay();
+  if (day > localDateStr(new Date())) {
+    paintBasalStatus(null, day);
+    $('blStatus').textContent = 'لا يمكن تسجيل جرعة قاعدي في تاريخ مستقبلي.';
+    return;
+  }
+  try {
+    const s = await getDoc(basalRef(day));
+    if (basalDay() !== day) return;
+    paintBasalStatus(s.exists() ? s.data() : null, day);
+  } catch (e) { console.warn('basal read failed', e); }
+}
+
+function initBasalLog() {
+  if (!$('blSaveBtn') || !basalChild) return;
+  const p = getProtocol(basalChild);
+  basalName = p.insulin.basal || basalName;
+  const rec = p.insulin.basalDose;
+  const t = String(basalChild.basalTime || basalChild.insulin?.basalTime || '').trim();
+  $('blInfo').textContent = `${basalName} • الجرعة المقترحة: ${rec ? rec + ' وحدة' : 'حسب الوصفة'} • الموعد المعتاد: ${t || 'غير محدد'}`;
+  if (rec && !$('blDose').value) $('blDose').value = rec;
+  if (/^\d{2}:\d{2}$/.test(t) && !$('blTime').value) $('blTime').value = t;
+  $('blSaveBtn').addEventListener('click', saveBasalLog);
+  $('blUndoBtn').addEventListener('click', undoBasalLog);
+  $('dayPicker').addEventListener('change', refreshBasal);
+  refreshBasal();
+}
+
+async function saveBasalLog() {
+  const day = basalDay();
+  const dose = parseFloat($('blDose').value);
+  const time = $('blTime').value || '';
+  if (day > localDateStr(new Date())) { toast('اختر اليوم أو يوم سابق'); return; }
+  if (!(dose > 0 && dose <= 100)) { toast('اكتب عدد الوحدات (من 0.5 إلى 100)'); return; }
+  if (!time) { toast('اكتب وقت الحقن'); return; }
+  try {
+    const old = await getDoc(basalRef(day));
+    if (old.exists() && old.data().taken &&
+        !confirm(`فيه جرعة مسجلة ليوم ${day}: ${old.data().dose} وحدة (${old.data().time || '—'}).\nهل تريد استبدالها بـ ${dose} وحدة؟`)) return;
+    await setDoc(basalRef(day), stamp({ taken: true, date: day, dose, time, insulin: basalName, recordedAt: serverTimestamp() }), { merge: true });
+    toast('تم حفظ جرعة القاعدي ✔️');
+    refreshBasal();
+  } catch (e) {
+    console.error(e);
+    alert(e && e.code === 'permission-denied' ? 'لا يمكنك تعديل جرعة سجّلها شخص آخر.' : 'حدث خطأ أثناء حفظ جرعة القاعدي');
+  }
+}
+
+async function undoBasalLog() {
+  const day = basalDay();
+  if (!confirm(`إلغاء تسجيل جرعة القاعدي ليوم ${day}؟`)) return;
+  try {
+    await setDoc(basalRef(day), { taken: false }, { merge: true });
+    toast('تم إلغاء التسجيل');
+    refreshBasal();
+  } catch (e) {
+    console.error(e);
+    alert(e && e.code === 'permission-denied' ? 'لا يمكنك تعديل جرعة سجّلها شخص آخر.' : 'تعذر إلغاء التسجيل');
+  }
+}
+
 function setupEventListeners() {
   if ($('doSlot')) $('doSlot').innerHTML = $('slotKey').innerHTML;
   if ($('doSaveBtn')) $('doSaveBtn').addEventListener('click', saveDoseOnly);
@@ -824,6 +907,7 @@ function setupEventListeners() {
   if ($('actSaveBtn')) $('actSaveBtn').addEventListener('click', saveActivity);
   loadDayActivity();
   loadDayNote();
+  initBasalLog();
 
   $('reading').addEventListener('input', calculateSmartAlert);
 

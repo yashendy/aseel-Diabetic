@@ -136,3 +136,8 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
 .hypo-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; overflow-y: auto; max-height: 55vh; }
 .hypo-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #fcd34d; background: #fffbeb; border-radius: 12px; font: inherit; cursor: pointer; text-align: right; }
 .hypo-item b { color: #b45309; white-space: nowrap; }
+
+.basal-log-info { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.basal-log-status { padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 13.5px; margin-bottom: 10px; }
+.basal-log-status.pending { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.basal-log-status.done { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
