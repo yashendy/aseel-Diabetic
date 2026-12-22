@@ -155,7 +155,7 @@ if (!childId) { /* not a child page */ } else {
 ${ps.ok || pOn ? '' : '<div class="u53875d1b">' + ps.why + '</div>'}
 ${row('alPush', 'تفعيل على هذا الجهاز', pOn)}
 ${row('alPOut', 'قراءة خارج المدى (بعد تسجيلها)', pp.out)}
-${row('alPRev', 'موعد مراجعة إعدادات الجرعات', pp.review)}
+${row('alPRev', 'مواعيد المراجعة والزيارة والتحاليل', pp.review)}
 ${row('alPBasal', 'تذكير جرعة الإنسولين طويل المفعول', pp.basal !== false)}
 <div class="u9e3c4ccb">ساعات هدوء للإشعارات: من <input type="time" id="alPQf" value="${cleanHHMM(pp.quietFrom)}"> إلى <input type="time" id="alPQt" value="${cleanHHMM(pp.quietTo)}"></div>
 <div id="alPushMsg" class="u53875d1b"></div>`;

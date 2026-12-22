@@ -118,3 +118,12 @@ npx -y firebase-tools@latest deploy --only hosting --project aseel-staging
 - **الحالات:** مجموعة `basalEpisodes` للخادم فقط (وثيقة لكل طفل في اليوم، معرّفات فقط). لا تُحذف تلقائيًا؛ يمكن إضافة TTL على `openedMs` لاحقًا.
 - **النشر:** فهرس collection-group جديد على `children.basalTime` + القواعد + الدالة:
   `firebase deploy --only firestore:rules,firestore:indexes,functions:basalReminders --project aseel-staging`. الصياغة يراجعها الدكتور قبل الإنتاج.
+
+### تذكير زيارة الدكتور والتحاليل الدورية
+
+- الدالة `notifyVisitsAndLabsDue` يوميًا 09:00 بتوقيت الكويت (06:00 UTC).
+- **الزيارة:** `visits.followUpDate` (موعد المتابعة القادمة) = غدًا ⇒ تذكير قبلها بيوم.
+- **التحاليل:** السكر التراكمي كل 180 يومًا، والغدة والقمح والكلى والدهون والعين والأسنان كل 365 يومًا، والتذكير **قبل الاستحقاق بشهر** (مرة واحدة لكل دورة؛ المفتاح `تصنيف:تاريخ آخر فحص`). لا فحص مسجّلًا ⇒ لا تذكير (الدكتور يحدد البداية). يعوّض تعثر تشغيل يومين.
+- يتبع خيار "مواعيد المراجعة والزيارة والتحاليل" (`review`) وساعات الهدوء. الطبيب والأدمن لا يستلمان.
+- فهارس: استثناءات حقل collection-group على `visits.followUpDate` و`labs.date` (في `firestore.indexes.json`)، تحتاج دقائق للبناء بعد النشر.
+- النشر على التجربة: `firebase deploy --only firestore:indexes,functions:notifyVisitsAndLabsDue --project aseel-staging`. **النصان يحتاجان مراجعة الدكتور قبل الإنتاج.** لم يغيَّر عرض صفحة التحاليل (ما زال 3 أشهر للتراكمي في الواجهة وPDF).

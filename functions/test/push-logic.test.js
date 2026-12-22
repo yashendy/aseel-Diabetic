@@ -235,3 +235,58 @@ test("tokenWants basalDone follows basal pref and quiet hours", () => {
   assert.equal(L.tokenWants({ token: "t", basal: false }, "basalDone", now), false);
   assert.ok(L.TEXT.basalDone.includes("112"));
 });
+
+test("labsDueToday: reminder starts one month before due, once per cycle", () => {
+  const latest = { hba1c: "2026-01-01", thyroid: "2026-01-01" };
+  // HbA1c: كل 180 يومًا ⇒ يبدأ التذكير عند اليوم 150
+  const d150 = L.addDays("2026-01-01", 150);
+  assert.deepEqual(L.labsDueToday(latest, d150).map((x) => x.cat), ["hba1c"]);
+  assert.deepEqual(L.labsDueToday(latest, L.addDays("2026-01-01", 149)), []);
+  // السنوي: يبدأ عند اليوم 335
+  assert.deepEqual(L.labsDueToday(latest, L.addDays("2026-01-01", 335)).map((x) => x.cat), ["thyroid"]);
+  // تعويض يومين فاتا، ثم لا شيء بعد النافذة
+  assert.equal(L.labsDueToday(latest, L.addDays("2026-01-01", 152)).length, 1);
+  assert.equal(L.labsDueToday(latest, L.addDays("2026-01-01", 153)).length, 0);
+  // المفتاح يتغير بتغير آخر فحص (دورة جديدة) ويثبت داخل الدورة
+  assert.equal(L.labsDueToday(latest, d150)[0].key, "hba1c:2026-01-01");
+  // لا فحص مسجل ⇒ لا تذكير
+  assert.deepEqual(L.labsDueToday({}, "2026-12-22"), []);
+});
+
+test("latestLabDates + labCategoriesOf follow the labs page rules", () => {
+  const docs = [
+    { date: "2026-01-10", hba1c: { value: 7.1 } },
+    { date: "2026-03-01", hba1c: { value: 6.9 }, thyroid: { tsh: 2 } },
+    { date: "2026-02-01", lipid: { ldl: 90 }, preventive: { eye_status: "normal" } },
+    { date: "2026-02-02", celiac: {}, renal: {} }, // فارغة: لا تُحتسب
+    { hba1c: { value: 1 } },                        // بلا تاريخ: تُتجاهل
+  ];
+  const l = L.latestLabDates(docs);
+  assert.deepEqual(l, { hba1c: "2026-03-01", thyroid: "2026-03-01", lipid: "2026-02-01", preventive: "2026-02-01" });
+});
+
+test("labQueryDates covers each interval's reminder window", () => {
+  const today = "2026-12-22";
+  const q = L.labQueryDates(today);
+  assert.ok(q.includes(L.addDays(today, -150)));
+  assert.ok(q.includes(L.addDays(today, -335)));
+  assert.ok(q.includes(L.addDays(today, -337)));
+  assert.equal(new Set(q).size, q.length);
+});
+
+test("tokenWants visit/lab follow the review pref and quiet hours; texts have no digits besides 112", () => {
+  const now = Date.UTC(2026, 11, 22, 6, 0, 0);
+  assert.equal(L.tokenWants({ token: "t", review: true }, "visit", now), true);
+  assert.equal(L.tokenWants({ token: "t", review: true }, "lab", now), true);
+  assert.equal(L.tokenWants({ token: "t", review: false }, "lab", now), false);
+  assert.equal(L.tokenWants({ token: "t" }, "visit", now), false);
+  for (const k of ["visit", "lab"]) {
+    assert.ok(L.TEXT[k].includes("112"));
+    assert.ok(!/\d/.test(L.TEXT[k].replace("112", "")));
+  }
+});
+
+test("latestLabDates falls back to the `when` timestamp when `date` is missing", () => {
+  const l = L.latestLabDates([{ when: { toMillis: () => Date.UTC(2026, 4, 5, 10) }, hba1c: { value: 7 } }]);
+  assert.deepEqual(l, { hba1c: "2026-05-05" });
+});

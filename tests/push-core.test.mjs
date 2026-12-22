@@ -151,3 +151,14 @@ test('SW push: basalDone shows the confirmation text, no numbers, not an emergen
   assert.equal(n.o.requireInteraction, undefined);
   assert.ok(!/\d/.test(n.o.body.replace('112', '')), 'no numbers in the text');
 });
+
+test('SW push: visit and lab reminders show their texts (no numbers except 112)', async () => {
+  for (const [type, re] of [['visit', /زيارة الدكتور/], ['lab', /التحاليل/]]) {
+    const sw = loadSw();
+    const e = pushEvent({ data: { type, tag: 'aseel-' + type } }); sw.listeners.push(e); await e.p;
+    const n = sw.shown[0];
+    assert.match(n.o.body, re);
+    assert.match(n.o.body, /112/);
+    assert.ok(!/\d/.test(n.o.body.replace('112', '')));
+  }
+});

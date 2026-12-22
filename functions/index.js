@@ -385,11 +385,12 @@ async function claimPush(stateRef, kind, key, nowMs) {
       tx.set(stateRef, { ...s, lastOut: nowMs });
       return true;
     }
-    const review = { ...(s.review || {}) };
-    if (review[key]) return false;
-    review[key] = nowMs;
-    const keep = Object.keys(review).sort().slice(-6); // حالة صغيرة
-    tx.set(stateRef, { ...s, review: Object.fromEntries(keep.map((k) => [k, review[k]])) });
+    const field = kind === "visit" || kind === "lab" ? kind : "review";
+    const map = { ...(s[field] || {}) };
+    if (map[key]) return false;
+    map[key] = nowMs;
+    const keep = Object.keys(map).sort().slice(-12); // حالة صغيرة
+    tx.set(stateRef, { ...s, [field]: Object.fromEntries(keep.map((k) => [k, map[k]])) });
     return true;
   });
 }
@@ -591,6 +592,60 @@ exports.basalReminders = onSchedule(
 );
 
 // يوميًا 07:00 UTC = 10:00 بتوقيت الكويت (نفس "من 10:00" في js/alerts.js)
+// تذكير زيارة الدكتور (قبل موعد المتابعة بيوم) والتحاليل الدورية (قبل الاستحقاق بشهر)، 09:00 بتوقيت الكويت
+exports.notifyVisitsAndLabsDue = onSchedule(
+  { schedule: "0 6 * * *", timeZone: "UTC", timeoutSeconds: 300, memory: "256MiB" },
+  async () => {
+    const nowMs = Date.now();
+    const today = push.localDate(nowMs, push.BASAL_TZ);
+    const tomorrow = push.addDays(today, 1);
+    let visitsSent = 0;
+    let labsSent = 0;
+
+    // 1) زيارات: موعد المتابعة القادمة = غدًا
+    const visits = await db.collectionGroup("visits").where("followUpDate", "==", tomorrow).get();
+    const seenVisitChildren = new Set();
+    for (const v of visits.docs) {
+      const childRef = v.ref.parent.parent;
+      if (!childRef || !childRef.parent.parent || seenVisitChildren.has(childRef.path)) continue;
+      seenVisitChildren.add(childRef.path);
+      const parentId = childRef.parent.parent.id;
+      const child = (await childRef.get()).data();
+      if (!child) continue;
+      const targets = await pushTargets(push.recipientsOf(parentId, child, null), "visit", nowMs);
+      if (!targets.length) continue;
+      if (!(await claimPush(childRef.collection("private").doc("pushState"), "visit", tomorrow, nowMs))) continue;
+      visitsSent += (await sendPush(targets, "visit")).sent;
+    }
+
+    // 2) تحاليل: أطفال لهم فحص تاريخه ضمن نافذة التذكير، ثم نتأكد أنه الأحدث لتصنيفه
+    const dates = push.labQueryDates(today);
+    const hits = new Map();
+    for (let i = 0; i < dates.length; i += 30) {
+      const snap = await db.collectionGroup("labs").where("date", "in", dates.slice(i, i + 30)).get();
+      snap.docs.forEach((d) => { if (d.ref.parent.parent) hits.set(d.ref.parent.parent.path, d.ref.parent.parent); });
+    }
+    for (const childRef of hits.values()) {
+      if (!childRef.parent.parent) continue;
+      const parentId = childRef.parent.parent.id;
+      const labs = (await childRef.collection("labs").get()).docs.map((x) => x.data());
+      const due = push.labsDueToday(push.latestLabDates(labs), today);
+      if (!due.length) continue;
+      const child = (await childRef.get()).data();
+      if (!child) continue;
+      const targets = await pushTargets(push.recipientsOf(parentId, child, null), "lab", nowMs);
+      if (!targets.length) continue;
+      const stateRef = childRef.collection("private").doc("pushState");
+      let fresh = false;
+      for (const item of due) {
+        if (await claimPush(stateRef, "lab", item.key, nowMs)) fresh = true;
+      }
+      if (fresh) labsSent += (await sendPush(targets, "lab")).sent;
+    }
+    logger.info("visit/lab reminders done", { visits: visits.size, labChildren: hits.size, visitsSent, labsSent });
+  }
+);
+
 exports.notifyReviewDue = onSchedule(
   { schedule: "0 7 * * *", timeZone: "UTC", timeoutSeconds: 300, memory: "256MiB" },
   async () => {

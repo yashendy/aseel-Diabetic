@@ -36,6 +36,8 @@ const TEXT = Object.freeze({
   severe: "تنبيه عاجل من أسيل: قراءة منخفضة جدًا. قيسوا تاني أو اتبعوا خطة الدكتور. للطوارئ 112.",
   // بلا جرعة ولا أرقام؛ الصياغة يراجعها الدكتور قبل الإنتاج
   // تأكيد تسجيل جرعة القاعدي (بلا جرعة ولا أرقام)
+  visit: "تذكير من أسيل: موعد زيارة الدكتور بكرة. للطوارئ 112.",
+  lab: "تذكير من أسيل: موعد التحاليل الدورية قرب. اتواصلوا مع الدكتور. للطوارئ 112.",
   basalDone: "أسيل: اتسجّلت جرعة الإنسولين طويل المفعول لليوم ✅. للطوارئ 112.",
   basal: "تذكير من أسيل: موعد جرعة الإنسولين طويل المفعول عدّى. لو اتاخدت سجّلوها في أسيل، ولو لأ اتبعوا خطة الدكتور. للطوارئ 112.",
 });
@@ -146,6 +148,72 @@ function shouldConfirmBasal(before, after, date, nowMs, tz) {
   if (before && before.taken === true) return false;
   return date === localDate(nowMs, tz);
 }
+// ── تذكير زيارة الدكتور (موعد المتابعة القادمة) والتحاليل الدورية ──
+// الفترات بالأيام: السكر التراكمي كل 6 أشهر، والباقي سنويًا. التذكير قبل الاستحقاق بشهر.
+const LAB_INTERVALS = { hba1c: 180, thyroid: 365, celiac: 365, renal: 365, lipid: 365, preventive: 365 };
+const LAB_LEAD_DAYS = 30;
+const LAB_CATCHUP_DAYS = 2; // يعوّض تعثّر تشغيل يوم أو يومين دون تكرار (المفتاح يمنع التكرار)
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function daysBetween(a, b) {
+  if (!DATE_RE.test(a || "") || !DATE_RE.test(b || "")) return NaN;
+  return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
+}
+
+/** نفس منطق صفحة التحاليل: أي تصنيفات تحتويها هذه الوثيقة */
+function labCategoriesOf(d) {
+  const out = [];
+  if (!d || typeof d !== "object") return out;
+  if (d.hba1c && d.hba1c.value != null) out.push("hba1c");
+  if (d.thyroid && (d.thyroid.tsh != null || d.thyroid.ft4 != null)) out.push("thyroid");
+  if (d.celiac && (d.celiac.ttg != null || d.celiac.result)) out.push("celiac");
+  if (d.renal && (d.renal.microalb_creat != null || d.renal.creatinine != null)) out.push("renal");
+  if (d.lipid && (d.lipid.tc != null || d.lipid.ldl != null)) out.push("lipid");
+  if (d.preventive && (d.preventive.eye_status || d.preventive.foot_status)) out.push("preventive");
+  return out;
+}
+
+function labDateOf(d) {
+  if (d && typeof d.date === "string" && DATE_RE.test(d.date)) return d.date;
+  const ms = whenMs(d);
+  return ms ? new Date(ms).toISOString().slice(0, 10) : "";
+}
+
+/** أحدث تاريخ فحص لكل تصنيف من قائمة وثائق التحاليل */
+function latestLabDates(docs) {
+  const latest = {};
+  for (const d of docs || []) {
+    const date = labDateOf(d);
+    if (!date) continue;
+    for (const cat of labCategoriesOf(d)) {
+      if (!latest[cat] || date > latest[cat]) latest[cat] = date;
+    }
+  }
+  return latest;
+}
+
+/** تواريخ الفحص (كنص) التي قد يحين تذكيرها اليوم: تُستخدم لاستعلام collectionGroup */
+function labQueryDates(today) {
+  const set = new Set();
+  for (const interval of new Set(Object.values(LAB_INTERVALS))) {
+    for (let k = 0; k <= LAB_CATCHUP_DAYS; k++) set.add(addDays(today, -(interval - LAB_LEAD_DAYS + k)));
+  }
+  return [...set];
+}
+
+/** تصنيفات التحاليل التي يحين تذكيرها اليوم، مع مفتاح يمنع التكرار لنفس الدورة */
+function labsDueToday(latest, today) {
+  const out = [];
+  for (const [cat, interval] of Object.entries(LAB_INTERVALS)) {
+    const last = latest && latest[cat];
+    if (!last) continue; // لم يُسجَّل فحص: الدكتور هو من يحدد البداية، فلا تذكير
+    const since = daysBetween(last, today);
+    const from = interval - LAB_LEAD_DAYS;
+    if (since >= from && since <= from + LAB_CATCHUP_DAYS) out.push({ cat, key: cat + ":" + last });
+  }
+  return out;
+}
+
 function hhmmOf(ms, tz) {
   const min = minuteOfDay(ms, tz);
   return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
@@ -230,12 +298,14 @@ function isQuiet(prefs, nowMs) {
  */
 function tokenWants(tokenDoc, kind, nowMs) {
   if (!tokenDoc || typeof tokenDoc.token !== "string" || !tokenDoc.token) return false;
-  if (kind !== "out" && kind !== "review" && kind !== "severe" && kind !== "basal" && kind !== "basalDone") return false;
+  if (kind !== "out" && kind !== "review" && kind !== "severe" && kind !== "basal" && kind !== "basalDone" && kind !== "visit" && kind !== "lab") return false;
   // الهبوط الحاد يتبع اختيار "قراءة خارج المدى" ويتخطى ساعات الهدوء
   if (kind === "severe") return tokenDoc.out === true;
   // تذكير الجرعة: مفعّل ما لم يُطفأ صراحة (توكنات قديمة بلا الحقل)، ويحترم ساعات الهدوء
   if (kind === "basal" || kind === "basalDone") return tokenDoc.basal !== false && !isQuiet(tokenDoc, nowMs);
-  if (tokenDoc[kind] !== true) return false;
+  // تذكيرات المواعيد (مراجعة/زيارة/تحاليل) تتبع خيار "موعد المراجعة" وتحترم ساعات الهدوء
+  const pref = kind === "visit" || kind === "lab" ? "review" : kind;
+  if (tokenDoc[pref] !== true) return false;
   return !isQuiet(tokenDoc, nowMs);
 }
 
@@ -254,7 +324,7 @@ module.exports = {
   SEVERE_LOW_MMOL, SEVERE_REPEAT_MS, SEVERE_MAX_REMINDERS, SEVERE_MAX_AGE_MS,
   mmolOf, isSevereLow, closesSevere, severeStep,
   BASAL_FIRST_MS, BASAL_REPEAT_MS, BASAL_MAX_REMINDERS, BASAL_MAX_AGE_MS, BASAL_TZ,
-  cleanBasalTime, localDate, hhmmOf, basalWindow, basalStep, shouldConfirmBasal,
+  cleanBasalTime, localDate, hhmmOf, LAB_INTERVALS, LAB_LEAD_DAYS, daysBetween, labCategoriesOf, latestLabDates, labQueryDates, labsDueToday, basalWindow, basalStep, shouldConfirmBasal,
   whenMs, recipientsOf, shouldAlertOut, capAllows, reviewKind,
   isQuiet, tokenWants, isDeadTokenError, validZone, minuteOfDay, addDays,
 };
