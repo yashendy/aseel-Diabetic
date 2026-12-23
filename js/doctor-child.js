@@ -212,6 +212,7 @@ async function loadChildProfile() {
 
   if ($('f_basal')) $('f_basal').value = proto.insulin.basal || '';
   if ($('f_basal_dose')) $('f_basal_dose').value = proto.insulin.basalDose ?? '';
+  if ($('f_basal_time')) $('f_basal_time').value = proto.insulin.basalTime || '';
   if ($('f_bolus')) $('f_bolus').value = proto.insulin.bolus || '';
   if ($('f_child_weight')) $('f_child_weight').value = proto.weightKg ?? '';
   if ($('f_review_date')) $('f_review_date').value = /^\d{4}-\d{2}-\d{2}$/.test(childData.settingsReviewDate || '') ? childData.settingsReviewDate : '';
@@ -654,6 +655,7 @@ async function saveMedicalProtocol() {
       bolus: $('f_bolus')?.value?.trim()
     },
     basalDose: $('f_basal_dose')?.value,
+    basalTime: $('f_basal_time')?.value,
     weight: $('f_child_weight')?.value
   };
   if ($('f_maxdose')) protocolInput.maxDose = $('f_maxdose').value;

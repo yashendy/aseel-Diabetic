@@ -34,7 +34,7 @@ function paint(role, parentId, childId) {
   $('breadChildName')?.removeAttribute('href');
   $('doctorQuickBanner')?.classList.add('hidden');
   if (role === 'viewer') {
-    const MARK = ['🩸 تسجيل', '💉 جرعة بدون', '🧮', '🍱 مطبخ'];
+    const MARK = ['🩸 تسجيل', '💉 جرعة بدون','💉 جرعة القاعدي', '🧮', '🍱 مطبخ'];
     document.querySelectorAll('section').forEach(s => {
       const h = s.querySelector('h2,h3');
       if (h && MARK.some(m => h.textContent.includes(m))) s.style.display = 'none';

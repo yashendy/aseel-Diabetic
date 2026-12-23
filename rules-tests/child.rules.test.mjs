@@ -83,6 +83,15 @@ test('normal doctor protocol update passes (what doctor-child.js writes)', async
     'vitals.measurementDate': '2026-12-03', updatedAt: new Date(), lastMedicalUpdate: new Date(),
   }));
 });
+test('basalTime: parent and linked doctor may set HH:MM, bad formats are rejected', async () => {
+  await reset();
+  await assertSucceeds(upd(PARENT, { basalTime: '21:00', 'insulin.basalTime': '21:00' }));
+  await assertSucceeds(upd(DOC, { basalTime: '07:30', 'insulin.basalTime': '07:30', updatedAt: new Date() }));
+  for (const bad of ['24:00', '9:00', 'مساءً', 900, '21:60']) {
+    await assertFails(upd(PARENT, { basalTime: bad }));
+    await assertFails(upd(DOC, { basalTime: bad }));
+  }
+});
 test('unrelated saves are not blocked by other fields (partial-update friendly)', async () => {
   await reset({ cf: 'legacy-string', weight: 'old' });
   await assertSucceeds(upd(PARENT, { name: 'renamed' }));

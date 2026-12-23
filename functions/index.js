@@ -14,10 +14,15 @@
  *   وكيل آمن لاستدعاء Gemini. المفتاح محفوظ في Secret Manager ولا يصل للمتصفح.
  *   يتحقق من تسجيل الدخول، ويقيّد حجم الطلب، ويطبّق حدّاً لكل مستخدم (ساعة/يوم).
  *
+ * notifyOutOfRange / notifyReviewDue:
+ *   إشعارات تنبيه (تذكير فقط) لولي الأمر ومقدمي الرعاية، حتى والتطبيق مقفول.
+ *   الطبيب لا يستلم أبدًا. النص بلا أرقام ولا أسماء (functions/push-logic.js).
+ *
  * ملاحظة خصوصية: لا نسجّل أسماء الأطفال ولا نصوص المحادثات في السجلات.
  */
 
-const { onDocumentWritten } = require("firebase-functions/v2/firestore");
+const { onDocumentWritten, onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const { setGlobalOptions } = require("firebase-functions/v2");
@@ -26,6 +31,7 @@ const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { getAuth } = require("firebase-admin/auth");
+const { getMessaging } = require("firebase-admin/messaging");
 
 const {
   doctorOf,
@@ -43,6 +49,7 @@ const { deleteChildCascade, DeleteChildError } = require("./delete-child");
 const { deleteParentAccount } = require("./delete-account");
 const { deleteDoctorAccount } = require("./delete-doctor-account");
 const { matchTopic, searchPubMed } = require("./pubmed");
+const push = require("./push-logic");
 
 // المفتاح: firebase functions:secrets:set GEMINI_API_KEY
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
@@ -359,5 +366,306 @@ exports.deleteDoctorAccount = onCall(
       logger.error(`deleteDoctorAccount failed: ${e && e.message}`);
       throw new HttpsError("internal", "تعذّر إتمام حذف الحساب. أعد المحاولة وسيكمل من حيث توقف.");
     }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────
+// إشعارات التنبيه (FCM). تذكير فقط وليس جهاز إنذار.
+//   رموز الأجهزة: users/{uid}/pushTokens/{id} (يكتبها صاحبها بموافقته على جهازه)
+//   حالة الحد: parents/{pid}/children/{cid}/private/pushState (الخادم وحده)
+// ─────────────────────────────────────────────────────────────────────
+
+// يحجز الإرسال بمعاملة لمنع التكرار؛ يرجع true لو يجوز الإرسال الآن
+async function claimPush(stateRef, kind, key, nowMs) {
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(stateRef);
+    const s = snap.exists ? snap.data() : {};
+    if (kind === "out") {
+      if (!push.capAllows(s.lastOut, nowMs)) return false;
+      tx.set(stateRef, { ...s, lastOut: nowMs });
+      return true;
+    }
+    const field = kind === "visit" || kind === "lab" ? kind : "review";
+    const map = { ...(s[field] || {}) };
+    if (map[key]) return false;
+    map[key] = nowMs;
+    const keep = Object.keys(map).sort().slice(-12); // حالة صغيرة
+    tx.set(stateRef, { ...s, [field]: Object.fromEntries(keep.map((k) => [k, map[k]])) });
+    return true;
+  });
+}
+
+// أجهزة المستلمين التي فعّلت هذا النوع وخارج ساعات الهدوء
+async function pushTargets(uids, kind, nowMs) {
+  const targets = [];
+  for (const uid of uids) {
+    const snap = await db.collection(`users/${uid}/pushTokens`).get();
+    snap.forEach((d) => {
+      const t = d.data();
+      if (push.tokenWants(t, kind, nowMs)) targets.push({ ref: d.ref, token: t.token });
+    });
+  }
+  return targets;
+}
+
+// بيانات فقط (النوع والوسم)؛ الـ Service Worker يبني النص الآمن محليًا
+async function sendPush(targets, kind) {
+  let sent = 0, removed = 0;
+  for (let i = 0; i < targets.length; i += 500) {
+    const chunk = targets.slice(i, i + 500);
+    const res = await getMessaging().sendEachForMulticast({
+      tokens: chunk.map((t) => t.token),
+      data: { type: kind, tag: `aseel-${kind}` },
+      webpush: { headers: { Urgency: "high", TTL: "3600" } },
+    });
+    for (let j = 0; j < res.responses.length; j++) {
+      const r = res.responses[j];
+      if (r.success) { sent++; continue; }
+      if (push.isDeadTokenError(r.error && r.error.code)) {
+        await chunk[j].ref.delete().catch(() => {});
+        removed++;
+      }
+    }
+  }
+  return { sent, removed };
+}
+
+// حالة هبوط حاد مفتوحة (للخادم فقط: لا قواعد تسمح للعميل بها، فهي مرفوضة افتراضيًا)
+const episodeRef = (parentId, childId) => db.doc(`severeEpisodes/${parentId}__${childId}`);
+
+async function sendSevere(parentId, childId) {
+  const childSnap = await db.doc(`parents/${parentId}/children/${childId}`).get();
+  if (!childSnap.exists) return null;
+  // الجميع يستلم (حتى صاحب القراءة): هو من عليه القياس أو التصحيح
+  const uids = push.recipientsOf(parentId, childSnap.data(), null);
+  const targets = await pushTargets(uids, "severe", Date.now());
+  if (!targets.length) return { sent: 0, removed: 0, recipients: uids.length };
+  return sendPush(targets, "severe");
+}
+
+exports.notifyOutOfRange = onDocumentCreated(
+  "parents/{parentId}/children/{childId}/measurements/{measurementId}",
+  async (event) => {
+    const m = event.data && event.data.data();
+    const nowMs = Date.now();
+    const { parentId, childId } = event.params;
+    const epRef = episodeRef(parentId, childId);
+
+    // 1) قياس/علاج أحدث يقفل حالة الهبوط الحاد المفتوحة
+    const epSnap = await epRef.get();
+    if (epSnap.exists && epSnap.data().open === true &&
+        push.closesSevere(m, epSnap.data().readingMs)) {
+      await epRef.set({ open: false, closedMs: nowMs, closedBy: "reading" }, { merge: true });
+      logger.info("severe closed by newer reading");
+    }
+
+    // 2) هبوط حاد جديد: تنبيه فوري ثم تذكير كل 15 دقيقة (يتخطى ساعات الهدوء وحد الساعتين)
+    if (push.isSevereLow(m, nowMs)) {
+      await epRef.set({
+        parentId, childId, open: true, openedMs: nowMs, readingMs: push.whenMs(m),
+        lastSentMs: nowMs, reminders: 0,
+      });
+      const r = await sendSevere(parentId, childId);
+      // حتى لا يلحقه تنبيه "خارج المدى" العادي مباشرة
+      await db.doc(`parents/${parentId}/children/${childId}/private/pushState`)
+        .set({ lastOut: nowMs }, { merge: true });
+      logger.info("severe alert sent", r);
+      return;
+    }
+
+    if (!push.shouldAlertOut(m, nowMs)) { logger.info("out skipped: not alertable"); return; }
+
+    const childRef = db.doc(`parents/${parentId}/children/${childId}`);
+    const childSnap = await childRef.get();
+    if (!childSnap.exists) { logger.info("out skipped: child missing"); return; }
+
+    const uids = push.recipientsOf(parentId, childSnap.data(), m.createdBy);
+    const targets = await pushTargets(uids, "out", nowMs);
+    if (!targets.length) { logger.info("out skipped: no recipients with tokens", { recipients: uids.length }); return; }
+
+    const ok = await claimPush(childRef.collection("private").doc("pushState"), "out", "", nowMs);
+    if (!ok) { logger.info("out alert capped"); return; }
+
+    const r = await sendPush(targets, "out");
+    logger.info("out alert sent", r); // بلا معرّفات ولا قيم
+  }
+);
+
+// تذكير الهبوط الحاد كل 15 دقيقة (يُفحص كل دقيقة) حتى قياس/تصحيح أو 8 تذكيرات
+exports.severeLowReminders = onSchedule(
+  { schedule: "every 1 minutes", timeZone: "UTC", timeoutSeconds: 120, memory: "256MiB" },
+  async () => {
+    const snap = await db.collection("severeEpisodes").where("open", "==", true).limit(200).get();
+    let sent = 0, closed = 0;
+    for (const d of snap.docs) {
+      const nowMs = Date.now();
+      // حجز ذرّي: لا يُرسل تذكير مرتين لو تداخل تشغيلان
+      const step = await db.runTransaction(async (tx) => {
+        const cur = await tx.get(d.ref);
+        const ep = cur.exists ? cur.data() : null;
+        const st = push.severeStep(ep, nowMs);
+        if (st === "send") tx.update(d.ref, { lastSentMs: nowMs, reminders: (ep.reminders || 0) + 1 });
+        else if (st === "close") tx.update(d.ref, { open: false, closedMs: nowMs, closedBy: "limit" });
+        return { st, ep };
+      });
+      if (step.st === "close") { closed++; continue; }
+      if (step.st !== "send") continue;
+      const r = await sendSevere(step.ep.parentId, step.ep.childId);
+      if (r === null) { await d.ref.update({ open: false, closedMs: nowMs, closedBy: "child-missing" }); closed++; continue; }
+      sent++;
+    }
+    logger.info("severe reminders tick", { open: snap.size, sent, closed });
+  }
+);
+
+// تذكير الجرعة القاعدية: بعد الموعد بـ10 دقائق ثم كل 5 دقائق لحد التسجيل (12 تذكيرًا كحد أقصى)
+const basalTaken = async (parentId, childId, date) => {
+  const s = await db.doc(`parents/${parentId}/children/${childId}/basalLogs/${date}`).get();
+  return s.exists && s.data().taken === true;
+};
+
+async function sendBasal(parentId, childId, kind = "basal") {
+  const childSnap = await db.doc(`parents/${parentId}/children/${childId}`).get();
+  if (!childSnap.exists) return null;
+  const uids = push.recipientsOf(parentId, childSnap.data(), null);
+  const targets = await pushTargets(uids, kind, Date.now());
+  return targets.length ? sendPush(targets, kind) : { sent: 0, removed: 0, recipients: uids.length };
+}
+
+// تأكيد تسجيل الجرعة: يصل للجميع (بمن فيهم من سجّل) عند أول تسجيل لجرعة اليوم
+exports.notifyBasalLogged = onDocumentWritten(
+  "parents/{parentId}/children/{childId}/basalLogs/{date}",
+  async (event) => {
+    const before = event.data && event.data.before && event.data.before.exists ? event.data.before.data() : null;
+    const after = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
+    const { parentId, childId, date } = event.params;
+    if (!push.shouldConfirmBasal(before, after, date, Date.now(), push.BASAL_TZ)) return;
+    const r = await sendBasal(parentId, childId, "basalDone");
+    logger.info("basal logged confirmation", { sent: r ? r.sent : 0, removed: r ? r.removed : 0 });
+  }
+);
+
+exports.basalReminders = onSchedule(
+  { schedule: "every 1 minutes", timeZone: "UTC", timeoutSeconds: 120, memory: "256MiB" },
+  async () => {
+    const nowMs = Date.now();
+    // 1) فتح حالات الأطفال الذين بلغ موعد جرعتهم + 10 دقائق ولم تُسجَّل جرعة اليوم
+    const win = push.basalWindow(nowMs, push.BASAL_TZ);
+    const times = [...new Set(win.map((w) => w.hhmm))];
+    const snap = await db.collectionGroup("children").where("basalTime", "in", times).get();
+    let opened = 0;
+    for (const d of snap.docs) {
+      if (!d.ref.parent.parent) continue;
+      const w = win.find((x) => x.hhmm === push.cleanBasalTime(d.data().basalTime));
+      if (!w) continue;
+      const parentId = d.ref.parent.parent.id, childId = d.id;
+      if (await basalTaken(parentId, childId, w.date)) continue;
+      try {
+        await db.doc(`basalEpisodes/${w.date}__${parentId}__${childId}`).create({
+          parentId, childId, date: w.date, open: true, openedMs: nowMs, lastSentMs: 0, reminders: 0,
+        });
+        opened++;
+      } catch (e) { /* الحالة موجودة أصلًا: لا تُفتح مرتين */ }
+    }
+    // 2) إرسال/إقفال الحالات المفتوحة
+    const open = await db.collection("basalEpisodes").where("open", "==", true).limit(200).get();
+    let sent = 0, closed = 0;
+    for (const d of open.docs) {
+      const ep0 = d.data();
+      const taken = await basalTaken(ep0.parentId, ep0.childId, ep0.date);
+      const step = await db.runTransaction(async (tx) => {
+        const cur = await tx.get(d.ref);
+        const ep = cur.exists ? cur.data() : null;
+        const st = push.basalStep(ep, taken, nowMs);
+        if (st === "send") tx.update(d.ref, { lastSentMs: nowMs, reminders: (ep.reminders || 0) + 1 });
+        else if (st === "close") tx.update(d.ref, { open: false, closedMs: nowMs, closedBy: taken ? "logged" : "limit" });
+        return st;
+      });
+      if (step === "close") { closed++; continue; }
+      if (step !== "send") continue;
+      const r = await sendBasal(ep0.parentId, ep0.childId);
+      if (r === null) { await d.ref.update({ open: false, closedMs: nowMs, closedBy: "child-missing" }); closed++; continue; }
+      sent++;
+    }
+    logger.info("basal reminders tick", { matched: snap.size, opened, open: open.size, sent, closed });
+  }
+);
+
+// يوميًا 07:00 UTC = 10:00 بتوقيت الكويت (نفس "من 10:00" في js/alerts.js)
+// تذكير زيارة الدكتور (قبل موعد المتابعة بيوم) والتحاليل الدورية (قبل الاستحقاق بشهر)، 09:00 بتوقيت الكويت
+exports.notifyVisitsAndLabsDue = onSchedule(
+  { schedule: "0 6 * * *", timeZone: "UTC", timeoutSeconds: 300, memory: "256MiB" },
+  async () => {
+    const nowMs = Date.now();
+    const today = push.localDate(nowMs, push.BASAL_TZ);
+    const tomorrow = push.addDays(today, 1);
+    let visitsSent = 0;
+    let labsSent = 0;
+
+    // 1) زيارات: موعد المتابعة القادمة = غدًا
+    const visits = await db.collectionGroup("visits").where("followUpDate", "==", tomorrow).get();
+    const seenVisitChildren = new Set();
+    for (const v of visits.docs) {
+      const childRef = v.ref.parent.parent;
+      if (!childRef || !childRef.parent.parent || seenVisitChildren.has(childRef.path)) continue;
+      seenVisitChildren.add(childRef.path);
+      const parentId = childRef.parent.parent.id;
+      const child = (await childRef.get()).data();
+      if (!child) continue;
+      const targets = await pushTargets(push.recipientsOf(parentId, child, null), "visit", nowMs);
+      if (!targets.length) continue;
+      if (!(await claimPush(childRef.collection("private").doc("pushState"), "visit", tomorrow, nowMs))) continue;
+      visitsSent += (await sendPush(targets, "visit")).sent;
+    }
+
+    // 2) تحاليل: أطفال لهم فحص تاريخه ضمن نافذة التذكير، ثم نتأكد أنه الأحدث لتصنيفه
+    const dates = push.labQueryDates(today);
+    const hits = new Map();
+    for (let i = 0; i < dates.length; i += 30) {
+      const snap = await db.collectionGroup("labs").where("date", "in", dates.slice(i, i + 30)).get();
+      snap.docs.forEach((d) => { if (d.ref.parent.parent) hits.set(d.ref.parent.parent.path, d.ref.parent.parent); });
+    }
+    for (const childRef of hits.values()) {
+      if (!childRef.parent.parent) continue;
+      const parentId = childRef.parent.parent.id;
+      const labs = (await childRef.collection("labs").get()).docs.map((x) => x.data());
+      const due = push.labsDueToday(push.latestLabDates(labs), today);
+      if (!due.length) continue;
+      const child = (await childRef.get()).data();
+      if (!child) continue;
+      const targets = await pushTargets(push.recipientsOf(parentId, child, null), "lab", nowMs);
+      if (!targets.length) continue;
+      const stateRef = childRef.collection("private").doc("pushState");
+      let fresh = false;
+      for (const item of due) {
+        if (await claimPush(stateRef, "lab", item.key, nowMs)) fresh = true;
+      }
+      if (fresh) labsSent += (await sendPush(targets, "lab")).sent;
+    }
+    logger.info("visit/lab reminders done", { visits: visits.size, labChildren: hits.size, visitsSent, labsSent });
+  }
+);
+
+exports.notifyReviewDue = onSchedule(
+  { schedule: "0 7 * * *", timeZone: "UTC", timeoutSeconds: 300, memory: "256MiB" },
+  async () => {
+    const nowMs = Date.now();
+    const today = new Date(nowMs).toISOString().slice(0, 10);
+    const tomorrow = push.addDays(today, 1);
+    const snap = await db.collectionGroup("children")
+      .where("settingsReviewDate", "in", [today, tomorrow]).get();
+    let sentTotal = 0;
+    for (const d of snap.docs) {
+      const child = d.data();
+      const kind = push.reviewKind(child.settingsReviewDate, today);
+      if (!kind || !d.ref.parent.parent) continue;
+      const parentId = d.ref.parent.parent.id;
+      const targets = await pushTargets(push.recipientsOf(parentId, child, null), "review", nowMs);
+      if (!targets.length) continue;
+      const key = `${child.settingsReviewDate}:${kind}`;
+      if (!(await claimPush(d.ref.collection("private").doc("pushState"), "review", key, nowMs))) continue;
+      sentTotal += (await sendPush(targets, "review")).sent;
+    }
+    logger.info("review reminders done", { children: snap.size, sent: sentTotal });
   }
 );

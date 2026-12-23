@@ -1,6 +1,10 @@
-// js/alerts.js v2 - parent reminders (option c: no server, runs only while the app/page is open).
+// js/alerts.js v3 - reminders. In-page reminders run only while the page is open; the optional
+// server push (js/push.js, FCM) also reaches a closed app. Reminders only, never an alarm device.
 // Notification texts carry no glucose values, no dose, no child details. Opt-in per device, per child.
 import { auth, db } from './firebase-config.js';
+import { support as pushSupport, isEnabled as pushIsOn, enable as pushEnable, disable as pushOff, syncPrefs as pushSync } from './push.js';
+import { careRole } from './caregiver.js';
+import { cleanHHMM } from './push-core.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
@@ -21,6 +25,12 @@ if (!childId) { /* not a child page */ } else {
   const cfgDef = { on: false, late: true, out: true, review: true, meal: false, mealBefore: 15, meals: { breakfast: '', lunch: '', dinner: '', snack: '' }, quietFrom: '23:00', quietTo: '07:00' };
   const cfg = () => load(CK, cfgDef);
   const saveCfg = c => localStorage.setItem(CK, JSON.stringify(c));
+  // تفضيلات إشعارات الخادم: لكل جهاز (الرمز لكل مستخدم لا لكل طفل)
+  const PK = 'aseelPushPrefs';
+  const pushDef = { out: true, review: true, basal: true, quietFrom: '', quietTo: '' };
+  const pushPrefs = () => load(PK, pushDef);
+  const savePushPrefs = c => localStorage.setItem(PK, JSON.stringify(c));
+  let pushOnly = false; // مقدم رعاية: إشعارات الخادم فقط، بدون تذكيرات الصفحة
   const st = () => load(SK, { late: 0, out: 0, outId: '', review: {}, meal: 0, mealDone: {} });
   const saveSt = s => localStorage.setItem(SK, JSON.stringify(s));
 
@@ -117,11 +127,39 @@ if (!childId) { /* not a child page */ } else {
     panel.id = 'aseelAlertsPanel'; panel.setAttribute('dir', 'rtl');
     panel.style.cssText = 'display:none;position:fixed;bottom:122px;right:14px;z-index:99997;width:min(320px,calc(100vw - 28px));background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.2);padding:14px;font:14px Segoe UI,Tahoma,Arial;line-height:1.7';
     document.body.appendChild(panel); document.body.appendChild(btn);
+    const msg = t => { const m = panel.querySelector('#alPushMsg'); if (m) m.textContent = t || ''; };
+    function bindPush() {
+      const $ = id => panel.querySelector('#' + id);
+      const save = (k, v) => { const n = pushPrefs(); n[k] = v; savePushPrefs(n); if (pushIsOn()) pushSync(n); };
+      $('alPush').onchange = async e => {
+        if (e.target.checked) {
+          msg('جاري التفعيل...');
+          const r = await pushEnable(pushPrefs());
+          if (!r.ok) { e.target.checked = false; msg(r.why); } else msg('تم التفعيل على هذا الجهاز.');
+        } else { await pushOff(); msg('تم الإيقاف على هذا الجهاز.'); }
+      };
+      $('alPOut').onchange = e => save('out', e.target.checked);
+      $('alPRev').onchange = e => save('review', e.target.checked);
+      $('alPBasal').onchange = e => save('basal', e.target.checked);
+      $('alPQf').onchange = e => save('quietFrom', cleanHHMM(e.target.value));
+      $('alPQt').onchange = e => save('quietTo', cleanHHMM(e.target.value));
+    }
     const render = () => {
       const c = cfg();
       const supported = typeof Notification !== 'undefined';
       const perm = supported ? Notification.permission : 'unsupported';
       const row = (id, label, checked) => `<label class="ufaaa794c"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}> ${label}</label>`;
+      const pp = pushPrefs(), pOn = pushIsOn(), ps = pushSupport();
+      const pushHtml = `<div class="u5df53e93"><b>إشعارات حتى لو أسيل مقفولة</b></div>
+<div class="u561e8018">بتوصلك تذكيرات من الخادم على الجهاز ده. مش جهاز إنذار، والإنذار الحقيقي على الحساس. الدكتور مش بيستلم إشعارات.</div>
+${ps.ok || pOn ? '' : '<div class="u53875d1b">' + ps.why + '</div>'}
+${row('alPush', 'تفعيل على هذا الجهاز', pOn)}
+${row('alPOut', 'قراءة خارج المدى (بعد تسجيلها)', pp.out)}
+${row('alPRev', 'مواعيد المراجعة والزيارة والتحاليل', pp.review)}
+${row('alPBasal', 'تذكير جرعة الإنسولين طويل المفعول', pp.basal !== false)}
+<div class="u9e3c4ccb">ساعات هدوء للإشعارات: من <input type="time" id="alPQf" value="${cleanHHMM(pp.quietFrom)}"> إلى <input type="time" id="alPQt" value="${cleanHHMM(pp.quietTo)}"></div>
+<div id="alPushMsg" class="u53875d1b"></div>`;
+      if (pushOnly) { panel.innerHTML = `<b>🔔 إشعارات أسيل</b>` + pushHtml; bindPush(); return; }
       panel.innerHTML = `<b>🔔 تذكيرات أسيل</b>
 <div class="u561e8018">تذكيرات للمتابعة فقط، مش جهاز إنذار. إنذار الهبوط والارتفاع الحقيقي على الحساس. للطوارئ 112، والمنصة لا تغني عن الطبيب.</div>
 <div class="u5df53e93">بتشتغل طالما أسيل مفتوحة على الجهاز. لو قفلتها تماماً مش هتوصل تنبيهات. على الآيفون لازم تكون مثبتة على الشاشة الرئيسية.</div>
@@ -133,7 +171,9 @@ ${row('alRev', 'موعد مراجعة إعدادات الجرعات', c.review)}
 ${row('alMeal', 'تذكير قبل الوجبة (اختياري)', c.meal)}
 <div id="alMealBox" style="font-size:13px;margin:2px 0 4px;${c.meal ? '' : 'opacity:.5'}">قبل الموعد بـ <input type="number" id="alMb" min="1" max="120" value="${c.mealBefore}" class="u8dbc4f19"> دقيقة<br>${MEALS.map(([k, n]) => `${n}: <input type="time" data-meal="${k}" value="${(c.meals || {})[k] || ''}">`).join(' ')}<div class="uc1e05aec">اترك الموعد فاضي لو مش عايز تذكير للوجبة دي. تذكير بس، من غير أي جرعة.</div></div>
 <div class="u9e3c4ccb">ساعات الهدوء: من <input type="time" id="alQf" value="${c.quietFrom}"> إلى <input type="time" id="alQt" value="${c.quietTo}"></div>
-<div class="u561e8018">لا تظهر أرقام السكر أو الجرعات في نص التنبيه. بحد أقصى تنبيه من كل نوع كل ساعتين.</div>`;
+<div class="u561e8018">لا تظهر أرقام السكر أو الجرعات في نص التنبيه. بحد أقصى تنبيه من كل نوع كل ساعتين.</div>
+${pushHtml}`;
+      bindPush();
       const $ = id => panel.querySelector('#' + id);
       $('alOn').onchange = async e => {
         const n = cfg();
@@ -159,7 +199,16 @@ ${row('alMeal', 'تذكير قبل الوجبة (اختياري)', c.meal)}
     if (!user) return;
     // only the parent who owns this child's family (doctors/admins viewing other families get nothing)
     const pid = parentIdParam || localStorage.getItem('selectedParentId') || user.uid;
-    if (pid !== user.uid) return;
+    if (pid !== user.uid) {
+      // مقدم رعاية (viewer/logger): إشعارات الخادم فقط. الطبيب والأدمن لا يظهر لهما شيء.
+      careRole(pid, childId).then(role => {
+        if (!role) return;
+        pushOnly = true;
+        const go = () => ui();
+        if (document.body) go(); else addEventListener('DOMContentLoaded', go);
+      });
+      return;
+    }
     parentId = pid;
     const start = () => { ui(); setTimeout(tick, 4000); setInterval(tick, 60e3); };
     if (document.body) start(); else addEventListener('DOMContentLoaded', start);

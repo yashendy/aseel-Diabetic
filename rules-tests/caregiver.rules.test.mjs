@@ -143,6 +143,23 @@ test('logger cannot promote own role or add another caregiver', async () => {
   await assertFails(d.doc(CHILD_PATH).update({ [`caregivers.${NEW}`]: { role: 'logger', inviteCode: CODE } }));
 });
 
+// ---- parent changes a caregiver's role (caregiver-ui.js role selector)
+test('parent can change a caregiver role both ways, and the new role takes effect', async () => {
+  await fresh();
+  const p = as(env, PARENT);
+  await assertSucceeds(p.doc(CHILD_PATH).update({ [`caregivers.${VIEW}.role`]: 'logger' }));
+  await assertSucceeds(as(env, VIEW).collection(M).add({ value: 90, createdBy: VIEW }));
+  await assertSucceeds(p.doc(CHILD_PATH).update({ [`caregivers.${LOG}.role`]: 'viewer' }));
+  await assertFails(as(env, LOG).collection(M).add({ value: 95, createdBy: LOG }));
+  await assertSucceeds(as(env, LOG).collection(M).get()); // ما زال يقرأ
+});
+test('only the parent can change roles: caregivers, doctor and strangers cannot', async () => {
+  await fresh();
+  for (const uid of [VIEW, LOG, DOC, STRANGER]) {
+    await assertFails(as(env, uid).doc(CHILD_PATH).update({ [`caregivers.${VIEW}.role`]: 'logger' }));
+  }
+});
+
 // ---- join via invite
 test('join: valid invite redeemed in the same batch adds the caregiver', async () => {
   await fresh();

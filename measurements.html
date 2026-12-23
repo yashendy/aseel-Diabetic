@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://images.openfoodfacts.org; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://world.openfoodfacts.org wss://*.firebaseio.com; frame-src https://www.google.com https://www.recaptcha.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>سجل القياسات</title>
-  <link rel="stylesheet" href="css/measurements.css?v=8" />
+  <link rel="stylesheet" href="css/measurements.css?v=9" />
   <link rel="icon" href="favicon.png" />
   <link rel="stylesheet" href="css/utilities.css" />
 </head>
@@ -144,6 +144,20 @@
       </div>
     </section>
 
+    <!-- جرعة الأنسولين القاعدي (الترسيبا): تُسجَّل في التاريخ المختار أعلى الصفحة -->
+    <section class="table-wrap u4e43a525 hidden" id="basalLogCard">
+      <h3 class="u12058e99">💉 جرعة القاعدي (طويل المفعول)</h3>
+      <div class="u452ff450">تُسجَّل في التاريخ المختار في أعلى الصفحة، وتوقف تذكير جرعة القاعدي لذلك اليوم.</div>
+      <div id="blInfo" class="basal-log-info"></div>
+      <div id="blStatus" class="basal-log-status pending"></div>
+      <div class="toolbar u712e6460">
+        <label class="field"><span>وقت الحقن</span><input type="time" id="blTime"></label>
+        <label class="field"><span>الجرعة (وحدة)</span><input type="number" id="blDose" step="0.5" min="0.5" max="100" placeholder="مثال: 12"></label>
+      </div>
+      <button id="blSaveBtn" class="btn u8588e44d">💾 حفظ جرعة القاعدي</button>
+      <button id="blUndoBtn" class="btn btn--ghost hidden">🗑️ حذف تسجيل هذا اليوم</button>
+    </section>
+
     <!-- جرعة بدون قياس سكر + ملاحظة اليوم -->
     <section class="table-wrap u4e43a525" id="extrasCard">
       <h3 class="u12058e99">💉 جرعة بدون قياس سكر</h3>
@@ -200,6 +214,6 @@
   </dialog>
 
   <div id="toast" class="toast hidden"></div>
-  <script type="module" src="js/measurements.js?v=14"></script>
+  <script type="module" src="js/measurements.js?v=17"></script>
 </body>
 </html>

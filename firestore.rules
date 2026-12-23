@@ -107,6 +107,8 @@ service cloud.firestore {
         && (!a.hasAny(['glucose_limits', 'glucoseUnit']) || (mapOrNull(n.get('glucose_limits', null)) && limitsOk(mapOrEmpty(n.get('glucose_limits', null)), limLo, limHi)))
         && (!a.hasAny(['cr']) || (mapOrNull(n.get('cr', null)) && crOk(mapOrEmpty(n.get('cr', null)))))
         && (!a.hasAny(['basalDose']) || numIn(n.get('basalDose', null), 0, 100))
+        && (!a.hasAny(['basalTime']) || n.get('basalTime', null) == null
+            || (n.basalTime is string && n.basalTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
         && (!a.hasAny(['maxDose']) || numIn(n.get('maxDose', null), 0.5, 100))
         && (!a.hasAny(['insulinStep']) || n.get('insulinStep', null) == null || n.insulinStep in [0.05, 0.1, 0.25, 0.5, 1])
         && (!a.hasAny(['diaHours']) || numIn(n.get('diaHours', null), 2, 8))
@@ -171,7 +173,7 @@ service cloud.firestore {
     // الحقول التي يحق للطبيب تعديلها على وثيقة الطفل (شاملة protocolVersion)
     function doctorFieldsOnly() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-        'protocolVersion', 'cf', 'cr', 'glucose_limits', 'insulin', 'basalDose',
+        'protocolVersion', 'cf', 'cr', 'glucose_limits', 'insulin', 'basalDose', 'basalTime',
         'maxDose', 'insulinStep', 'diaHours', 'hypoCarbs', 'netCarbRule',
         'weight', 'height', 'vitals', 'injection_map', 'doctor_note',
         'pending_lab_order', 'lastMedicalUpdate', 'updatedAt',
@@ -591,6 +593,26 @@ service cloud.firestore {
       );
 
       allow delete: if isAdmin();
+
+      // رموز أجهزة إشعارات التنبيه (FCM). صاحب الحساب فقط يقرأ ويكتب؛ الخادم يقرؤها عبر Admin.
+      // لا تنفتح لأي طبيب أو مقدم رعاية أو أدمن. الإرسال للمستلمين يقرره الخادم من وثيقة الطفل.
+      match /pushTokens/{tokenId} {
+        function pushTokenOk() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['token', 'out', 'review', 'basal', 'quietFrom', 'quietTo', 'tz', 'updatedAt'])
+            && d.keys().hasAll(['token', 'out', 'review', 'updatedAt'])
+            && d.token is string && d.token.size() > 20 && d.token.size() <= 4096
+            && d.out is bool && d.review is bool
+            && (!('basal' in d) || d.basal is bool)
+            && (!('quietFrom' in d) || (d.quietFrom is string && d.quietFrom.size() <= 5))
+            && (!('quietTo' in d) || (d.quietTo is string && d.quietTo.size() <= 5))
+            && (!('tz' in d) || (d.tz is string && d.tz.size() <= 64))
+            && d.updatedAt == request.time;
+        }
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && tokenId.size() <= 64 && pushTokenOk();
+        allow delete: if isOwner(userId);
+      }
     }
 
     // ═════════════ 2) مكتبة الأغذية وإعدادات المنظومة ═════════════

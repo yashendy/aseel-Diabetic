@@ -121,6 +121,8 @@ async function deleteParentAccount(deps, { uid, authTime }) {
     await db.recursiveDelete(col);
   }
   await parentRef.delete();
+  // رموز أجهزة الإشعارات (مجموعة فرعية لا تُحذف بحذف وثيقة users)
+  await db.recursiveDelete(db.collection(`users/${uid}/pushTokens`));
   await db.doc(`users/${uid}`).delete();
 
   // سجل تدقيق بلا اسم ولا uid صريح ولا بيانات صحية

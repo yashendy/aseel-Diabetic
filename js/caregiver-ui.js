@@ -33,13 +33,37 @@ async function renderShare() {
   if (!k) return;
   const fresh = await getDoc(doc(db, `parents/${me.uid}/children/${k.id}`));
   const cg = fresh.data()?.caregivers || {};
-  const rows = Object.entries(cg).map(([uid, c]) =>
-    `<div class="ub0ee5d82"><span>${esc(c.name || 'شريك')} (${esc(ROLE_AR[c.role] || c.role)})</span><button class="btn ghost rev" data-uid="${esc(uid)}">سحب الوصول</button></div>`);
+  const rows = Object.entries(cg).map(([uid, c]) => {
+    const cur = c.role === 'logger' ? 'logger' : 'viewer';
+    return `<div class="ub0ee5d82"><span>${esc(c.name || 'شريك')}</span>` +
+      `<select class="roleSel" data-uid="${esc(uid)}" data-cur="${cur}" aria-label="الصلاحية">` +
+      `<option value="viewer"${cur === 'viewer' ? ' selected' : ''}>${ROLE_AR.viewer}</option>` +
+      `<option value="logger"${cur === 'logger' ? ' selected' : ''}>${ROLE_AR.logger}</option></select>` +
+      `<button class="btn ghost rev" data-uid="${esc(uid)}">سحب الوصول</button></div>`;
+  });
   const inv = await getDocs(query(collection(db, 'caregiverInvites'), where('parentId', '==', me.uid)));
   const pend = inv.docs.filter(d => d.data().childId === k.id && !d.data().used && d.data().expiresAt?.toMillis() > Date.now());
   const prow = pend.map(d => `<div class="ub0ee5d82"><span dir="ltr">${esc(d.id)}</span><span>${esc(ROLE_AR[d.data().role] || '')}</span><button class="btn ghost can" data-id="${esc(d.id)}">إلغاء</button></div>`);
   box.innerHTML = `<div class="muted ub493c786">الشركاء الحاليون (${rows.length}/5):</div>${rows.join('') || '<div class="tiny">لا يوجد</div>'}` +
     `<div class="muted uc8bdf9ed">دعوات لم تُستخدم بعد:</div>${prow.join('') || '<div class="tiny">لا يوجد</div>'}`;
+  // تغيير صلاحية شريك موجود (مشاهد <-> مسجّل): ولي الأمر فقط، والقواعد تمنع أي شريك من رفع صلاحيته
+  box.querySelectorAll('.roleSel').forEach(sel => sel.onchange = async () => {
+    const next = sel.value === 'logger' ? 'logger' : 'viewer', prev = sel.dataset.cur;
+    if (next === prev) return;
+    const ask = next === 'logger'
+      ? 'السماح لهذا الشريك بتسجيل قياسات ووجبات وجرعات للطفل؟'
+      : 'تحويل هذا الشريك إلى مشاهدة فقط؟ لن يستطيع إضافة أو تعديل أو حذف أي سجل بعد الآن.';
+    if (!confirm(ask)) { sel.value = prev; return; }
+    sel.disabled = true;
+    try {
+      await updateDoc(doc(db, `parents/${me.uid}/children/${k.id}`), { ['caregivers.' + sel.dataset.uid + '.role']: next });
+      msg('shareMsg', 'تم تغيير الصلاحية.', false);
+      renderShare();
+    } catch (e) {
+      console.error(e); sel.value = prev; sel.disabled = false;
+      msg('shareMsg', 'تعذر تغيير الصلاحية.', true);
+    }
+  });
   box.querySelectorAll('.rev').forEach(b => b.onclick = async () => {
     if (!confirm('سحب وصول هذا الشريك؟')) return;
     try { await updateDoc(doc(db, `parents/${me.uid}/children/${k.id}`), { ['caregivers.' + b.dataset.uid]: deleteField() }); renderShare(); }
