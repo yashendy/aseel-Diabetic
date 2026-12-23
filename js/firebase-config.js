@@ -1,17 +1,21 @@
 // js/firebase-config.js — نسخة نهائية مع تهيئة فورية لـ App Check واتصال Firestore مستقر
 import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app-check.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { getAuth, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { initializeFirestore, getFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-storage.js";
 
 // اختيار البيئة حسب المضيف (#85 شريحة 1): مضيفا التجربة فقط يختاران
 // إعدادات Staging، وأي مضيف آخر — الإنتاج وlocalhost وأي مجهول — يختار
 // إعدادات الإنتاج الحالية حرفيًا. خامل تمامًا على مضيف الإنتاج.
-import { selectEnvironment } from './env-config.js';
+import { selectEnvironment, EMULATOR_HOSTS } from './env-config.js?v=2';
 
+// علامة الـ emulator تأتي من localStorage (يضعها الاختبار فقط) وتُحترم على localhost فقط.
+let emulatorFlag = '';
+try { emulatorFlag = localStorage.getItem('aseelEmulator') || ''; } catch (e) { /* بلا تخزين = إنتاج */ }
 const environment = selectEnvironment(
-  typeof location !== 'undefined' ? location.hostname : ''
+  typeof location !== 'undefined' ? location.hostname : '',
+  emulatorFlag
 );
 export const isStagingEnvironment = environment.isStaging;
 const APP_CHECK_SITE_KEY = environment.appCheckSiteKey;
@@ -57,6 +61,7 @@ if (APP_CHECK_SITE_KEY && APP_CHECK_SITE_KEY.trim() !== "") {
 
 // 3. تهيئة باقي خدمات Firebase بعد ربط الحماية (مع دعم Long Polling للشبكات البطيئة)
 export const auth = getAuth(app);
+if (environment.isEmulator) connectAuthEmulator(auth, EMULATOR_HOSTS.auth, { disableWarnings: true });
 
 let firestoreInstance;
 try {
@@ -69,6 +74,7 @@ try {
 } catch (e) {
   firestoreInstance = getFirestore(app);
 }
+if (environment.isEmulator) connectFirestoreEmulator(firestoreInstance, EMULATOR_HOSTS.firestoreHost, EMULATOR_HOSTS.firestorePort);
 export const db = firestoreInstance;
 
 export const storage = getStorage(app);

@@ -48,8 +48,45 @@ export function isStagingHostname(hostname) {
   return STAGING_HOSTNAMES.includes(String(hostname || '').toLowerCase());
 }
 
+// بيئة الاختبار المحلي (Firebase Emulator): مشروع وهمي، بلا App Check، بلا أي مفتاح حقيقي.
+export const EMULATOR_FIREBASE_CONFIG = Object.freeze({
+  apiKey: "demo-api-key",
+  authDomain: "demo-aseel.firebaseapp.com",
+  projectId: "demo-aseel",
+  storageBucket: "demo-aseel.appspot.com",
+  messagingSenderId: "0",
+  appId: "1:0:web:demo",
+});
+export const EMULATOR_HOSTS = Object.freeze({
+  auth: 'http://127.0.0.1:9099',
+  firestoreHost: '127.0.0.1',
+  firestorePort: 8080,
+});
+
+// localhost فقط: الصفحة على مستخدم حقيقي لا تكون أبدًا على هذه المضيفات.
+export function isLocalHostname(hostname) {
+  return ['localhost', '127.0.0.1'].includes(String(hostname || '').toLowerCase());
+}
+
+// الـ emulator يتفعّل بشرطين معًا: مضيف محلي + علامة صريحة يضعها الاختبار.
+// أي شرط ناقص = السلوك القديم حرفيًا (localhost = إنتاج).
+export function isEmulatorMode(hostname, flag) {
+  return isLocalHostname(hostname) && flag === '1';
+}
+
 // يرجع { name, isStaging, firebaseConfig, appCheckSiteKey }
-export function selectEnvironment(hostname) {
+// الوسيط الثاني (emulatorFlag) اختياري؛ بدونه السلوك كما كان.
+export function selectEnvironment(hostname, emulatorFlag) {
+  if (isEmulatorMode(hostname, emulatorFlag)) {
+    return {
+      name: 'emulator',
+      isStaging: false,
+      isEmulator: true,
+      firebaseConfig: EMULATOR_FIREBASE_CONFIG,
+      appCheckSiteKey: '',
+      vapidKey: '',
+    };
+  }
   if (isStagingHostname(hostname)) {
     return {
       name: 'staging',
