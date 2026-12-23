@@ -849,10 +849,11 @@ onAuthStateChanged(auth, async (user)=>{
       setText(todayMealsEl, snap.docs.filter(d => isMealDoc(d.data())).length);
     });
 
-    const snapVisit = await getDocs(query(visRef, where('date','>=',todayStrFormat), orderBy('date','asc'), limit(1)));
+    // موعد المتابعة القادمة = followUpDate (وليس تاريخ الزيارة المسجّلة)
+    const snapVisit = await getDocs(query(visRef, where('followUpDate','>=',todayStrFormat), orderBy('followUpDate','asc'), limit(1)));
     let displayFollow = '—';
     if(!snapVisit.empty){
-      const nf  = snapVisit.docs[0].data().date||'—';
+      const nf  = snapVisit.docs[0].data().followUpDate||'—';
       const due = new Date(nf);
       displayFollow = `${nf} — ${formatCountdown(new Date(), due)}`;
     }
