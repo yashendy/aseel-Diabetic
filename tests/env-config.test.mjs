@@ -83,3 +83,62 @@ test('banner and noindex are gated on staging only in firebase-config', () => {
   // لا إعدادات إنتاج مكتوبة ثابتة هنا بعد النقل لـ env-config
   assert.ok(!src.includes('sugar-kids-tracker'));
 });
+
+// ── بيئة الـ emulator: تُفعَّل بشرطين معًا فقط، وأي شرط ناقص = السلوك القديم ──
+import {
+  EMULATOR_FIREBASE_CONFIG,
+  isLocalHostname,
+  isEmulatorMode,
+} from '../js/env-config.js';
+
+test('emulator needs BOTH a local host and the explicit flag', () => {
+  for (const host of ['localhost', '127.0.0.1', 'LOCALHOST']) {
+    assert.equal(isEmulatorMode(host, '1'), true, host);
+    assert.equal(isEmulatorMode(host, ''), false, `${host} no flag`);
+    assert.equal(isEmulatorMode(host, '0'), false, `${host} flag 0`);
+    assert.equal(isEmulatorMode(host, undefined), false, `${host} undefined flag`);
+  }
+});
+
+test('the emulator flag is ignored on every non-local host', () => {
+  for (const host of ['yashendy.github.io', 'example.com', 'aseel-staging.web.app',
+                      'aseel-staging.firebaseapp.com', 'localhost.evil.com', '', undefined, null]) {
+    assert.equal(isLocalHostname(host), false, String(host));
+    const env = selectEnvironment(host, '1');
+    assert.notEqual(env.name, 'emulator', String(host));
+    assert.ok(!env.isEmulator, String(host));
+    assert.notEqual(env.firebaseConfig, EMULATOR_FIREBASE_CONFIG, String(host));
+  }
+  assert.equal(selectEnvironment('aseel-staging.web.app', '1').name, 'staging');
+  assert.equal(selectEnvironment('yashendy.github.io', '1').name, 'production');
+});
+
+test('localhost without the flag is still production (unchanged behaviour)', () => {
+  for (const host of ['localhost', '127.0.0.1']) {
+    for (const flag of [undefined, '', '0', 'true']) {
+      const env = selectEnvironment(host, flag);
+      assert.equal(env.name, 'production', `${host}/${flag}`);
+      assert.equal(env.firebaseConfig.projectId, 'sugar-kids-tracker', `${host}/${flag}`);
+    }
+  }
+});
+
+test('emulator environment holds no real keys or project ids', () => {
+  const env = selectEnvironment('localhost', '1');
+  assert.equal(env.name, 'emulator');
+  assert.equal(env.isEmulator, true);
+  assert.equal(env.firebaseConfig.projectId, 'demo-aseel');
+  assert.equal(env.appCheckSiteKey, '');
+  assert.equal(env.vapidKey, '');
+  const blob = JSON.stringify(EMULATOR_FIREBASE_CONFIG);
+  for (const real of ['sugar-kids-tracker', 'aseel-staging', 'AIza', '251830888114', '1069832960804']) {
+    assert.ok(!blob.includes(real), real);
+  }
+});
+
+test('firebase-config wires the emulator only when the environment says so', () => {
+  const src = readFileSync(join(root, 'js/firebase-config.js'), 'utf8');
+  assert.match(src, /if \(environment\.isEmulator\) connectAuthEmulator/);
+  assert.match(src, /if \(environment\.isEmulator\) connectFirestoreEmulator/);
+  assert.match(src, /localStorage\.getItem\('aseelEmulator'\)/);
+});
