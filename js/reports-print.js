@@ -4,6 +4,7 @@ import { collection, doc, getDoc, getDocs, query, where, orderBy } from "https:/
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit, classifyGlucose, glucoseMgdl } from './child-protocol.js';
 import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, adaptRawDocs, daysFromRows, docInsulin } from './theory-vs-actual.js?v=3';
+import { detectClinicalPatterns, STABLE_PATTERN, PATTERNS_DISCLAIMER } from './insights.js?v=1';
 
 // حقن التنسيق المعتمد لمنصة أسيل تلقائياً داخل الصفحة لضمان ظهوره دائماً بدون مشاكل مسارات أو كاش
 (function injectPrintStyles() {
@@ -1031,115 +1032,43 @@ function renderSmartChildReport(summaryPage, list, displayUnit, child, basalMap,
     return;
   }
 
-  if (!coverageVerified(valid)) {
-    const lowsN = valid.filter(x => x.displayValue < L.low).length;
-    const highsN = valid.filter(x => x.displayValue > L.high).length;
-    aiContainer.innerHTML = `<div class="ai-pattern-row warn u112b16cb"><b>ℹ️ التقييم الذكي غير معروض لهذه الفترة</b><div class="u89fea375">القراءات الحالية متفرقة وليست بيانات حساس مستمر، فلا تكفي لاستخراج أنماط أو تقييمات. عدد القراءات: ${valid.length} • تحت ${L.low} ${displayUnit}: ${lowsN} • فوق ${L.high} ${displayUnit}: ${highsN}. القرار العلاجي للطبيب.</div></div>`;
-    return;
-  }
-  const p = childProto || getProtocol(child);
-  const hypoGrams = p.safety.hypoCarbs || 15;
-  const patterns = [];
-  const n = valid.length;
-  const lows = valid.filter(x => x.displayValue < L.low).length;
-  const highs = valid.filter(x => x.displayValue > L.high).length;
-  const inRange = valid.filter(x => x.displayValue >= L.low && x.displayValue <= L.high).length;
-
-  const tirPct = Math.round((inRange / n) * 100);
-  const tbrPct = Math.round((lows / n) * 100);
-  const tarPct = Math.round((highs / n) * 100);
-
-  if (tbrPct >= 4) {
-    patterns.push({
-      cls: 'crit',
-      name: `🚨 أولوية علاجية: رصد نوبات هبوط متكررة (${tbrPct}% من القراءات تحت ${L.low} ${displayUnit})`,
-      desc: `سجل الطفل ${lows} قراءة منخفضة خلال هذه الفترة. طبياً، منع الهبوط له الأولوية القصوى قبل خفض الارتفاعات.`,
-      rec: `مراجعة أوقات الهبوط وتخفيف الجرعة المسببة لها (القاعدي أو معامل الوجبة السابقة للهبوط) مع الالتزام بإعطاء ${hypoGrams} جرام سكريات سريعة.`
-    });
-  } else if (tirPct >= 70) {
-    patterns.push({
-      cls: 'good',
-      name: `✅ تحكم سكري ممتاز: ${tirPct}% من القراءات في النطاق الطبيعي (${L.low}–${L.high} ${displayUnit})`,
-      desc: `أداء متميز ومستقر يحقق الهدف الدولي للجمعية الدولية لسكري الأطفال (>70%) مع أمان عالٍ ضد الهبوط.`,
-      rec: 'الاستمرار على البروتوكول العلاجي والغذائي الحالي مع المداومة على تدوير أماكن الحقن.'
-    });
-  } else if (tarPct > 25) {
-    patterns.push({
-      cls: 'warn',
-      name: `⬆️ ميل للارتفاعات: ${tarPct}% من القراءات أعلى من النطاق (${L.high} ${displayUnit})`,
-      desc: `تم تسجيل ${highs} قراءة مرتفعة مما يرفع التراكمي التقديري للطفل.`,
-      rec: 'التأكد من إعطاء جرعة الإنسولين السريع قبل الوجبة بـ 15 دقيقة، ومراجعة دقة حساب جرامات الكارب ومعامل التصحيح.'
-    });
-  }
-
-  const slots = {};
-  valid.forEach(m => {
-    const k = m.normalizedSlot || m.slotKey || 'OTHER';
-    if (!slots[k]) slots[k] = [];
-    slots[k].push(m.displayValue);
+  const readings = valid.map(x => {
+    let when = null;
+    if (x.when?.toDate) when = x.when.toDate();
+    else if (x.timestamp?.toDate) when = x.timestamp.toDate();
+    else if (x.date) when = new Date(x.date + (x.time ? 'T' + x.time : 'T00:00:00'));
+    return {
+      val: x.displayValue,
+      when,
+      slotKey: x.slotKey || x.slot || 'OTHER',
+      ins: Number(x.totalInsulin || x.totalDose || x.correctionDose || x.dose) || 0
+    };
   });
 
-  const countHigh = arr => arr ? arr.filter(v => v > L.high).length : 0;
-  const countLow = arr => arr ? arr.filter(v => v < L.low).length : 0;
-
-  const sleep = slots['DURING_SLEEP'] || [];
-  const fast = [...(slots['FASTING'] || []), ...(slots['PRE_BREAKFAST'] || [])];
-
-  if (fast.length >= 2) {
-    const fastHighRatio = countHigh(fast) / fast.length;
-    const sleepLowRatio = sleep.length > 0 ? (countLow(sleep) / sleep.length) : 0;
-    if (fastHighRatio >= 0.5 && sleepLowRatio >= 0.25) {
-      patterns.push({
-        cls: 'crit',
-        name: '🌙 اشتباه تأثير سوموجي (هبوط ليلي يتبعه ارتفاع صباحي ارتدادي)',
-        desc: 'رُصد انخفاض أثناء النوم يتبعه ارتفاع حاد في قراءات الصائم/الصباح.',
-        rec: 'تجنب زيادة جرعة القاعدي؛ يُنصح بمناقشة تقليل جرعة المساء أو تناول وجبة خفيفة قبل النوم لمنع الهبوط الليلي.'
-      });
-    } else if (fastHighRatio >= 0.5) {
-      patterns.push({
-        cls: 'warn',
-        name: '🌅 نمط ارتفاع الصباح الباكر (ظاهرة الفجر Dawn Phenomenon)',
-        desc: `يرتفع سكر الصائم في ${Math.round(fastHighRatio * 100)}% من القراءات الصباحية دون تسجيل هبوط ليلي.`,
-        rec: 'مراجعة الطبيب لضبط جرعة الإنسولين القاعدي أو توقيت حقنه لتغطية هرمونات الصباح.'
-      });
-    }
-  }
-
-  const mealsCheck = [
-    { name: 'الإفطار', arr: slots['POST_BREAKFAST'] },
-    { name: 'الغداء', arr: slots['POST_LUNCH'] },
-    { name: 'العشاء', arr: slots['POST_DINNER'] }
-  ];
-  mealsCheck.forEach(meal => {
-    if (meal.arr && meal.arr.length >= 2) {
-      const hRatio = countHigh(meal.arr) / meal.arr.length;
-      const lRatio = countLow(meal.arr) / meal.arr.length;
-      if (hRatio >= 0.5) {
-        patterns.push({
-          cls: 'warn',
-          name: `🍽️ ارتفاع متكرر بعد وجبة ${meal.name} (${Math.round(hRatio * 100)}%)`,
-          desc: `القراءات بعد ${meal.name} تتجاوز ${L.high} ${displayUnit} بشكل متكرر.`,
-          rec: `يُوصى بمراجعة معامل الكارب (CR) لوجبة ${meal.name} مع الطبيب لتقوية التغطية.`
-        });
-      } else if (lRatio >= 0.35) {
-        patterns.push({
-          cls: 'crit',
-          name: `📉 هبوط متكرر بعد وجبة ${meal.name}`,
-          desc: `يتعرض الطفل لانخفاض السكر بعد وجبة ${meal.name}.`,
-          rec: `تخفيف جرعة وجبة ${meal.name} (رفع رقم معامل الكارب CR) بالتنسيق مع الطبيب.`
-        });
-      }
-    }
+  const patterns = detectClinicalPatterns({
+    readings,
+    limits: L,
+    unit: displayUnit,
+    injectionMap: (child && child.injection_map) || {}
   });
+  if (!patterns.length) patterns.push(STABLE_PATTERN);
 
-  const topPatterns = patterns.slice(0, 4);
-  aiContainer.innerHTML = topPatterns.map(p => `
-    <div class="ai-pattern-row ${p.cls}">
-      <div class="u680bebc7">${p.name}</div>
-      <div class="u5e5fc8ad">${p.desc}</div>
-      <div class="uc1edea28">💡 التوصية: ${p.rec}</div>
+  // الأخطر أولًا لأن الصفحة تتسع لأربعة أنماط فقط
+  const RANK = { crit: 0, warn: 1, good: 2 };
+  patterns.sort((a, b) => (RANK[a.cls] ?? 3) - (RANK[b.cls] ?? 3));
+  const top = patterns.slice(0, 4);
+  const more = patterns.length - top.length;
+
+  aiContainer.innerHTML = top.map(p => `
+    <div class="ai-pattern-row ${esc(p.cls)}">
+      <div class="u680bebc7">${esc(p.title)}</div>
+      <div class="u5e5fc8ad">${esc(p.desc)}</div>
+      <div class="uc1edea28">${esc(p.rec)}</div>
     </div>
-  `).join('');
+  `).join('') + `
+    <div class="ai-pattern-row">
+      <div class="u5e5fc8ad">${esc(PATTERNS_DISCLAIMER)}${more > 0 ? ` وهناك ${more} أنماط أخرى تظهر في صفحة الطبيب بالتطبيق.` : ''}</div>
+    </div>`;
 }
 
 document.getElementById('printBtn')?.addEventListener('click', () => window.print());
