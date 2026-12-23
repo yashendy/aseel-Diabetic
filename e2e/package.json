@@ -1,0 +1,13 @@
+{
+  "name": "aseel-e2e",
+  "private": true,
+  "description": "اختبارات متصفح على Firebase Emulator (auth + firestore) بمشروع وهمي demo-aseel. تحتاج Java: npm install && npx playwright install chromium && npm test",
+  "type": "module",
+  "scripts": {
+    "test": "cp ../firestore.rules ./firestore.test.rules && firebase emulators:exec --only auth,firestore --project demo-aseel \"node --test --test-concurrency=1 --test-timeout=90000 *.e2e.mjs\""
+  },
+  "devDependencies": {
+    "firebase-tools": "^13.0.0",
+    "playwright": "^1.49.0"
+  }
+}
