@@ -102,3 +102,22 @@ console.log(`بلا كربوهيدرات: ${ex(missing.carbs)}`);
 console.log(`مجموع ماكروز > 105: ${ex(bad.macroSumOver105)}`);
 console.log(`سعرات لا تطابق: ${ex(bad.kcalMismatch)}`);
 console.log(`ألياف > كارب: ${ex(bad.fiberOverCarbs)}`);
+
+// ── فحص إضافي: الصور (مصدرها وتكرارها) والوثوقية والمؤشر الجلايسيمي حسب المصدر ──
+console.log('\n— الصور —');
+const urlOf = (f) => (f.image && (f.image.url || f.image.thumb)) || f.imageUrl || '';
+const host = (u) => { try { return new URL(u).host; } catch { return u ? 'غير صالح' : 'بلا رابط'; } };
+console.log(`مصدر الصور: ${top(cnt(active, (f) => host(urlOf(f))))}`);
+console.log(`لها path على Storage: ${pct(active.filter((f) => f.image && f.image.path).length)} | لها thumb: ${pct(active.filter((f) => f.image && f.image.thumb).length)}`);
+const byUrl = {};
+for (const f of active) { const u = urlOf(f); if (u) (byUrl[u] ||= []).push(f.name); }
+const sharedUrls = Object.values(byUrl).filter((g) => g.length > 1).sort((a, b) => b.length - a.length);
+console.log(`روابط صور مكررة بين أكثر من صنف: ${sharedUrls.length} رابط، تغطي ${sharedUrls.reduce((a, g) => a + g.length, 0)} صنف. أكبرها: ${sharedUrls.slice(0, 3).map((g) => g.length + ' أصناف مثل ' + g.slice(0, 2).join('/')).join(' | ')}`);
+console.log('\n— حسب المصدر (العدد | غير موثّق | بلا مؤشر جلايسيمي | بلا kind | بلا وسوم) —');
+const bySrc = {};
+for (const f of active) { const s2 = f.source || '—'; (bySrc[s2] ||= { n: 0, unv: 0, gi: 0, kind: 0, tags: 0 }); const b2 = bySrc[s2]; b2.n++; if (f.verified !== true) b2.unv++; if (!(num(p(f).gi) > 0)) b2.gi++; if (!f.kind) b2.kind++; if (!(Array.isArray(f.tags) && f.tags.length)) b2.tags++; }
+for (const [k, v] of Object.entries(bySrc).sort((a, b) => b[1].n - a[1].n)) console.log(`${k}: ${v.n} | ${v.unv} | ${v.gi} | ${v.kind} | ${v.tags}`);
+const upd = active.map((f) => f.updatedAt || f.createdAt).filter(Boolean).sort();
+console.log(`\nأقدم تحديث: ${upd[0]} | أحدث تحديث: ${upd[upd.length - 1]}`);
+console.log(`بلا حقل units فيها وحدة غير الجرام: ${pct(active.filter((f) => Array.isArray(f.units) && f.units.length === 1).length)} (وحدة واحدة فقط)`);
+console.log(`عدد الوحدات (0/1/2/3+): ${top(cnt(active, (f) => { const n = Array.isArray(f.units) ? f.units.length : 0; return n >= 3 ? '3+' : String(n); }))}`);
