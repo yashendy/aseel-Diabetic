@@ -92,7 +92,7 @@ import { detectClinicalPatterns, STABLE_PATTERN, PATTERNS_DISCLAIMER } from './i
     .kpi { padding: 4px 6px; text-align: center; border-left: 1px solid #cbd5e1; }
     .kpi:last-child { border-left: none; }
     .kpi span { display: block; font-size: 9px; color: #475569; }
-    .kpi b { display: block; font-size: 17px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+    .kpi b { display: block; font-size: 15px; font-weight: 800; color: #0f172a; line-height: 1.2; }
     .kpi small { display: block; font-size: 8.5px; color: #475569; }
     .summary-grid-layout { display: grid; grid-template-columns: 240px 1fr; gap: 12px; align-items: stretch; margin-bottom: 8px; }
     .chart-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
@@ -123,17 +123,22 @@ import { detectClinicalPatterns, STABLE_PATTERN, PATTERNS_DISCLAIMER } from './i
     .final-page .header h2 { font-size: 13.5px; margin: 0 0 1px 0; }
     .final-page .header .muted { font-size: 9.5px; line-height: 1.35; }
     .final-page .header-left { font-size: 10px; line-height: 1.4; }
-    .final-page .summary-grid-layout { grid-template-columns: 200px 1fr 1.05fr; gap: 6px; margin-bottom: 0; }
+    .final-page .summary-grid-layout { grid-template-columns: 190px 0.9fr 1.5fr; gap: 6px; margin-bottom: 0; align-items: stretch; }
+    .final-page .summary-grid-layout > .chart-card:not(.cmp-card):not(.day-curve-card) { grid-column: 1; grid-row: 1; }
+    .final-page .summary-grid-layout > .cmp-card { grid-column: 2; grid-row: 1; }
+    .final-page .summary-grid-layout > .day-curve-card { grid-column: 3; grid-row: 1; margin-top: 0 !important; }
+    .final-page .summary-grid-layout > .ai-box { grid-column: 1 / -1; grid-row: 2; }
+    .final-page .ai-note { grid-column: 1 / -1; background: #f8fafc; font-size: 9px; }
     .final-page .chart-card { padding: 5px 7px; }
-    .final-page .u3596a8a2 { width: 135px; height: 135px; margin: 0 auto; }
+    .final-page .u3596a8a2 { width: 96px; height: 96px; margin: 0 auto; }
     .final-page .range-pills { gap: 3px; margin-top: 6px; }
     .final-page .rp-item { padding: 2px 2px; font-size: 9px; }
     .final-page .ai-box { padding: 5px 8px; justify-content: flex-start; }
     .final-page .ai-box h3 { font-size: 11.5px !important; margin: 0 0 4px 0 !important; padding-bottom: 3px !important; }
     .final-page .ai-smart-report-content { gap: 4px; font-size: 10px; }
-    .final-page .ai-pattern-row { padding: 4px 7px; font-size: 10px; line-height: 1.5; }
+    .final-page .ai-pattern-row { padding: 3px 7px; font-size: 9.5px; line-height: 1.4; }
     .final-page .ai-pattern-row b { font-size: 10.5px !important; }
-    .final-page .doctor-sign-row { margin-top: 5px; padding: 4px 10px; font-size: 10px; line-height: 1.3; }
+    .final-page .doctor-sign-row { margin-top: 3px; padding: 4px 10px; font-size: 10px; line-height: 1.3; }
     .final-page .doctor-sign-row div { line-height: 1.3; }
     .final-page .footer { margin-top: 3px; padding-top: 3px; }
     .cmp-card { align-items: stretch !important; justify-content: flex-start !important; text-align: right !important; }
@@ -654,10 +659,9 @@ function buildProfileStrip(child, allData, displayUnit) {
         ${item('الوزن', p.weightKg ? p.weightKg + ' كجم' : '')}${item('الطول', p.heightCm ? p.heightCm + ' سم' : '')}${item('BMI', bmiVal != null ? String(bmiVal) : '')}
       </div>
       <div class="ps-row">
-        ${item('القاعدي', basalVal)}${item('السريع', p.insulin.bolus)}${item('معامل التصحيح', cfTxt)}${item('الهدف', tgtTxt)}
+        ${item('القاعدي', basalVal)}${item('السريع', p.insulin.bolus)}${item('معامل التصحيح', cfTxt)}${item('الهدف', tgtTxt)}${item('معامل الكارب', crLine)}
       </div>
-      ${crLine ? `<div class="ps-row">${item('معامل الكارب', crLine)}</div>` : ''}
-      <div class="ps-note">إعدادات مسجلة في المنصة وليست توصية علاجية. الحدود: منخفض أقل من ${L.low} | طبيعي ${L.low}–${L.high} | مرتفع أكثر من ${L.high} ${esc(displayUnit)}${p.limitsCustom ? ' (حدود مخصصة)' : ''}. القراءات متفرقة وليست من حساس مستمر.</div>
+      <div class="ps-note">إعدادات مسجلة في المنصة وليست توصية علاجية. الحدود: منخفض أقل من ${L.low} | طبيعي ${L.low}–${L.high} | مرتفع أكثر من ${L.high} ${esc(displayUnit)}${p.limitsCustom ? ' (حدود مخصصة)' : ''}.</div>
     </section>`;
 }
 
@@ -854,8 +858,13 @@ function renderModalDayPrint(summaryPage, allData, displayUnit) {
   wrap.className = 'chart-card';
   wrap.style.cssText = 'margin-top:5px; padding:6px 10px;';
   wrap.innerHTML = `<h4 class="u12d60ad4">📈 منحنى الـ 24 ساعة الموحد: توزيع قراءات الفترة على ساعات اليوم (قراءات متفرقة، وليست قياساً مستمراً)</h4><div class="u3cccf229"><canvas></canvas></div>`;
-  const anchor = summaryPage.querySelector('.doctor-sign-row') || summaryPage.querySelector('.footer');
-  anchor.parentNode.insertBefore(wrap, anchor);
+  wrap.classList.add('day-curve-card');
+  const gridEl = summaryPage.querySelector('.summary-grid-layout');
+  if (gridEl) gridEl.appendChild(wrap);
+  else {
+    const anchor = summaryPage.querySelector('.doctor-sign-row') || summaryPage.querySelector('.footer');
+    anchor.parentNode.insertBefore(wrap, anchor);
+  }
   if (!pts.length) { wrap.querySelector('div').innerHTML = '<div class="u898e1a20">لا توجد قراءات بوقت مسجل لعرض المنحنى</div>'; return; }
   const col = v => (v < L.critLow || v > L.critHigh) ? '#dc2626' : (v < L.low ? '#3b82f6' : (v > L.high ? '#f59e0b' : '#10b981'));
   const trend = [];
@@ -962,7 +971,7 @@ function renderSmartChildReport(summaryPage, list, displayUnit, child, basalMap,
       <div class="uc1edea28">${esc(p.rec)}</div>
     </div>
   `).join('') + `
-    <div class="ai-pattern-row">
+    <div class="ai-pattern-row ai-note">
       <div class="u5e5fc8ad">${esc(PATTERNS_DISCLAIMER)}${more > 0 ? ` وهناك ${more} أنماط أخرى تظهر في صفحة الطبيب بالتطبيق.` : ''}</div>
     </div>`;
 }
