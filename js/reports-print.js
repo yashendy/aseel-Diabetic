@@ -96,8 +96,11 @@ import { detectClinicalPatterns, STABLE_PATTERN, PATTERNS_DISCLAIMER } from './i
     .kpi small { display: block; font-size: 8.5px; color: #475569; }
     .summary-grid-layout { display: grid; grid-template-columns: 240px 1fr; gap: 12px; align-items: stretch; margin-bottom: 8px; }
     .chart-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
-    .range-pills { width: 100%; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-    .rp-item { display: flex; justify-content: space-between; align-items: center; padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; }
+    .range-pills { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+    .rp-item { display: flex; flex-direction: column; align-items: center; padding: 3px 2px; border-radius: 6px; font-size: 9.5px; font-weight: 700; line-height: 1.3; }
+    .rp-item b { font-size: 15px; font-weight: 800; }
+    .rp-item small { font-size: 8.5px; font-weight: 600; }
+    .rp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-bottom: 1px; }
     .rp-item.ok { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
     .rp-item.high { background: var(--mild-bg); color: var(--mild-text); border: 1px solid var(--mild-border); }
     .rp-item.low { background: var(--crit-bg); color: var(--crit-text); border: 1px solid var(--crit-border); }
@@ -120,10 +123,11 @@ import { detectClinicalPatterns, STABLE_PATTERN, PATTERNS_DISCLAIMER } from './i
     .final-page .header h2 { font-size: 13.5px; margin: 0 0 1px 0; }
     .final-page .header .muted { font-size: 9.5px; line-height: 1.35; }
     .final-page .header-left { font-size: 10px; line-height: 1.4; }
-    .final-page .summary-grid-layout { grid-template-columns: 150px 1fr 1.05fr; gap: 6px; margin-bottom: 0; }
+    .final-page .summary-grid-layout { grid-template-columns: 200px 1fr 1.05fr; gap: 6px; margin-bottom: 0; }
     .final-page .chart-card { padding: 5px 7px; }
-    .final-page .range-pills { gap: 2px; margin-top: 3px; }
-    .final-page .rp-item { padding: 1px 5px; font-size: 9px; }
+    .final-page .u3596a8a2 { width: 135px; height: 135px; margin: 0 auto; }
+    .final-page .range-pills { gap: 3px; margin-top: 6px; }
+    .final-page .rp-item { padding: 2px 2px; font-size: 9px; }
     .final-page .ai-box { padding: 5px 8px; justify-content: flex-start; }
     .final-page .ai-box h3 { font-size: 11.5px !important; margin: 0 0 4px 0 !important; padding-bottom: 3px !important; }
     .final-page .ai-smart-report-content { gap: 4px; font-size: 10px; }
@@ -766,18 +770,9 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
             <canvas class="print-pie-canvas"></canvas>
           </div>
           <div class="range-pills">
-            <div class="rp-item ok">
-              <span>🟢 قراءات داخل النطاق</span>
-              <span>${tirPct}% (${inRange})</span>
-            </div>
-            <div class="rp-item high">
-              <span>🟠 قراءات مرتفعة</span>
-              <span>${tarPct}% (${totalHighs})</span>
-            </div>
-            <div class="rp-item low">
-              <span>🔴 قراءات منخفضة</span>
-              <span>${tbrPct}% (${totalLows})</span>
-            </div>
+            <div class="rp-item low"><i class="rp-dot" style="background:#ef4444"></i><span>منخفض</span><b>${tbrPct}%</b><small>${totalLows} قراءة</small></div>
+            <div class="rp-item ok"><i class="rp-dot" style="background:#16a34a"></i><span>داخل النطاق</span><b>${tirPct}%</b><small>${inRange} قراءة</small></div>
+            <div class="rp-item high"><i class="rp-dot" style="background:#f59e0b"></i><span>مرتفع</span><b>${tarPct}%</b><small>${totalHighs} قراءة</small></div>
           </div>
         </div>
 
@@ -893,10 +888,10 @@ function renderSummaryPieChart(summaryPage, allData, displayUnit) {
   new Chart(canvas.getContext('2d'), {
     type: 'doughnut',
     data: {
-      labels: [`عادي (${tirPct}%)`, `هبوط (${tbrPct}%)`, `ارتفاع (${tarPct}%)`],
+      labels: [`منخفض (${tbrPct}%)`, `داخل النطاق (${tirPct}%)`, `مرتفع (${tarPct}%)`],
       datasets: [{
-        data: valid.length ? [tirPct, tbrPct, tarPct] : [100, 0, 0],
-        backgroundColor: valid.length ? ['#16a34a', '#ef4444', '#f59e0b'] : ['#e2e8f0', '#e2e8f0', '#e2e8f0'],
+        data: valid.length ? [tbrPct, tirPct, tarPct] : [100, 0, 0],
+        backgroundColor: valid.length ? ['#ef4444', '#16a34a', '#f59e0b'] : ['#e2e8f0', '#e2e8f0', '#e2e8f0'],
         borderWidth: 2,
         borderColor: '#ffffff'
       }]
