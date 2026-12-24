@@ -4,6 +4,7 @@ import { collection, doc, getDoc, getDocs, query, where, orderBy } from "https:/
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit, classifyGlucose, glucoseMgdl } from './child-protocol.js';
 import { dayCompleteness, adaptRawDocs, daysFromRows, docInsulin } from './theory-vs-actual.js?v=3';
+import { readCivil } from './civil-id.js';
 import { detectClinicalPatterns, STABLE_PATTERN, PATTERNS_DISCLAIMER } from './insights.js?v=1';
 
 // حقن التنسيق المعتمد لمنصة أسيل تلقائياً داخل الصفحة لضمان ظهوره دائماً بدون مشاكل مسارات أو كاش
@@ -42,6 +43,14 @@ import { detectClinicalPatterns, STABLE_PATTERN, PATTERNS_DISCLAIMER } from './i
     /* صفحات التقرير A4 */
     #printContainer { max-width: 285mm; margin: 18px auto; display: flex; flex-direction: column; gap: 20px; }
     .print-page { background: #ffffff; width: 100%; min-height: 192mm; padding: 8mm 10mm; border-radius: 12px; box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12); position: relative; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; break-after: page; }
+    /* غلاف اختياري: الرسمة جاهزة في images/cover-art.jpg وبيانات الطفل تُكتب فوقها بالكود */
+    .cover-page { position: relative; width: 273mm; height: 193mm; margin: 0 auto; overflow: hidden; border-radius: 12px; box-shadow: 0 6px 24px rgba(15,23,42,.12); page-break-after: always; break-after: page; container-type: inline-size; background: #eaf6fd; }
+    .cover-page > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .cover-card { position: absolute; right: 4.27%; bottom: 9.3%; width: 47.6%; box-sizing: border-box; background: #fff; border: 0.27cqw solid #bbdefb; border-radius: 2.3cqw; box-shadow: 0 0.5cqw 1.6cqw rgba(21,101,192,.12); padding: 1.9cqw 2.7cqw; font-family: 'Cairo', system-ui, sans-serif; color: #0f172a; direction: rtl; }
+    .cover-card .hd { font-weight: 800; font-size: 2.3cqw; color: #1565c0; border-bottom: 0.27cqw dotted #90caf9; padding-bottom: 0.4cqw; margin-bottom: 0.9cqw; }
+    .cover-card .r { display: grid; grid-template-columns: 13.4cqw 1fr; column-gap: 0.9cqw; align-items: baseline; font-size: 2.05cqw; line-height: 1.7; }
+    .cover-card .r span { color: #475569; font-weight: 400; }
+    .cover-card .r b { font-weight: 700; white-space: nowrap; }
     .print-page:last-child { page-break-after: auto; break-after: auto; }
 
     /* الهيدر */
@@ -166,6 +175,8 @@ const parentIdParam = params.get('parentId');
 const fromDateParam = params.get('from');
 const toDateParam = params.get('to');
 const isBlank = params.get('blank') === '1';
+const withCover = params.get('cover') === '1' && !isBlank;
+const coverDoctor = params.get('coverDoc') === '1';
 const urlUnit = params.get('unit');
 
 function clockOf(x){ const t = x && x.time; if (t && /^\d{1,2}:\d{2}/.test(t)) return t.slice(0,5).padStart(5,'0'); const w = x && x.when && x.when.toDate ? x.when.toDate() : (x && x.when ? new Date(x.when) : null); return (w && !isNaN(w)) ? String(w.getHours()).padStart(2,'0') + ':' + String(w.getMinutes()).padStart(2,'0') : ''; }
@@ -364,6 +375,10 @@ onAuthStateChanged(auth, async (user) => {
     if (!isBlank) {
       const summaryPage = createSummaryPage(childData, data, displayUnit, basalMap, allDates, totalPagesCount, fromDate, toDate);
       container.insertBefore(summaryPage, container.firstChild);
+      if (withCover) {
+        const civil = await readCivil(db, parentId, childId, childData);
+        container.insertBefore(buildCoverPage(childData, civil, fromDate, toDate, coverDoctor), container.firstChild);
+      }
       renderSummaryPieChart(summaryPage, data, displayUnit);
       renderModalDayPrint(summaryPage, data, displayUnit);
       renderSmartChildReport(summaryPage, data, displayUnit, childData, basalMap, allDates);
@@ -377,6 +392,28 @@ onAuthStateChanged(auth, async (user) => {
     alert('حدث خطأ أثناء تجهيز التقرير للطباعة.');
   }
 });
+
+// الغلاف لا يُحسب في ترقيم الصفحات: صفحة الملخص تبقى «صفحة 1»
+function buildCoverPage(child, civil, fromDate, toDate, showDoctor) {
+  const name = child.identity?.name || child.name || '';
+  const dob = child.identity?.dob || child.birthDate || '';
+  const age = dob ? `${calcAge(dob)} سنة` : '—';
+  const docInfo = child.assignedDoctorInfo || {};
+  const docName = docInfo.name || child.assignedDoctorName || '';
+  const page = document.createElement('div');
+  page.className = 'cover-page';
+  page.innerHTML = `
+    <img src="images/cover-art.jpg" alt="">
+    <div class="cover-card">
+      <div class="hd">بيانات الطفل</div>
+      <div class="r"><span>الاسم</span><b>${esc(name || '—')}</b></div>
+      <div class="r"><span>الرقم المدني</span><b>${esc(civil || '—')}</b></div>
+      <div class="r"><span>السن</span><b>${esc(age)}</b></div>
+      ${(showDoctor && docName) ? `<div class="r"><span>الطبيب المعالج</span><b>${esc(docName)}</b></div>` : ''}
+      ${(fromDate && toDate) ? `<div class="r"><span>فترة التقرير</span><b>من <bdi>${esc(fromDate)}</bdi> إلى <bdi>${esc(toDate)}</bdi></b></div>` : ''}
+    </div>`;
+  return page;
+}
 
 function buildBlankSevenDays() {
   const arr = [];
