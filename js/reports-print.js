@@ -3,7 +3,9 @@ import { auth, db } from './firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where, orderBy } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, normalizeUnit, classifyGlucose, glucoseMgdl } from './child-protocol.js';
-import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, adaptRawDocs, daysFromRows, docInsulin } from './theory-vs-actual.js?v=3';
+import { dayCompleteness, adaptRawDocs, daysFromRows, docInsulin } from './theory-vs-actual.js?v=3';
+import { readCivil } from './civil-id.js';
+import { detectClinicalPatterns, STABLE_PATTERN, PATTERNS_DISCLAIMER } from './insights.js?v=1';
 
 // حقن التنسيق المعتمد لمنصة أسيل تلقائياً داخل الصفحة لضمان ظهوره دائماً بدون مشاكل مسارات أو كاش
 (function injectPrintStyles() {
@@ -41,6 +43,14 @@ import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, adaptRawD
     /* صفحات التقرير A4 */
     #printContainer { max-width: 285mm; margin: 18px auto; display: flex; flex-direction: column; gap: 20px; }
     .print-page { background: #ffffff; width: 100%; min-height: 192mm; padding: 8mm 10mm; border-radius: 12px; box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12); position: relative; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; break-after: page; }
+    /* غلاف اختياري: الرسمة جاهزة في images/cover-art.jpg وبيانات الطفل تُكتب فوقها بالكود */
+    .cover-page { position: relative; width: 273mm; height: 193mm; margin: 0 auto; overflow: hidden; border-radius: 12px; box-shadow: 0 6px 24px rgba(15,23,42,.12); page-break-after: always; break-after: page; container-type: inline-size; background: #eaf6fd; }
+    .cover-page > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .cover-card { position: absolute; right: 4.27%; bottom: 9.3%; width: 47.6%; box-sizing: border-box; background: #fff; border: 0.27cqw solid #bbdefb; border-radius: 2.3cqw; box-shadow: 0 0.5cqw 1.6cqw rgba(21,101,192,.12); padding: 1.9cqw 2.7cqw; font-family: 'Cairo', system-ui, sans-serif; color: #0f172a; direction: rtl; }
+    .cover-card .hd { font-weight: 800; font-size: 2.3cqw; color: #1565c0; border-bottom: 0.27cqw dotted #90caf9; padding-bottom: 0.4cqw; margin-bottom: 0.9cqw; }
+    .cover-card .r { display: grid; grid-template-columns: 13.4cqw 1fr; column-gap: 0.9cqw; align-items: baseline; font-size: 2.05cqw; line-height: 1.7; }
+    .cover-card .r span { color: #475569; font-weight: 400; }
+    .cover-card .r b { font-weight: 700; white-space: nowrap; }
     .print-page:last-child { page-break-after: auto; break-after: auto; }
 
     /* الهيدر */
@@ -82,19 +92,24 @@ import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, adaptRawD
     .print-legend b { color: var(--brand-dark); }
 
     /* صفحة الملخص السريري AGP */
-    .agp-metrics-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 11px; border: 1.5px solid #94a3b8; border-radius: 8px; overflow: hidden; }
-    .agp-metrics-table th, .agp-metrics-table td { border: 1px solid #cbd5e1; padding: 4.5px 8px; text-align: center; }
-    .agp-metrics-table td:first-child { text-align: right; background: #f8fafc; }
-    .agp-metrics-table th { background: linear-gradient(180deg, #1e3a8a 0%, #1d4ed8 100%); color: #ffffff; font-weight: 700; }
-    .agp-metrics-table .highlight-green { background: var(--ok-bg); color: var(--ok-text); font-weight: 800; }
-    .agp-metrics-table .highlight-red { background: var(--crit-bg); color: var(--crit-text); font-weight: 800; }
-    .agp-metrics-table .highlight-amber { background: var(--mild-bg); color: var(--mild-text); font-weight: 800; }
-    .agp-metrics-table .highlight-blue { background: var(--brand-light); color: var(--brand-dark); font-weight: 800; }
-
+    .profile-strip { border: 1px solid #94a3b8; border-radius: 6px; padding: 4px 8px; margin-bottom: 5px; }
+    .ps-row { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 9.5px; line-height: 1.5; }
+    .ps-item span { color: #475569; margin-left: 4px; }
+    .ps-item b { color: #0f172a; font-weight: 700; }
+    .ps-note { margin-top: 2px; padding-top: 2px; border-top: 1px dashed #cbd5e1; font-size: 8.5px; color: #475569; }
+    .kpi-row { display: grid; grid-template-columns: repeat(6, 1fr); border: 1px solid #94a3b8; border-radius: 6px; margin-bottom: 6px; }
+    .kpi { padding: 4px 6px; text-align: center; border-left: 1px solid #cbd5e1; }
+    .kpi:last-child { border-left: none; }
+    .kpi span { display: block; font-size: 9px; color: #475569; }
+    .kpi b { display: block; font-size: 15px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+    .kpi small { display: block; font-size: 8.5px; color: #475569; }
     .summary-grid-layout { display: grid; grid-template-columns: 240px 1fr; gap: 12px; align-items: stretch; margin-bottom: 8px; }
     .chart-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
-    .range-pills { width: 100%; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-    .rp-item { display: flex; justify-content: space-between; align-items: center; padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; }
+    .range-pills { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+    .rp-item { display: flex; flex-direction: column; align-items: center; padding: 3px 2px; border-radius: 6px; font-size: 9.5px; font-weight: 700; line-height: 1.3; }
+    .rp-item b { font-size: 15px; font-weight: 800; }
+    .rp-item small { font-size: 8.5px; font-weight: 600; }
+    .rp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-bottom: 1px; }
     .rp-item.ok { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
     .rp-item.high { background: var(--mild-bg); color: var(--mild-text); border: 1px solid var(--mild-border); }
     .rp-item.low { background: var(--crit-bg); color: var(--crit-text); border: 1px solid var(--crit-border); }
@@ -117,26 +132,24 @@ import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, adaptRawD
     .final-page .header h2 { font-size: 13.5px; margin: 0 0 1px 0; }
     .final-page .header .muted { font-size: 9.5px; line-height: 1.35; }
     .final-page .header-left { font-size: 10px; line-height: 1.4; }
-    .final-page .agp-metrics-table { margin-bottom: 5px; font-size: 9.5px; }
-    .final-page .agp-metrics-table th, .final-page .agp-metrics-table td { padding: 2px 6px; line-height: 1.3; }
-    .final-page .summary-grid-layout { grid-template-columns: 150px 1fr 1.05fr; gap: 6px; margin-bottom: 0; }
+    .final-page .summary-grid-layout { grid-template-columns: 190px 0.9fr 1.5fr; gap: 6px; margin-bottom: 0; align-items: stretch; }
+    .final-page .summary-grid-layout > .chart-card:not(.cmp-card):not(.day-curve-card) { grid-column: 1; grid-row: 1; }
+    .final-page .summary-grid-layout > .cmp-card { grid-column: 2; grid-row: 1; }
+    .final-page .summary-grid-layout > .day-curve-card { grid-column: 3; grid-row: 1; margin-top: 0 !important; }
+    .final-page .summary-grid-layout > .ai-box { grid-column: 1 / -1; grid-row: 2; }
+    .final-page .ai-note { grid-column: 1 / -1; background: #f8fafc; font-size: 9px; }
     .final-page .chart-card { padding: 5px 7px; }
-    .final-page .range-pills { gap: 2px; margin-top: 3px; }
-    .final-page .rp-item { padding: 1px 5px; font-size: 9px; }
+    .final-page .u3596a8a2 { width: 96px; height: 96px; margin: 0 auto; }
+    .final-page .range-pills { gap: 3px; margin-top: 6px; }
+    .final-page .rp-item { padding: 2px 2px; font-size: 9px; }
     .final-page .ai-box { padding: 5px 8px; justify-content: flex-start; }
     .final-page .ai-box h3 { font-size: 11.5px !important; margin: 0 0 4px 0 !important; padding-bottom: 3px !important; }
     .final-page .ai-smart-report-content { gap: 4px; font-size: 10px; }
-    .final-page .ai-pattern-row { padding: 4px 7px; font-size: 10px; line-height: 1.5; }
+    .final-page .ai-pattern-row { padding: 3px 7px; font-size: 9.5px; line-height: 1.4; }
     .final-page .ai-pattern-row b { font-size: 10.5px !important; }
-    .final-page .doctor-sign-row { margin-top: 5px; padding: 4px 10px; font-size: 10px; line-height: 1.3; }
+    .final-page .doctor-sign-row { margin-top: 3px; padding: 4px 10px; font-size: 10px; line-height: 1.3; }
     .final-page .doctor-sign-row div { line-height: 1.3; }
     .final-page .footer { margin-top: 3px; padding-top: 3px; }
-    .print-page #tvaPrintBox > div, .print-page #dailyPrintBox > div { padding: 6px 10px !important; margin: 0 0 6px 0 !important; box-shadow: none !important; border: 1px solid #e2e8f0 !important; border-radius: 8px !important; }
-    .print-page #tvaPrintBox div, .print-page #dailyPrintBox div { font-size: 10.5px !important; }
-    .print-page #tvaPrintBox table th, .print-page #tvaPrintBox table td, .print-page #dailyPrintBox table th, .print-page #dailyPrintBox table td { padding: 2px 4px !important; font-size: 10px !important; }
-    .print-page #tvaPrintBox h3, .print-page #dailyPrintBox h3 { font-size: 12px !important; margin: 0 0 3px 0 !important; }
-    .print-page #tvaPrintBox h4, .print-page #dailyPrintBox h4 { font-size: 11px !important; margin: 6px 0 3px !important; }
-    .print-page #tvaPrintBox ul, .print-page #dailyPrintBox ul { line-height: 1.5 !important; }
     .cmp-card { align-items: stretch !important; justify-content: flex-start !important; text-align: right !important; }
     .cmp-sub { font-size: 8.5px; color: #64748b; margin-bottom: 2px; }
     .cmp-mini { width: 100%; border-collapse: collapse; font-size: 9.5px; }
@@ -144,19 +157,7 @@ import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, adaptRawD
     .cmp-mini td:first-child { text-align: right; }
     .cmp-mini th { background: #e0e7ff; color: #1e3a8a; }
 
-    /* صفحة الغلاف: بطاقة تعريف الطفل */
-    .cover-title { text-align: center; margin: 0 0 6px 0; }
     .chart-card { break-inside: avoid; page-break-inside: avoid; }
-    .cover-title h1 { margin: 0; font-size: 21px; font-weight: 800; color: var(--brand-dark); }
-    .cover-title .sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
-    .cover-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .cover-card { border: 1.5px solid var(--brand-border); border-radius: 10px; padding: 5px 12px 3px; background: #ffffff; }
-    .cover-card h3 { margin: 0 0 4px 0; font-size: 13.5px; font-weight: 800; color: var(--brand-dark); border-bottom: 2px solid var(--brand-light); padding-bottom: 3px; }
-    .cover-row { display: flex; justify-content: space-between; gap: 12px; padding: 1.5px 0; border-bottom: 1px dashed #e2e8f0; font-size: 11.5px; }
-    .cover-row:last-child { border-bottom: none; }
-    .cover-row span { color: var(--text-muted); }
-    .cover-row b { text-align: left; color: var(--text-main); }
-    .cover-note { margin-top: 6px; padding: 4px 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-right: 4px solid var(--brand-primary); border-radius: 8px; font-size: 10.5px; line-height: 1.7; color: var(--text-muted); }
 
     @media print {
       body { background: #ffffff !important; }
@@ -174,6 +175,8 @@ const parentIdParam = params.get('parentId');
 const fromDateParam = params.get('from');
 const toDateParam = params.get('to');
 const isBlank = params.get('blank') === '1';
+const withCover = params.get('cover') === '1' && !isBlank;
+const coverDoctor = params.get('coverDoc') === '1';
 const urlUnit = params.get('unit');
 
 function clockOf(x){ const t = x && x.time; if (t && /^\d{1,2}:\d{2}/.test(t)) return t.slice(0,5).padStart(5,'0'); const w = x && x.when && x.when.toDate ? x.when.toDate() : (x && x.when ? new Date(x.when) : null); return (w && !isNaN(w)) ? String(w.getHours()).padStart(2,'0') + ':' + String(w.getMinutes()).padStart(2,'0') : ''; }
@@ -341,9 +344,8 @@ onAuthStateChanged(auth, async (user) => {
 
     const weeks = isBlank ? [buildBlankSevenDays()] : chunkIntoWeeks(fromDate, toDate);
     const allDates = weeks.flat();
-    const totalPagesCount = isBlank ? weeks.length : (weeks.length + 4);
+    const totalPagesCount = isBlank ? weeks.length : (weeks.length + 1);
 
-    if (!isBlank) container.appendChild(createCoverPage(childData, data, displayUnit, fromDate, toDate, totalPagesCount));
 
     weeks.forEach((weekDays, index) => {
       const page = createPageStructure(childData, weekDays[0], weekDays[weekDays.length - 1], index + (isBlank ? 1 : 2), totalPagesCount, displayUnit);
@@ -372,26 +374,14 @@ onAuthStateChanged(auth, async (user) => {
 
     if (!isBlank) {
       const summaryPage = createSummaryPage(childData, data, displayUnit, basalMap, allDates, totalPagesCount, fromDate, toDate);
-      container.appendChild(summaryPage);
+      container.insertBefore(summaryPage, container.firstChild);
+      if (withCover) {
+        const civil = await readCivil(db, parentId, childId, childData);
+        container.insertBefore(buildCoverPage(childData, civil, fromDate, toDate, coverDoctor), container.firstChild);
+      }
       renderSummaryPieChart(summaryPage, data, displayUnit);
       renderModalDayPrint(summaryPage, data, displayUnit);
       renderSmartChildReport(summaryPage, data, displayUnit, childData, basalMap, allDates);
-      try {
-        const tvaPage = document.createElement('div');
-        tvaPage.style.padding = '6mm 10mm';
-        tvaPage.className = 'print-page';
-        tvaPage.innerHTML = '<div id="tvaPrintBox" class="ud58b5cc7"></div><div class="footer">صفحة ' + (totalPagesCount - 1) + ' من ' + totalPagesCount + ' — ملحق: الهدف مقابل الواقعي واكتمال البيانات (للمقارنة التعليمية فقط) — منصة أسيل لرعاية أطفال السكري</div>';
-        container.appendChild(tvaPage);
-        const rows = adaptRawDocs(data);
-        const tvaDays = daysFromRows(rows, basalMap, allDates).filter(d => d._n > 0 || d.basalConfirmed);
-        renderTheoryVsActual(tvaPage.querySelector('#tvaPrintBox'), { data: rows, days: tvaDays, proto: childProto || getProtocol(childData), unit: displayUnit, todayISO: localDateISO(), print: true });
-        const dPage = document.createElement('div');
-        dPage.className = 'print-page';
-        dPage.style.padding = '6mm 10mm';
-        dPage.innerHTML = '<div id="dailyPrintBox" class="ud58b5cc7"></div><div class="footer">صفحة ' + totalPagesCount + ' من ' + totalPagesCount + ' — ملحق: المقارنة اليومية لآخر 7 أيام (للطبيب) — منصة أسيل لرعاية أطفال السكري</div>';
-        container.appendChild(dPage);
-        renderDailyComparison(dPage.querySelector('#dailyPrintBox'), { data: rows, days: tvaDays, proto: childProto || getProtocol(childData), unit: displayUnit, todayISO: localDateISO(), print: true });
-      } catch (e) { console.warn('tva print', e); }
     }
 
     sanitizeGlyphs(container);
@@ -402,6 +392,28 @@ onAuthStateChanged(auth, async (user) => {
     alert('حدث خطأ أثناء تجهيز التقرير للطباعة.');
   }
 });
+
+// الغلاف لا يُحسب في ترقيم الصفحات: صفحة الملخص تبقى «صفحة 1»
+function buildCoverPage(child, civil, fromDate, toDate, showDoctor) {
+  const name = child.identity?.name || child.name || '';
+  const dob = child.identity?.dob || child.birthDate || '';
+  const age = dob ? `${calcAge(dob)} سنة` : '—';
+  const docInfo = child.assignedDoctorInfo || {};
+  const docName = docInfo.name || child.assignedDoctorName || '';
+  const page = document.createElement('div');
+  page.className = 'cover-page';
+  page.innerHTML = `
+    <img src="images/cover-art.jpg" alt="">
+    <div class="cover-card">
+      <div class="hd">بيانات الطفل</div>
+      <div class="r"><span>الاسم</span><b>${esc(name || '—')}</b></div>
+      <div class="r"><span>الرقم المدني</span><b>${esc(civil || '—')}</b></div>
+      <div class="r"><span>السن</span><b>${esc(age)}</b></div>
+      ${(showDoctor && docName) ? `<div class="r"><span>الطبيب المعالج</span><b>${esc(docName)}</b></div>` : ''}
+      ${(fromDate && toDate) ? `<div class="r"><span>فترة التقرير</span><b>من <bdi>${esc(fromDate)}</bdi> إلى <bdi>${esc(toDate)}</bdi></b></div>` : ''}
+    </div>`;
+  return page;
+}
 
 function buildBlankSevenDays() {
   const arr = [];
@@ -637,14 +649,8 @@ function createDayRow(dateStr, dayData, child, displayUnit, basalMap = {}) {
 }
 
 // لا يوجد حقل زمن تشغيل/تغطية للحساس، فلا يمكن التحقق من بيانات مستمرة. علامة المصدر وحدها لا تكفي.
-function coverageVerified(list) { return false; }
 
-function coverRow(label, value) {
-  const v = (value === null || value === undefined || value === '' || value === '—') ? 'غير مسجل' : value;
-  return `<div class="cover-row"><span>${esc(label)}</span><b>${esc(v)}</b></div>`;
-}
-
-function createCoverPage(child, allData, displayUnit, fromDate, toDate, totalPages) {
+function buildProfileStrip(child, allData, displayUnit) {
   const p = childProto || getProtocol(child);
   const L = limitsInUnit(displayUnit);
   const name = child.identity?.name || child.name || '';
@@ -672,42 +678,28 @@ function createCoverPage(child, allData, displayUnit, fromDate, toDate, totalPag
   const basalName = p.insulin.basal || '';
   const basalVal = (basalName || p.insulin.basalDose != null)
     ? [basalName, p.insulin.basalDose != null ? `${p.insulin.basalDose} وحدة` : '', (() => { const t = child.basalTime || child.insulin?.basalTime; if (!t) return ''; const m = /^(\d{1,2}):(\d{2})$/.exec(String(t).trim()); if (!m) return String(t); const h = +m[1]; return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h >= 12 ? 'مساءً' : 'صباحاً'}`; })()].filter(Boolean).join(' • ') : '';
-  const div = document.createElement('div');
-  div.className = 'print-page';
-  div.innerHTML = `
-    <div>
-      <div class="cover-title">
-        <h1>بطاقة تعريف الطفل</h1>
-        <div class="sub">تقرير متابعة السكري • منصة أسيل • الفترة: من <b>${esc(fromDate)}</b> إلى <b>${esc(toDate)}</b></div>
+  const item = (label, value) => value ? `<div class="ps-item"><span>${esc(label)}</span><b>${esc(String(value))}</b></div>` : '';
+  // معامل التصحيح والهدف محفوظان بوحدة الطفل، فيُحوَّلان لوحدة العرض المختارة
+  const inDisplay = v => {
+    const x = Number(v);
+    if (!Number.isFinite(x) || displayUnit === sysUnit) return v;
+    if (displayUnit === 'mmol/L' && sysUnit === 'mg/dL') return round1(mgdl2mmol(x));
+    if (displayUnit === 'mg/dL' && sysUnit === 'mmol/L') return Math.round(mmol2mgdl(x));
+    return v;
+  };
+  const cfTxt = p.CF != null ? `1 وحدة تخفض ${inDisplay(p.CF)} ${displayUnit}` : '';
+  const tgtTxt = p.target != null ? `${inDisplay(p.target)} ${displayUnit}` : '';
+  return `
+    <section class="profile-strip">
+      <div class="ps-row">
+        ${item('الاسم', name)}${item('العمر', age)}${item('الطبيب المتابع', docName)}
+        ${item('الوزن', p.weightKg ? p.weightKg + ' كجم' : '')}${item('الطول', p.heightCm ? p.heightCm + ' سم' : '')}${item('BMI', bmiVal != null ? String(bmiVal) : '')}
       </div>
-      <div class="cover-grid">
-        <div class="cover-card">
-          <h3>بيانات الطفل</h3>
-          ${coverRow('الاسم', name)}
-          ${coverRow('العمر', age)}
-          ${coverRow('الطبيب المتابع', docName)}
-          ${coverRow('وزن مسجل', p.weightKg ? p.weightKg + ' كجم' : '')}
-          ${coverRow('الطول', p.heightCm ? p.heightCm + ' سم' : '')}
-          ${coverRow('مؤشر كتلة الجسم (BMI)', bmiVal != null ? String(bmiVal) : '')}
-          ${coverRow('تاريخ قياس الوزن والطول', child.vitals?.measurementDate || '')}
-          ${coverRow('القراءات في التقرير', valid.length ? `${valid.length} قراءة في ${days} يوم` : 'لا توجد قراءات')}
-        </div>
-        <div class="cover-card">
-          <h3>إعدادات العلاج المسجلة في المنصة</h3>
-          ${coverRow('الإنسولين القاعدي', basalVal)}
-          ${coverRow('الإنسولين السريع', p.insulin.bolus)}
-          ${coverRow('معامل الكارب (CR)', crLine)}
-          ${coverRow('معامل التصحيح', p.CF != null ? `1 وحدة تخفض ${p.CF} ${displayUnit}` : '')}
-          ${coverRow('هدف السكر المسجل / الوحدة', p.target != null ? `${p.target} ${displayUnit}` : `غير مسجل (الوحدة ${displayUnit})`)}
-          ${coverRow('حدود تصنيف السكر', `🚨 هبوط حرج أقل من ${L.critLow} | 🔵 هبوط أقل من ${L.low} | 🟢 طبيعي ${L.low}–${L.high} | 🟠 ارتفاع أكثر من ${L.high} | 🔴 ارتفاع حرج أكثر من ${L.critHigh} (${displayUnit})`)}
-          ${coverRow('مصدر الحدود', p.limitsCustom ? '⚠️ حدود مخصصة لهذا الطفل' : 'الحدود القياسية المعتمدة (ISPAD/ADA)')}
-        </div>
+      <div class="ps-row">
+        ${item('القاعدي', basalVal)}${item('السريع', p.insulin.bolus)}${item('معامل التصحيح', cfTxt)}${item('الهدف', tgtTxt)}${item('معامل الكارب', crLine)}
       </div>
-      <div class="cover-note">هذه إعدادات مسجلة في المنصة وليست توصية علاجية، والقراءات متفرقة وليست حساساً مستمراً. تعديل الجرعات قرار الطبيب المعالج. بعد الغلاف: كل أسبوع في صفحة، ثم صفحة التحليلات والملخص.</div>
-    </div>
-    <div class="footer">صفحة 1 من ${totalPages} — بطاقة تعريف الطفل — منصة أسيل لمتابعة سكري الأطفال</div>
-  `;
-  return div;
+      <div class="ps-note">إعدادات مسجلة في المنصة وليست توصية علاجية. الحدود: منخفض أقل من ${L.low} | طبيعي ${L.low}–${L.high} | مرتفع أكثر من ${L.high} ${esc(displayUnit)}${p.limitsCustom ? ' (حدود مخصصة)' : ''}.</div>
+    </section>`;
 }
 
 function createSummaryPage(child, allData, displayUnit, basalMap, allDates, totalPages, fromDate, toDate) {
@@ -751,21 +743,11 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
 
   const tirPct = totalCount ? Math.round((inRange / n) * 100) : 0;
   const tbrPct = totalCount ? Math.round((totalLows / n) * 100) : 0;
-  const tbrL1Pct = totalCount ? round1((mildLows / n) * 100) : 0;
-  const tbrL2Pct = totalCount ? round1((critLows / n) * 100) : 0;
   const tarPct = totalCount ? Math.round((totalHighs / n) * 100) : 0;
-  const tarL1Pct = totalCount ? round1((mildHighs / n) * 100) : 0;
-  const tarL2Pct = totalCount ? round1((critHighs / n) * 100) : 0;
 
   const mean = totalCount ? (valid.reduce((a, x) => a + x.displayValue, 0) / n) : 0;
-  const sd = totalCount ? Math.sqrt(valid.reduce((a, x) => a + Math.pow(x.displayValue - mean, 2), 0) / n) : 0;
-  const cv = mean > 0 ? (sd / mean) * 100 : 0;
-  const meanMgdl = displayUnit === 'mmol/L' ? mmol2mgdl(mean) : mean;
-  const gmi = totalCount ? (3.31 + (0.02392 * meanMgdl)).toFixed(1) : '—';
 
   const dataDays = new Set(valid.map(x => x.date)).size;
-  const spotOnly = !coverageVerified(valid);
-  const NE = 'غير قابل للتقييم كبيانات حساس مستمر';
   const docName = child.assignedDoctorInfo?.name || '';
 
   const curVals = valid.map(x => +x.displayValue);
@@ -809,8 +791,8 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
     <div>
       <header class="header">
         <div class="header-right">
-          <h2>منصة أسيل — الملخص السريري المعياري والتقرير الذكي لحالة الطفل (AGP)</h2>
-          <div class="muted">تحليل الفترة من <b>${esc(fromDate)}</b> إلى <b>${esc(toDate)}</b> • وفق معايير (ADA / ISPAD)</div>
+          <h2>منصة أسيل — تقرير متابعة السكري للطبيب المعالج</h2>
+          <div class="muted">الفترة من <b>${esc(fromDate)}</b> إلى <b>${esc(toDate)}</b></div>
           <div class="muted">حجم البيانات: <b>${totalCount}</b> قراءة في <b>${dataDays}</b> يوم. النسب محسوبة من قراءات مسجلة متفرقة، وليست نسبة وقت متصل من حساس مستمر.</div>
         </div>
         <div class="header-left">
@@ -819,51 +801,16 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
         </div>
       </header>
 
-      <table class="agp-metrics-table">
-        <thead>
-          <tr>
-            <th>المؤشر السريري</th>
-            <th>الهدف القياسي (ADA / ISPAD)</th>
-            <th>النتيجة الفعلية للطفل</th>
-            <th>التقييم السريري</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><b>القراءات داخل النطاق الطبيعي (${L.low}–${L.high} ${displayUnit})</b></td>
-            <td>${spotOnly ? 'هدف الحساس المستمر لا ينطبق' : 'أكثر من 70% (&gt; 70%)'}</td>
-            <td class="${spotOnly ? '' : (tirPct >= 70 ? 'highlight-green' : (tirPct >= 50 ? 'highlight-amber' : 'highlight-red'))}"><b>${tirPct}%</b> (${inRange} قراءة)</td>
-            <td>${spotOnly ? NE : (tirPct >= 70 ? 'ممتاز، ضمن الهدف الدولي ✅' : 'يحتاج لتحسين ضبط النطاق ⚠️')}</td>
-          </tr>
-          <tr>
-            <td><b>نسبة القراءات المنخفضة (&lt; ${L.low} ${displayUnit})</b></td>
-            <td>${spotOnly ? 'هدف الحساس المستمر لا ينطبق' : 'أقل من 4% (&lt; 4%)'}</td>
-            <td class="${spotOnly ? '' : (tbrPct < 4 ? 'highlight-green' : 'highlight-red')}"><b>${tbrPct}%</b> (خفيف: ${tbrL1Pct}% | حرج: ${tbrL2Pct}%)</td>
-            <td>${spotOnly ? NE : (tbrPct < 4 ? 'آمن وضمن المعدل الطبيعي 🟢' : 'مرتفع، أولوية قصوى لمنع الهبوط 🚨')}</td>
-          </tr>
-          <tr>
-            <td><b>نسبة القراءات المرتفعة (&gt; ${L.high} ${displayUnit})</b></td>
-            <td>${spotOnly ? 'هدف الحساس المستمر لا ينطبق' : 'أقل من 25% (&lt; 25%)'}</td>
-            <td class="${spotOnly ? '' : (tarPct < 25 ? 'highlight-green' : 'highlight-amber')}"><b>${tarPct}%</b> (مرتفع: ${tarL1Pct}% | حرج: ${tarL2Pct}%)</td>
-            <td>${spotOnly ? NE : (tarPct < 25 ? 'ممتاز 🟢' : 'مرتفع، مراجعة معاملات الكارب والتصحيح ⚠️')}</td>
-          </tr>
-          <tr>
-            <td><b>التراكمي التقديري (GMI) ومتوسط السكر</b></td>
-            <td>${spotOnly ? '—' : 'GMI أقل من 7.0%'}</td>
-            <td class="highlight-blue"><b>${spotOnly ? 'GMI: غير قابل للتقدير من قراءات متفرقة' : 'GMI: ' + gmi + '%'}</b> | المتوسط: <b>${totalCount ? round1(mean) + ' ' + displayUnit : '—'}</b></td>
-            <td>إجمالي القراءات المحللة: <b>${totalCount} قراءة</b></td>
-          </tr>
-          <tr>
-            <td><b>معامل التذبذب السكري (CV%) وإجمالي الإنسولين (TDD)</b></td>
-            <td>${spotOnly ? 'CV: هدف الحساس لا ينطبق' : 'CV ≤ 36%'} | TDD: 0.6–1.0 U/kg</td>
-            <td class="${spotOnly ? '' : (cv <= 36 ? 'highlight-green' : 'highlight-amber')}">
-              <b>CV: ${totalCount ? round1(cv) + '%' : '—'}</b> |
-              <b>TDD: ${avgTDD > 0 ? avgTDD + ' U/يوم' : '—'}</b> ${tddPerKg ? `(${tddPerKg} U/kg)` : ''}
-            </td>
-            <td>${avgTDD > 0 ? `توزيع الإنسولين: قاعدي ${basalRatio}% / سريع ${bolusRatio}%` : (spotOnly ? NE : (cv <= 36 ? 'سكر مستقر 🟢' : 'تذبذب مرتفع ⚠️'))}</td>
-          </tr>
-        </tbody>
-      </table>
+      ${buildProfileStrip(child, allData, displayUnit)}
+
+      <div class="kpi-row">
+        <div class="kpi"><span>متوسط السكر</span><b>${totalCount ? round1(mean) : '—'}</b><small>${esc(displayUnit)}</small></div>
+        <div class="kpi"><span>داخل النطاق</span><b>${tirPct}%</b><small>${inRange} قراءة</small></div>
+        <div class="kpi"><span>منخفض</span><b>${tbrPct}%</b><small>${totalLows} قراءة${critLows ? ` (حرج ${critLows})` : ''}</small></div>
+        <div class="kpi"><span>مرتفع</span><b>${tarPct}%</b><small>${totalHighs} قراءة${critHighs ? ` (حرج ${critHighs})` : ''}</small></div>
+        <div class="kpi"><span>عدد القراءات</span><b>${totalCount}</b><small>في ${dataDays} يوم</small></div>
+        <div class="kpi"><span>الإنسولين اليومي</span><b>${avgTDD > 0 ? avgTDD : '—'}</b><small>${avgTDD > 0 ? `وحدة${tddPerKg ? ` (${tddPerKg} U/kg)` : ''} • قاعدي ${basalRatio}%` : 'لا توجد بيانات'}</small></div>
+      </div>
 
       <div class="summary-grid-layout">
         <div class="chart-card">
@@ -872,18 +819,9 @@ function createSummaryPage(child, allData, displayUnit, basalMap, allDates, tota
             <canvas class="print-pie-canvas"></canvas>
           </div>
           <div class="range-pills">
-            <div class="rp-item ok">
-              <span>🟢 قراءات داخل النطاق</span>
-              <span>${tirPct}% (${inRange})</span>
-            </div>
-            <div class="rp-item high">
-              <span>🟠 قراءات مرتفعة</span>
-              <span>${tarPct}% (${totalHighs})</span>
-            </div>
-            <div class="rp-item low">
-              <span>🔴 قراءات منخفضة</span>
-              <span>${tbrPct}% (${totalLows})</span>
-            </div>
+            <div class="rp-item low"><i class="rp-dot" style="background:#ef4444"></i><span>منخفض</span><b>${tbrPct}%</b><small>${totalLows} قراءة</small></div>
+            <div class="rp-item ok"><i class="rp-dot" style="background:#16a34a"></i><span>داخل النطاق</span><b>${tirPct}%</b><small>${inRange} قراءة</small></div>
+            <div class="rp-item high"><i class="rp-dot" style="background:#f59e0b"></i><span>مرتفع</span><b>${tarPct}%</b><small>${totalHighs} قراءة</small></div>
           </div>
         </div>
 
@@ -917,7 +855,7 @@ ${cmpHtml}
       </div>
     </div>
 
-    <div class="footer">صفحة ${totalPages - 2} من ${totalPages} — منصة أسيل لرعاية أطفال السكري</div>
+    <div class="footer">صفحة 1 من ${totalPages} — منصة أسيل لرعاية أطفال السكري</div>
   `;
   return div;
 }
@@ -957,8 +895,13 @@ function renderModalDayPrint(summaryPage, allData, displayUnit) {
   wrap.className = 'chart-card';
   wrap.style.cssText = 'margin-top:5px; padding:6px 10px;';
   wrap.innerHTML = `<h4 class="u12d60ad4">📈 منحنى الـ 24 ساعة الموحد: توزيع قراءات الفترة على ساعات اليوم (قراءات متفرقة، وليست قياساً مستمراً)</h4><div class="u3cccf229"><canvas></canvas></div>`;
-  const anchor = summaryPage.querySelector('.doctor-sign-row') || summaryPage.querySelector('.footer');
-  anchor.parentNode.insertBefore(wrap, anchor);
+  wrap.classList.add('day-curve-card');
+  const gridEl = summaryPage.querySelector('.summary-grid-layout');
+  if (gridEl) gridEl.appendChild(wrap);
+  else {
+    const anchor = summaryPage.querySelector('.doctor-sign-row') || summaryPage.querySelector('.footer');
+    anchor.parentNode.insertBefore(wrap, anchor);
+  }
   if (!pts.length) { wrap.querySelector('div').innerHTML = '<div class="u898e1a20">لا توجد قراءات بوقت مسجل لعرض المنحنى</div>'; return; }
   const col = v => (v < L.critLow || v > L.critHigh) ? '#dc2626' : (v < L.low ? '#3b82f6' : (v > L.high ? '#f59e0b' : '#10b981'));
   const trend = [];
@@ -999,10 +942,10 @@ function renderSummaryPieChart(summaryPage, allData, displayUnit) {
   new Chart(canvas.getContext('2d'), {
     type: 'doughnut',
     data: {
-      labels: [`عادي (${tirPct}%)`, `هبوط (${tbrPct}%)`, `ارتفاع (${tarPct}%)`],
+      labels: [`منخفض (${tbrPct}%)`, `داخل النطاق (${tirPct}%)`, `مرتفع (${tarPct}%)`],
       datasets: [{
-        data: valid.length ? [tirPct, tbrPct, tarPct] : [100, 0, 0],
-        backgroundColor: valid.length ? ['#16a34a', '#ef4444', '#f59e0b'] : ['#e2e8f0', '#e2e8f0', '#e2e8f0'],
+        data: valid.length ? [tbrPct, tirPct, tarPct] : [100, 0, 0],
+        backgroundColor: valid.length ? ['#ef4444', '#16a34a', '#f59e0b'] : ['#e2e8f0', '#e2e8f0', '#e2e8f0'],
         borderWidth: 2,
         borderColor: '#ffffff'
       }]
@@ -1031,115 +974,43 @@ function renderSmartChildReport(summaryPage, list, displayUnit, child, basalMap,
     return;
   }
 
-  if (!coverageVerified(valid)) {
-    const lowsN = valid.filter(x => x.displayValue < L.low).length;
-    const highsN = valid.filter(x => x.displayValue > L.high).length;
-    aiContainer.innerHTML = `<div class="ai-pattern-row warn u112b16cb"><b>ℹ️ التقييم الذكي غير معروض لهذه الفترة</b><div class="u89fea375">القراءات الحالية متفرقة وليست بيانات حساس مستمر، فلا تكفي لاستخراج أنماط أو تقييمات. عدد القراءات: ${valid.length} • تحت ${L.low} ${displayUnit}: ${lowsN} • فوق ${L.high} ${displayUnit}: ${highsN}. القرار العلاجي للطبيب.</div></div>`;
-    return;
-  }
-  const p = childProto || getProtocol(child);
-  const hypoGrams = p.safety.hypoCarbs || 15;
-  const patterns = [];
-  const n = valid.length;
-  const lows = valid.filter(x => x.displayValue < L.low).length;
-  const highs = valid.filter(x => x.displayValue > L.high).length;
-  const inRange = valid.filter(x => x.displayValue >= L.low && x.displayValue <= L.high).length;
-
-  const tirPct = Math.round((inRange / n) * 100);
-  const tbrPct = Math.round((lows / n) * 100);
-  const tarPct = Math.round((highs / n) * 100);
-
-  if (tbrPct >= 4) {
-    patterns.push({
-      cls: 'crit',
-      name: `🚨 أولوية علاجية: رصد نوبات هبوط متكررة (${tbrPct}% من القراءات تحت ${L.low} ${displayUnit})`,
-      desc: `سجل الطفل ${lows} قراءة منخفضة خلال هذه الفترة. طبياً، منع الهبوط له الأولوية القصوى قبل خفض الارتفاعات.`,
-      rec: `مراجعة أوقات الهبوط وتخفيف الجرعة المسببة لها (القاعدي أو معامل الوجبة السابقة للهبوط) مع الالتزام بإعطاء ${hypoGrams} جرام سكريات سريعة.`
-    });
-  } else if (tirPct >= 70) {
-    patterns.push({
-      cls: 'good',
-      name: `✅ تحكم سكري ممتاز: ${tirPct}% من القراءات في النطاق الطبيعي (${L.low}–${L.high} ${displayUnit})`,
-      desc: `أداء متميز ومستقر يحقق الهدف الدولي للجمعية الدولية لسكري الأطفال (>70%) مع أمان عالٍ ضد الهبوط.`,
-      rec: 'الاستمرار على البروتوكول العلاجي والغذائي الحالي مع المداومة على تدوير أماكن الحقن.'
-    });
-  } else if (tarPct > 25) {
-    patterns.push({
-      cls: 'warn',
-      name: `⬆️ ميل للارتفاعات: ${tarPct}% من القراءات أعلى من النطاق (${L.high} ${displayUnit})`,
-      desc: `تم تسجيل ${highs} قراءة مرتفعة مما يرفع التراكمي التقديري للطفل.`,
-      rec: 'التأكد من إعطاء جرعة الإنسولين السريع قبل الوجبة بـ 15 دقيقة، ومراجعة دقة حساب جرامات الكارب ومعامل التصحيح.'
-    });
-  }
-
-  const slots = {};
-  valid.forEach(m => {
-    const k = m.normalizedSlot || m.slotKey || 'OTHER';
-    if (!slots[k]) slots[k] = [];
-    slots[k].push(m.displayValue);
+  const readings = valid.map(x => {
+    let when = null;
+    if (x.when?.toDate) when = x.when.toDate();
+    else if (x.timestamp?.toDate) when = x.timestamp.toDate();
+    else if (x.date) when = new Date(x.date + (x.time ? 'T' + x.time : 'T00:00:00'));
+    return {
+      val: x.displayValue,
+      when,
+      slotKey: x.slotKey || x.slot || 'OTHER',
+      ins: Number(x.totalInsulin || x.totalDose || x.correctionDose || x.dose) || 0
+    };
   });
 
-  const countHigh = arr => arr ? arr.filter(v => v > L.high).length : 0;
-  const countLow = arr => arr ? arr.filter(v => v < L.low).length : 0;
-
-  const sleep = slots['DURING_SLEEP'] || [];
-  const fast = [...(slots['FASTING'] || []), ...(slots['PRE_BREAKFAST'] || [])];
-
-  if (fast.length >= 2) {
-    const fastHighRatio = countHigh(fast) / fast.length;
-    const sleepLowRatio = sleep.length > 0 ? (countLow(sleep) / sleep.length) : 0;
-    if (fastHighRatio >= 0.5 && sleepLowRatio >= 0.25) {
-      patterns.push({
-        cls: 'crit',
-        name: '🌙 اشتباه تأثير سوموجي (هبوط ليلي يتبعه ارتفاع صباحي ارتدادي)',
-        desc: 'رُصد انخفاض أثناء النوم يتبعه ارتفاع حاد في قراءات الصائم/الصباح.',
-        rec: 'تجنب زيادة جرعة القاعدي؛ يُنصح بمناقشة تقليل جرعة المساء أو تناول وجبة خفيفة قبل النوم لمنع الهبوط الليلي.'
-      });
-    } else if (fastHighRatio >= 0.5) {
-      patterns.push({
-        cls: 'warn',
-        name: '🌅 نمط ارتفاع الصباح الباكر (ظاهرة الفجر Dawn Phenomenon)',
-        desc: `يرتفع سكر الصائم في ${Math.round(fastHighRatio * 100)}% من القراءات الصباحية دون تسجيل هبوط ليلي.`,
-        rec: 'مراجعة الطبيب لضبط جرعة الإنسولين القاعدي أو توقيت حقنه لتغطية هرمونات الصباح.'
-      });
-    }
-  }
-
-  const mealsCheck = [
-    { name: 'الإفطار', arr: slots['POST_BREAKFAST'] },
-    { name: 'الغداء', arr: slots['POST_LUNCH'] },
-    { name: 'العشاء', arr: slots['POST_DINNER'] }
-  ];
-  mealsCheck.forEach(meal => {
-    if (meal.arr && meal.arr.length >= 2) {
-      const hRatio = countHigh(meal.arr) / meal.arr.length;
-      const lRatio = countLow(meal.arr) / meal.arr.length;
-      if (hRatio >= 0.5) {
-        patterns.push({
-          cls: 'warn',
-          name: `🍽️ ارتفاع متكرر بعد وجبة ${meal.name} (${Math.round(hRatio * 100)}%)`,
-          desc: `القراءات بعد ${meal.name} تتجاوز ${L.high} ${displayUnit} بشكل متكرر.`,
-          rec: `يُوصى بمراجعة معامل الكارب (CR) لوجبة ${meal.name} مع الطبيب لتقوية التغطية.`
-        });
-      } else if (lRatio >= 0.35) {
-        patterns.push({
-          cls: 'crit',
-          name: `📉 هبوط متكرر بعد وجبة ${meal.name}`,
-          desc: `يتعرض الطفل لانخفاض السكر بعد وجبة ${meal.name}.`,
-          rec: `تخفيف جرعة وجبة ${meal.name} (رفع رقم معامل الكارب CR) بالتنسيق مع الطبيب.`
-        });
-      }
-    }
+  const patterns = detectClinicalPatterns({
+    readings,
+    limits: L,
+    unit: displayUnit,
+    injectionMap: (child && child.injection_map) || {}
   });
+  if (!patterns.length) patterns.push(STABLE_PATTERN);
 
-  const topPatterns = patterns.slice(0, 4);
-  aiContainer.innerHTML = topPatterns.map(p => `
-    <div class="ai-pattern-row ${p.cls}">
-      <div class="u680bebc7">${p.name}</div>
-      <div class="u5e5fc8ad">${p.desc}</div>
-      <div class="uc1edea28">💡 التوصية: ${p.rec}</div>
+  // الأخطر أولًا لأن الصفحة تتسع لأربعة أنماط فقط
+  const RANK = { crit: 0, warn: 1, good: 2 };
+  patterns.sort((a, b) => (RANK[a.cls] ?? 3) - (RANK[b.cls] ?? 3));
+  const top = patterns.slice(0, 4);
+  const more = patterns.length - top.length;
+
+  aiContainer.innerHTML = top.map(p => `
+    <div class="ai-pattern-row ${esc(p.cls)}">
+      <div class="u680bebc7">${esc(p.title)}</div>
+      <div class="u5e5fc8ad">${esc(p.desc)}</div>
+      <div class="uc1edea28">${esc(p.rec)}</div>
     </div>
-  `).join('');
+  `).join('') + `
+    <div class="ai-pattern-row ai-note">
+      <div class="u5e5fc8ad">${esc(PATTERNS_DISCLAIMER)}${more > 0 ? ` وهناك ${more} أنماط أخرى تظهر في صفحة الطبيب بالتطبيق.` : ''}</div>
+    </div>`;
 }
 
 document.getElementById('printBtn')?.addEventListener('click', () => window.print());
