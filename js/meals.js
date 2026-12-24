@@ -20,7 +20,7 @@ import {
 } from './dose-engine.js?v=2';
 
 import { csvCell } from './csv-safe.js';
-import { setupMealAiChef, initMealAiChef } from './meals-ai-chef.js?v=1';
+import { setupMealAiChef, initMealAiChef } from './meals-ai-chef.js?v=2';
 import { setupMealsDose, calculateBolus, updateSplitBolusCalculations, resetManualDose } from './meals-dose.js?v=1';
 import { setupMealsLibrary, fetchFoodLibrary, renderLibrary, toggleFavorite, addItemToMeal, itemMacros, renderMealTable, updateMealTotals } from './meals-library.js?v=1';
 import { setupMealsLogs, autoFetchPreMeasurement, loadTodayMeals, deleteMeal } from './meals-logs.js?v=1';
