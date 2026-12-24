@@ -175,7 +175,7 @@ function wire() {
   reportGrid = $('reportGrid'); emptyGrid = $('emptyGrid'); aiTable = $('aiTable');
   cmpElems = { AFrom: $('cmpAFrom'), ATo: $('cmpATo'), BFrom: $('cmpBFrom'), BTo: $('cmpBTo') };
 
-  $('openPrint').onclick = () => window.open(`reports-print.html?child=${encodeURIComponent(childId)}&parentId=${encodeURIComponent(parentIdForQuery)}&from=${fromDate.value}&to=${toDate.value}&unit=${encodeURIComponent(unitSel.value)}`, '_blank');
+  $('openPrint').onclick = () => window.open(`reports-print.html?child=${encodeURIComponent(childId)}&parentId=${encodeURIComponent(parentIdForQuery)}&from=${fromDate.value}&to=${toDate.value}&unit=${encodeURIComponent(unitSel.value)}${($('withCover') && $('withCover').checked) ? '&cover=1' : ''}`, '_blank');
   $('openPrintBlank').onclick = () => window.open(`reports-print.html?child=${encodeURIComponent(childId)}&parentId=${encodeURIComponent(parentIdForQuery)}&from=${fromDate.value}&to=${toDate.value}&unit=${encodeURIComponent(unitSel.value)}&blank=1`, '_blank');
   $('exportPdf').onclick = exportPdf;
   $('exportCsv').onclick = exportCSV;
@@ -1048,7 +1048,7 @@ async function exportXLSX() {
 
 function exportPdf() {
   // نفس تقرير الطباعة المنظم: غلاف الطفل، أسبوع في كل صفحة، ثم صفحة الملخص والتحليلات. اختر «حفظ كـ PDF» من نافذة الطباعة.
-  window.open(`reports-print.html?child=${encodeURIComponent(childId)}&parentId=${encodeURIComponent(parentIdForQuery)}&from=${fromDate.value}&to=${toDate.value}&unit=${encodeURIComponent(unitSel.value)}`, '_blank');
+  window.open(`reports-print.html?child=${encodeURIComponent(childId)}&parentId=${encodeURIComponent(parentIdForQuery)}&from=${fromDate.value}&to=${toDate.value}&unit=${encodeURIComponent(unitSel.value)}${($('withCover') && $('withCover').checked) ? '&cover=1' : ''}`, '_blank');
 }
 
 // ============================================================
