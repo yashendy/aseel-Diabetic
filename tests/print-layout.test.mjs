@@ -41,3 +41,12 @@ test('صفحة التقارير: خيار مع غلاف يمرر cover=1 للط�
   const blank = js.split('\n').find(l => l.includes('openPrintBlank'));
   assert.ok(!blank.includes('cover=1'));
 });
+
+test('الطبيب على الغلاف اختياري عبر coverDoc=1 ولا يظهر إلا مع الغلاف', () => {
+  const pr = fs.readFileSync(new URL('../js/reports-print.js', import.meta.url), 'utf8');
+  const js = fs.readFileSync(new URL('../js/reports.js', import.meta.url), 'utf8');
+  assert.match(pr, /params\.get\('coverDoc'\) === '1'/);
+  assert.match(pr, /showDoctor && docName/);
+  assert.match(js, /&coverDoc=1/);
+  assert.match(js, /withCoverDoc'\)\.disabled = !\$\('withCover'\)\.checked/);
+});
