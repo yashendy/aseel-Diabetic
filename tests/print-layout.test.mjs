@@ -18,3 +18,8 @@ test('صف الأرقام بدل جدول المؤشرات، بدون AGP أو G
   assert.match(src, /class="kpi-row"/);
   assert.doesNotMatch(src, /agp-metrics-table|\(AGP\)|غير قابل للتقدير/);
 });
+
+test('الهدف ومعامل التصحيح في الشريط يُحوَّلان لوحدة العرض', () => {
+  assert.match(src, /inDisplay\(p\.CF\)/);
+  assert.match(src, /inDisplay\(p\.target\)/);
+});

@@ -637,8 +637,16 @@ function buildProfileStrip(child, allData, displayUnit) {
   const basalVal = (basalName || p.insulin.basalDose != null)
     ? [basalName, p.insulin.basalDose != null ? `${p.insulin.basalDose} وحدة` : '', (() => { const t = child.basalTime || child.insulin?.basalTime; if (!t) return ''; const m = /^(\d{1,2}):(\d{2})$/.exec(String(t).trim()); if (!m) return String(t); const h = +m[1]; return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h >= 12 ? 'مساءً' : 'صباحاً'}`; })()].filter(Boolean).join(' • ') : '';
   const item = (label, value) => value ? `<div class="ps-item"><span>${esc(label)}</span><b>${esc(String(value))}</b></div>` : '';
-  const cfTxt = p.CF != null ? `1 وحدة تخفض ${p.CF} ${displayUnit}` : '';
-  const tgtTxt = p.target != null ? `${p.target} ${displayUnit}` : '';
+  // معامل التصحيح والهدف محفوظان بوحدة الطفل، فيُحوَّلان لوحدة العرض المختارة
+  const inDisplay = v => {
+    const x = Number(v);
+    if (!Number.isFinite(x) || displayUnit === sysUnit) return v;
+    if (displayUnit === 'mmol/L' && sysUnit === 'mg/dL') return round1(mgdl2mmol(x));
+    if (displayUnit === 'mg/dL' && sysUnit === 'mmol/L') return Math.round(mmol2mgdl(x));
+    return v;
+  };
+  const cfTxt = p.CF != null ? `1 وحدة تخفض ${inDisplay(p.CF)} ${displayUnit}` : '';
+  const tgtTxt = p.target != null ? `${inDisplay(p.target)} ${displayUnit}` : '';
   return `
     <section class="profile-strip">
       <div class="ps-row">
