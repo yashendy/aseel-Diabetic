@@ -121,3 +121,12 @@ const upd = active.map((f) => f.updatedAt || f.createdAt).filter(Boolean).sort()
 console.log(`\nأقدم تحديث: ${upd[0]} | أحدث تحديث: ${upd[upd.length - 1]}`);
 console.log(`بلا حقل units فيها وحدة غير الجرام: ${pct(active.filter((f) => Array.isArray(f.units) && f.units.length === 1).length)} (وحدة واحدة فقط)`);
 console.log(`عدد الوحدات (0/1/2/3+): ${top(cnt(active, (f) => { const n = Array.isArray(f.units) ? f.units.length : 0; return n >= 3 ? '3+' : String(n); }))}`);
+
+if (process.argv.includes('--images')) {
+  console.log('\n— أصناف بلا صورة —');
+  for (const f of missing.image) console.log(`${f.id} | ${f.name} | ${f.category} | ${f.source}`);
+  console.log('\n— أصناف بصور خارجية —');
+  for (const f of active.filter((x) => hasImg(x) && !/firebasestorage/.test(urlOf(x)))) console.log(`${f.id} | ${f.name} | ${host(urlOf(f))}`);
+  console.log('\n— عينة صور حالية (للمطابقة في الأسلوب) —');
+  for (const f of active.filter((x) => /firebasestorage/.test(urlOf(x))).slice(0, 4)) console.log(`${f.name} | ${urlOf(f)}`);
+}
