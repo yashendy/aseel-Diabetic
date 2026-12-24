@@ -9,6 +9,7 @@ import { initFollower } from './caregiver.js?v=3';
 import { MGDL_PER_MMOL, STANDARD_LIMITS, getProtocol, classifyGlucose, glucoseMgdl } from './child-protocol.js';
 import { esc } from './ui-utils.js';
 import { csvCell } from './csv-safe.js';
+import { detectClinicalPatterns, STABLE_PATTERN } from './insights.js?v=1';
 import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, docInsulin } from './theory-vs-actual.js?v=3';
 
 function formatDecHour(dec) {
@@ -174,8 +175,12 @@ function wire() {
   reportGrid = $('reportGrid'); emptyGrid = $('emptyGrid'); aiTable = $('aiTable');
   cmpElems = { AFrom: $('cmpAFrom'), ATo: $('cmpATo'), BFrom: $('cmpBFrom'), BTo: $('cmpBTo') };
 
-  $('openPrint').onclick = () => window.open(`reports-print.html?child=${encodeURIComponent(childId)}&parentId=${encodeURIComponent(parentIdForQuery)}&from=${fromDate.value}&to=${toDate.value}&unit=${encodeURIComponent(unitSel.value)}`, '_blank');
+  $('openPrint').onclick = () => window.open(`reports-print.html?child=${encodeURIComponent(childId)}&parentId=${encodeURIComponent(parentIdForQuery)}&from=${fromDate.value}&to=${toDate.value}&unit=${encodeURIComponent(unitSel.value)}${($('withCover') && $('withCover').checked) ? '&cover=1' + (($('withCoverDoc') && $('withCoverDoc').checked) ? '&coverDoc=1' : '') : ''}`, '_blank');
   $('openPrintBlank').onclick = () => window.open(`reports-print.html?child=${encodeURIComponent(childId)}&parentId=${encodeURIComponent(parentIdForQuery)}&from=${fromDate.value}&to=${toDate.value}&unit=${encodeURIComponent(unitSel.value)}&blank=1`, '_blank');
+  if ($('withCover') && $('withCoverDoc')) {
+    const syncDoc = () => { $('withCoverDoc').disabled = !$('withCover').checked; if ($('withCoverDoc').disabled) $('withCoverDoc').checked = false; };
+    $('withCover').addEventListener('change', syncDoc); syncDoc();
+  }
   $('exportPdf').onclick = exportPdf;
   $('exportCsv').onclick = exportCSV;
   $('exportXlsx').onclick = exportXLSX;
@@ -972,139 +977,32 @@ async function runCompare() {
 }
 
 
-function spotOnlyInsufficiency(valid, L, unit) {
-  const lows = valid.filter(x => x.val < L.low).length;
-  const highs = valid.filter(x => x.val > L.high).length;
-  return `<div class="u0f46a57e">
-    <b>التحليل الذكي غير معروض لهذه الفترة.</b> القراءات الحالية متفرقة وليست بيانات حساس مستمر، فلا تكفي لاستخراج أنماط أو تقييمات.<br>
-    <span class="muted">عدد القراءات: ${valid.length} • تحت ${L.low} ${unit}: ${lows} • فوق ${L.high} ${unit}: ${highs}. التفاصيل في سجل القياسات، والقرار العلاجي للطبيب.</span>
-  </div>`;
-}
-
-function buildAI(list, unit, days = []) {
-  const L = limitsInUnit(unit);
-  const patt = [];
+function buildAI(list, unit) {
   const valid = list.filter(x => x.val !== null);
   if (valid.length === 0) {
     $('aiTable').innerHTML = `<div class="u747d45b5">لا توجد بيانات كافية للتحليل الذكي</div>`;
     return;
   }
-  if (!coverageVerified(valid)) {
-    $('aiTable').innerHTML = spotOnlyInsufficiency(valid, L, unit);
-    return;
-  }
 
-  const SLOT_NAMES = { FASTING:'صائم', WAKE:'استيقاظ', PRE_BREAKFAST:'ق. الفطار', POST_BREAKFAST:'ب. الفطار', PRE_LUNCH:'ق. الغداء', POST_LUNCH:'ب. الغداء', PRE_DINNER:'ق. العشاء', POST_DINNER:'ب. العشاء', SNACK:'سناك', BEDTIME:'ق. النوم', DURING_SLEEP:'أثناء النوم' };
-  const total = valid.length;
-  const pctTBR = Math.round((valid.filter(x => x.val < L.low).length / total) * 100);
-  const pctTAR = Math.round((valid.filter(x => x.val > L.high).length / total) * 100);
-  const pctTIR = Math.round((valid.filter(x => x.val >= L.low && x.val <= L.high).length / total) * 100);
-
-  const daysList = (days && days.length) ? days : (reportDays || []);
-  const activeDays = daysList.filter(d => d.basalConfirmed && d.dailyTDD > 0);
-  if (activeDays.length > 0) {
-    const sumTDD = activeDays.reduce((acc, d) => acc + (d.dailyTDD || 0), 0);
-    const sumBasal = activeDays.reduce((acc, d) => acc + (d.dailyBasal || 0), 0);
-    const avgTDD = sumTDD / activeDays.length;
-    const basalRatio = avgTDD > 0 ? Math.round((sumBasal / sumTDD) * 100) : 0;
-    const weight = childProto?.weightKg || null;
-    const tddPerKg = weight && avgTDD > 0 ? (avgTDD / weight).toFixed(2) : null;
-
-    const nocturnalLows = valid.filter(x => (x.slot === 'FASTING' || x.slot === 'DURING_SLEEP' || x.slot === 'BEDTIME') && x.val < L.low).length;
-
-    if (basalRatio > 55 || (basalRatio >= 50 && nocturnalLows >= 2)) {
-      patt.push({
-        name: 'إفراط الأنسولين القاعدي (Over-basalization)',
-        desc: `نسبة القاعدي تمثل ${basalRatio}% من إجمالي الجرعة اليومية (المعدل الطبيعي 40-50%) مع رصد ${nocturnalLows > 0 ? `${nocturnalLows} هبوط أثناء الصيام/النوم` : 'ارتفاع عبء القاعدي'}.`,
-        rec: 'يوصى بمراجعة الطبيب لتقليل جرعة الأنسولين طويل المفعول بنسبة 10-15% لمنع هبوط الصيام/النوم ونقل التغطية للأنسولين السريع عند الوجبات.',
-        conf: 'أهمية قصوى',
-        color: '#dc2626'
-      });
-    } else if (basalRatio < 35 && basalRatio > 0) {
-      const fastingHighs = valid.filter(x => (x.slot === 'FASTING' || x.slot === 'WAKE') && x.val > L.high).length;
-      if (fastingHighs >= 2) {
-        patt.push({
-          name: 'نقص الأنسولين القاعدي (Under-basalization)',
-          desc: `نسبة القاعدي منخفضة (${basalRatio}%) مع رصد ارتفاعات متكررة في قراءات الصيام قبل الإفطار.`,
-          rec: 'قد يحتاج الطفل لزيادة طفيفة في جرعة القاعدي لتأمين استقرار خط الأساس على مدار 24 ساعة وتقليل الحاجة لجرعات تصحيحية متعددة.',
-          conf: 'أهمية عالية',
-          color: '#d97706'
-        });
-      }
-    }
-
-    if (tddPerKg && Number(tddPerKg) > 1.25 && pctTAR > 25) {
-      patt.push({
-        name: 'جرعة عالية مع عدم استقرار (اشتباه تضخم شحمي)',
-        desc: `الجرعة اليومية للطفل (${tddPerKg} وحدة/كجم) مرتفعة قياساً بوزنه دون تحقيق الاستقرار المطلوب (نسبة الارتفاع ${pctTAR}%).`,
-        rec: 'افحص مواضع الحقن بعناية للتأكد من عدم وجود تكتلات دهنية (Lipohypertrophy) تعيق امتصاص الإنسولين، واحرص على تدوير أماكن الحقن وتغيير سن القلم بانتظام.',
-        conf: 'تنبيه سريري',
-        color: '#b45309'
-      });
-    }
-  }
-
-  if (pctTBR > 15) patt.push({ name: 'كثرة الهبوطات (TBR)', desc: `نسبة الهبوط (${pctTBR}%) تتخطى الحد المسموح به دولياً (<4%).`, rec: 'مراجعة معامل الكارب CR وجرعات الأنسولين بالتشاور مع الطبيب لتقليل خطر الهبوط المتكرر.', conf: 'أهمية قصوى', color: '#dc2626' });
-  if (pctTAR > 25) patt.push({ name: 'كثرة الارتفاعات (TAR)', desc: `نسبة الارتفاع (${pctTAR}%) تتخطى الحد الموصى به (<25%).`, rec: 'مراجعة حساب الكارب وضبط مواعيد الحقن قبل الوجبات بـ 15 دقيقة والتأكد من ملاءمة جرعة القاعدي.', conf: 'أهمية متوسطة', color: '#d97706' });
-  if (pctTIR < 60 && pctTBR <= 15 && pctTAR <= 25) patt.push({ name: 'ضعف السيطرة (TIR)', desc: `نسبة البقاء في النطاق (${pctTIR}%) أقل من الهدف الدولي (70%).`, rec: 'مراجعة الروتين الغذائي وتدقيق معاملات الجرعات بدعم الفريق المعالج.', conf: 'أهمية متوسطة', color: '#0284c7' });
-
-  const vals = valid.map(x => x.val);
-  const mean = vals.reduce((a, b) => a + b, 0) / total;
-  const variance = vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / total;
-  const cv = (Math.sqrt(variance) / mean) * 100;
-  if (cv > 36) {
-    patt.push({ name: 'تذبذب عالي (Glycemic Variability)', desc: `السكر يتأرجح بشدة (CV: ${Math.round(cv)}%).`, rec: 'تثبيت مواعيد الوجبات، وتجنب الإفراط في تصحيح الهبوط، وإعطاء الأنسولين قبل الأكل بوقت كافٍ.', conf: 'أهمية عالية', color: '#b45309' });
-  }
-
-  const hypoGrams = childProto?.safety?.hypoCarbs || 15;
-  const diaHrs = childProto?.safety?.diaHours || 4;
-  let reboundCount = 0, weakCFCount = 0, stackingCount = 0;
-  for (let i = 0; i < valid.length - 1; i++) {
-    const curr = valid[i], next = valid[i + 1];
-    const diffHours = (next.when - curr.when) / (1000 * 60 * 60);
-    if (curr.val < L.low && next.val > L.high && diffHours <= 6) reboundCount++;
-    if (curr.val > L.high && curr.ins > 0 && next.val > L.high && diffHours <= diaHrs) weakCFCount++;
-  }
-  // تراكم الأنسولين: يشمل الجرعات المسجلة بدون قياس سكر
-  const seqIns = list.filter(x => x.val !== null || x.doseOnly).sort((a, b) => a.when - b.when);
-  for (let i = 0; i < seqIns.length - 1; i++) {
-    const c2 = seqIns[i], n2 = seqIns[i + 1];
-    const dh = (n2.when - c2.when) / (1000 * 60 * 60);
-    if (c2.ins > 0 && n2.ins > 0 && dh <= 3 && n2.val !== null && n2.val < L.low) stackingCount++;
-  }
-  if (reboundCount >= 2) patt.push({ name: 'إفراط علاج الهبوط (Rebound)', desc: `تم رصد ارتداد عكسي بعد الهبوط ${reboundCount} مرات، مما يشير لاستهلاك سكريات سريعة أكثر من الموصى به.`, rec: `الالتزام بـ (${hypoGrams} جم كارب سريع والانتظار 15 دقيقة) وتجنب تناول كميات عشوائية.`, conf: 'أهمية عالية', color: '#ea580c' });
-  if (weakCFCount >= 3) patt.push({ name: 'ضعف معامل التصحيح', desc: `جرعات التصحيح لا تخفض السكر للمعدل الطبيعي بشكل ملحوظ في أوقات متكررة.`, rec: 'استشارة الطبيب لتحديث وتعديل معامل التصحيح CF وجعله أكثر فعالية.', conf: 'تنبيه سريري', color: '#2563eb' });
-  if (stackingCount >= 1) patt.push({ name: 'تراكم الإنسولين (Insulin Stacking)', desc: `تم رصد جرعات إنسولين سريعة متقاربة (أقل من 3 ساعات) تلاها هبوط حاد.`, rec: 'احرص على مراعاة مدة عمل الإنسولين النشط (IOB) والانتظار 3 ساعات على الأقل قبل إعطاء جرعة تصحيحية جديدة.', conf: 'أهمية قصوى', color: '#dc2626' });
-
-  const slotsData = {};
-  valid.forEach(m => {
-    if (!slotsData[m.slot]) slotsData[m.slot] = [];
-    slotsData[m.slot].push(m.val);
+  const patterns = detectClinicalPatterns({
+    readings: valid.map(x => ({ val: x.val, when: x.when, slotKey: x.slot, ins: Number(x.ins) || 0 })),
+    limits: limitsInUnit(unit),
+    unit,
+    injectionMap: (child && child.injection_map) || {}
   });
-  for (let s in slotsData) {
-    const sVals = slotsData[s];
-    if (sVals.length >= 3) {
-      const highPct = sVals.filter(v => v > L.high).length / sVals.length;
-      const lowPct = sVals.filter(v => v < L.low).length / sVals.length;
-      const slotName = SLOT_NAMES[s] || s;
-      if (highPct >= 0.5) patt.push({ name: `ارتفاع متكرر (${slotName})`, desc: `السكر يرتفع بنسبة >50% في هذه الفترة المحددة (${slotName}).`, rec: `مراجعة جرعة الأنسولين أو كمية الكارب للوجبة السابقة لهذه الفترة.`, conf: 'نمط متكرر', color: '#d97706' });
-      if (lowPct >= 0.4) patt.push({ name: `هبوط متكرر (${slotName})`, desc: `نمط هبوط متكرر في هذه الفترة (${slotName}).`, rec: `تقليل الجرعة المغطية لهذه الفترة أو إضافة وجبة خفيفة لتفادي الهبوط.`, conf: 'أهمية قصوى', color: '#dc2626' });
-    }
-  }
+  if (!patterns.length) patterns.push(STABLE_PATTERN);
 
-  if (!patt.length) patt.push({ name: '✅ استقرار ممتاز', desc: 'المؤشرات الحيوية وتوزيع الجرعات ضمن الحدود المطلوبة دولياً.', rec: 'استمر بنفس الخطة العلاجية والغذائية الممتازة.', conf: 'مستقر', color: '#16a34a' });
-
-  const uniquePatt = Array.from(new Set(patt.map(p => JSON.stringify(p)))).map(str => JSON.parse(str));
+  const COLORS = { crit: '#dc2626', warn: '#d97706', good: '#16a34a' };
   aiTable.innerHTML = `
     <div class="ua6c1df82">النمط</div>
     <div class="u3d028b3c">الوصف</div>
-    <div class="u3d028b3c">التوصية الطبية والسبب المحتمل</div>
-    <div class="ue50a9bdc">مستوى الأهمية</div>
-  ` + uniquePatt.map(p => `
-    <div style="font-weight:bold; color:${p.color}">${p.name}</div>
-    <div class="ub84c7dfa">${p.desc}</div>
-    <div class="u8bd3df8b">${p.rec}</div>
-    <div style="font-size:13px; font-weight:bold; color:${p.color}">${p.conf}</div>
+    <div class="u3d028b3c">الملاحظة الاسترشادية</div>
+    <div class="ue50a9bdc">التصنيف</div>
+  ` + patterns.map(p => `
+    <div style="font-weight:bold; color:${COLORS[p.cls] || '#334155'}">${esc(p.title)}</div>
+    <div class="ub84c7dfa">${esc(p.desc)}</div>
+    <div class="u8bd3df8b">${esc(p.rec)}</div>
+    <div style="font-size:13px; font-weight:bold; color:${COLORS[p.cls] || '#334155'}">${esc(p.badge)}</div>
   `).join('');
 }
 
@@ -1154,7 +1052,7 @@ async function exportXLSX() {
 
 function exportPdf() {
   // نفس تقرير الطباعة المنظم: غلاف الطفل، أسبوع في كل صفحة، ثم صفحة الملخص والتحليلات. اختر «حفظ كـ PDF» من نافذة الطباعة.
-  window.open(`reports-print.html?child=${encodeURIComponent(childId)}&parentId=${encodeURIComponent(parentIdForQuery)}&from=${fromDate.value}&to=${toDate.value}&unit=${encodeURIComponent(unitSel.value)}`, '_blank');
+  window.open(`reports-print.html?child=${encodeURIComponent(childId)}&parentId=${encodeURIComponent(parentIdForQuery)}&from=${fromDate.value}&to=${toDate.value}&unit=${encodeURIComponent(unitSel.value)}${($('withCover') && $('withCover').checked) ? '&cover=1' + (($('withCoverDoc') && $('withCoverDoc').checked) ? '&coverDoc=1' : '') : ''}`, '_blank');
 }
 
 // ============================================================
