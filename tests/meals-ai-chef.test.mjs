@@ -48,3 +48,32 @@ test('meals.html يحمّل meals.js فقط، والملف الجديد يُحم
 test('حساب الجرعة لم يُنقل: لا calcBolus ولا calcIOB داخل ملف المساعد', () => {
   assert.doesNotMatch(chef, /import[^;]*\b(calcBolus|calcIOB)\b/);
 });
+
+// ── شخصية المساعد (محادثة طبيعية): نغيّر الأسلوب بدون ما نلمس حدود السلامة ولا عقد الـJSON مع الواجهة ──
+test('البروموت: أسلوب طبيعي ومبادر، وحدود السلامة كما هي', () => {
+  const src = fs.readFileSync(new URL('../js/meals-ai-chef.js', import.meta.url), 'utf8');
+  const a = src.indexOf('function buildMealChefSystemPrompt');
+  const prompt = src.slice(a, src.indexOf('function mealGuardDose', a));
+  assert.match(prompt, /العامية المصرية/);
+  assert.match(prompt, /سؤال واحد بس/);
+  assert.doesNotMatch(prompt, /ممنوع\*\* أن تعطيه وجبة|المرحلة الأولى|المرحلة الثانية/, 'لا مراحل إلزامية');
+  assert.match(prompt, /ولا بتذكر جرعات أنسولين ولا وحدات أبدًا/);
+  assert.match(prompt, /مكتبة الأصناف الموجودة تحت فقط/);
+  assert.match(prompt, /مش بتقول إنك بتدوّر على الإنترنت/);
+  assert.doesNotMatch(prompt, /قلل الكارب والجرعة/, 'لا ذكر جرعة في أزرار الردود');
+});
+
+test('البروموت: عقد الـJSON مع الواجهة لم يتغير (autoApply, replaceExisting, replies, options, qty/unitLabel/gramsPerUnit)', () => {
+  const src = fs.readFileSync(new URL('../js/meals-ai-chef.js', import.meta.url), 'utf8');
+  for (const k of ['"autoApply": false', '"replaceExisting": true', '"replies": [', '"options": []', '"qty"', '"unitLabel"', '"gramsPerUnit"']) {
+    assert.ok(src.includes(k), k);
+  }
+});
+
+test('سياق المحادثة: آخر 10 رسائل بحد 1500 حرف للسابقة، ضمن حدود الخادم (36000 إجمالًا)', () => {
+  const src = fs.readFileSync(new URL('../js/meals-ai-chef.js', import.meta.url), 'utf8');
+  assert.match(src, /_mealAiHistory\.slice\(-10\)/);
+  assert.match(src, /String\(h\.text \|\| ''\)\.slice\(0, 1500\)/);
+  const maxTotal = 10 * 1500 + 5500 + 10000;   // تاريخ + آخر رسالة + أقصى system
+  assert.ok(maxTotal <= 36000, String(maxTotal));
+});
