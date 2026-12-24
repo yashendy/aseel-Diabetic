@@ -591,6 +591,41 @@ exports.basalReminders = onSchedule(
   }
 );
 
+// تنظيف يومي لسجلات الطوارئ المقفولة القديمة (للخادم فقط). لا يلمس أي سجل مفتوح، ويحذف على دفعات
+async function purgeExpiredEpisodes(name, nowMs) {
+  const keep = push.EPISODE_RETENTION_MS[name];
+  const cutoff = nowMs - keep;
+  let deleted = 0;
+  for (let round = 0; round < 20; round++) {
+    // closedMs لا يوجد إلا بعد القفل، فالمفتوح لا يظهر في هذا الاستعلام أصلًا
+    const snap = await db.collection(name).where("closedMs", "<", cutoff).limit(400).get();
+    if (snap.empty) break;
+    const batch = db.batch();
+    let n = 0;
+    for (const d of snap.docs) {
+      if (!push.episodeExpired(name, d.data(), nowMs)) continue; // حماية ثانية قبل الحذف
+      batch.delete(d.ref);
+      n++;
+    }
+    if (!n) break;
+    await batch.commit();
+    deleted += n;
+    if (snap.size < 400) break;
+  }
+  return deleted;
+}
+
+// يوميًا 00:30 UTC = 03:30 بتوقيت الكويت
+exports.cleanupEpisodes = onSchedule(
+  { schedule: "30 0 * * *", timeZone: "UTC", timeoutSeconds: 300, memory: "256MiB" },
+  async () => {
+    const nowMs = Date.now();
+    const severe = await purgeExpiredEpisodes("severeEpisodes", nowMs);
+    const basal = await purgeExpiredEpisodes("basalEpisodes", nowMs);
+    logger.info("episodes cleanup", { severe, basal }); // أعداد فقط
+  }
+);
+
 // يوميًا 07:00 UTC = 10:00 بتوقيت الكويت (نفس "من 10:00" في js/alerts.js)
 // تذكير زيارة الدكتور (قبل موعد المتابعة بيوم) والتحاليل الدورية (قبل الاستحقاق بشهر)، 09:00 بتوقيت الكويت
 exports.notifyVisitsAndLabsDue = onSchedule(

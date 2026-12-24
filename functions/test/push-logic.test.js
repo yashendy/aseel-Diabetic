@@ -290,3 +290,32 @@ test("latestLabDates falls back to the `when` timestamp when `date` is missing",
   const l = L.latestLabDates([{ when: { toMillis: () => Date.UTC(2026, 4, 5, 10) }, hba1c: { value: 7 } }]);
   assert.deepEqual(l, { hba1c: "2026-05-05" });
 });
+
+test("episodeExpired: يحذف المقفول القديم فقط، ولا يلمس المفتوح أبدًا", () => {
+  const DAY = 24 * 60 * 60e3;
+  // القاعدي 30 يومًا
+  assert.strictEqual(L.episodeExpired("basalEpisodes", { open: false, closedMs: NOW - 31 * DAY }, NOW), true);
+  assert.strictEqual(L.episodeExpired("basalEpisodes", { open: false, closedMs: NOW - 29 * DAY }, NOW), false);
+  // الهبوط الحاد 90 يومًا
+  assert.strictEqual(L.episodeExpired("severeEpisodes", { open: false, closedMs: NOW - 91 * DAY }, NOW), true);
+  assert.strictEqual(L.episodeExpired("severeEpisodes", { open: false, closedMs: NOW - 60 * DAY }, NOW), false);
+  // المفتوح أو غير المعروف لا يُحذف مهما كان قديمًا
+  assert.strictEqual(L.episodeExpired("basalEpisodes", { open: true, closedMs: NOW - 400 * DAY }, NOW), false);
+  assert.strictEqual(L.episodeExpired("basalEpisodes", { open: true, openedMs: NOW - 400 * DAY }, NOW), false);
+  assert.strictEqual(L.episodeExpired("basalEpisodes", { closedMs: NOW - 400 * DAY }, NOW), false);
+  // بلا وقت قفل صالح أو مجموعة غير معروفة أو وثيقة فارغة
+  for (const ep of [{ open: false }, { open: false, closedMs: "x" }, { open: false, closedMs: 0 }, null, undefined]) {
+    assert.strictEqual(L.episodeExpired("basalEpisodes", ep, NOW), false);
+  }
+  assert.strictEqual(L.episodeExpired("measurements", { open: false, closedMs: 1 }, NOW), false);
+});
+
+test("cleanupEpisodes: مجدولة يوميًا وتمر على المجموعتين وتسجل أعدادًا فقط", async () => {
+  const fs = require("node:fs");
+  const src = fs.readFileSync(require.resolve("../index.js"), "utf8");
+  assert.match(src, /exports\.cleanupEpisodes = onSchedule\(\s*\{ schedule: "30 0 \* \* \*"/);
+  assert.match(src, /purgeExpiredEpisodes\("severeEpisodes"/);
+  assert.match(src, /purgeExpiredEpisodes\("basalEpisodes"/);
+  assert.match(src, /where\("closedMs", "<", cutoff\)/);
+  assert.match(src, /logger\.info\("episodes cleanup", \{ severe, basal \}\)/);
+});

@@ -27,6 +27,21 @@ const BASAL_MAX_REMINDERS = 12;
 const BASAL_MAX_AGE_MS = 2 * 60 * 60e3;
 const BASAL_TZ = "Asia/Kuwait"; // لا يوجد توقيت محفوظ على الطفل بعد
 
+// مدة الاحتفاظ بسجلات الطوارئ المقفولة (للخادم فقط، معرّفات وأوقات بلا قيم قياس)
+const EPISODE_RETENTION_MS = Object.freeze({
+  severeEpisodes: 90 * 24 * 60 * 60e3,
+  basalEpisodes: 30 * 24 * 60 * 60e3,
+});
+
+/** هل سجل الطوارئ هذا مقفول وانتهت مدة الاحتفاظ به؟ المفتوح (أو ما لا نعرف حالته) لا يُحذف أبدًا */
+function episodeExpired(collectionName, ep, nowMs) {
+  const keep = EPISODE_RETENTION_MS[collectionName];
+  if (!keep || !ep || ep.open !== false) return false;
+  const closed = Number(ep.closedMs);
+  if (!Number.isFinite(closed) || closed <= 0) return false;
+  return nowMs - closed > keep;
+}
+
 // نصوص آمنة (لا أرقام ولا أسماء). نفس صياغة js/alerts.js
 const TEXT = Object.freeze({
   out: "تنبيه من أسيل: في قراءة جديدة خارج المدى. افتح المنصة للتفاصيل. للطوارئ 112.",
@@ -323,6 +338,7 @@ module.exports = {
   IN_RANGE, OUT_FRESH_MS, CAP_MS, TEXT,
   SEVERE_LOW_MMOL, SEVERE_REPEAT_MS, SEVERE_MAX_REMINDERS, SEVERE_MAX_AGE_MS,
   mmolOf, isSevereLow, closesSevere, severeStep,
+  EPISODE_RETENTION_MS, episodeExpired,
   BASAL_FIRST_MS, BASAL_REPEAT_MS, BASAL_MAX_REMINDERS, BASAL_MAX_AGE_MS, BASAL_TZ,
   cleanBasalTime, localDate, hhmmOf, LAB_INTERVALS, LAB_LEAD_DAYS, daysBetween, labCategoriesOf, latestLabDates, labQueryDates, labsDueToday, basalWindow, basalStep, shouldConfirmBasal,
   whenMs, recipientsOf, shouldAlertOut, capAllows, reviewKind,
