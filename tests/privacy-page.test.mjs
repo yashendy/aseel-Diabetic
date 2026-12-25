@@ -29,7 +29,7 @@ test('privacy page is Arabic RTL with the implemented deletion behavior', () => 
 test('final text: contact email present, no placeholders or draft banner', () => {
   const html = read('privacy.html');
   assert.match(html, /href="mailto:yashendy@gmail\.com">yashendy@gmail\.com<\/a>/);
-  assert.match(html, /آخر تحديث: 18 ديسمبر 2026/);
+  assert.match(html, /آخر تحديث: 26 ديسمبر 2026/);
   assert.doesNotMatch(html, /data-placeholder|class="placeholder"|مسودة للمراجعة/);
   // صياغة صادقة بلا مدة مخترعة لسجل التدقيق أو النسخ الاحتياطية
   assert.match(html, /لأغراض إثبات تنفيذ الحذف وسلامة النظام/);
@@ -78,4 +78,11 @@ test('privacy page linked from login, register, parent and doctor pages', () => 
   for (const page of ['index.html', 'register.html', 'parent.html', 'doctor-dashboard.html']) {
     assert.match(read(page), /href="privacy\.html">سياسة الخصوصية<\/a>/, page);
   }
+});
+
+test('الكوكيز والتخزين المحلي: لا كوكيز تتبع ولا إعلانات، والتخزين المحلي مذكور', () => {
+  const html = read('privacy.html');
+  assert.match(html, /الكوكيز والتخزين المحلي/);
+  assert.match(html, /لا تضع كوكيز تتبع ولا إعلانات/);
+  assert.match(html, /reCAPTCHA من Google قد/);
 });
