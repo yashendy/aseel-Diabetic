@@ -34,7 +34,7 @@ test('الغلاف اختياري: يظهر فقط مع cover=1 ولا يدخل 
 });
 
 test('صفحة التقارير: خيار مع غلاف يمرر cover=1 للطباعة والـ PDF فقط', () => {
-  const js = fs.readFileSync(new URL('../js/reports.js', import.meta.url), 'utf8');
+  const js = fs.readFileSync(new URL('../js/reports.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/reports-export.js', import.meta.url), 'utf8'); // exportPdf انتقلت إلى reports-export.js
   const html = fs.readFileSync(new URL('../reports.html', import.meta.url), 'utf8');
   assert.match(html, /id="withCover"/);
   assert.equal((js.match(/&cover=1/g) || []).length, 2);
@@ -44,7 +44,7 @@ test('صفحة التقارير: خيار مع غلاف يمرر cover=1 للط�
 
 test('الطبيب على الغلاف اختياري عبر coverDoc=1 ولا يظهر إلا مع الغلاف', () => {
   const pr = fs.readFileSync(new URL('../js/reports-print.js', import.meta.url), 'utf8');
-  const js = fs.readFileSync(new URL('../js/reports.js', import.meta.url), 'utf8');
+  const js = fs.readFileSync(new URL('../js/reports.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/reports-export.js', import.meta.url), 'utf8'); // exportPdf انتقلت إلى reports-export.js
   assert.match(pr, /params\.get\('coverDoc'\) === '1'/);
   assert.match(pr, /showDoctor && docName/);
   assert.match(js, /&coverDoc=1/);
