@@ -23,6 +23,8 @@ import {
 
 } from './food-utils.js';
 
+import { pickFoodImages } from './food-image.js?v=1';
+
 
 
 const $ = id => document.getElementById(id);
@@ -231,9 +233,7 @@ function cardHTML(f) {
 
   const p = f.per100 || {};
 
-  const url = safeUrl(f.image?.url) || safeUrl(f.image?.thumb) || safeUrl(f.imageUrl);
-
-  const thumb = safeUrl(f.image?.thumb);
+  const { src: url, fallback: thumb } = pickFoodImages(f);
 
   const img = url
 
