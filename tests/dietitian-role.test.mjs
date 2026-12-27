@@ -44,3 +44,16 @@ test('rules: الدور لا يمنح وصولاً لبيانات الأطفال
   const child = s.slice(s.indexOf('match /parents/'), s.indexOf('// 3) صور مكتبة الأغذية'));
   assert.doesNotMatch(child, /Dietitian/);
 });
+
+test('حذف حساب أخصائي التغذية: زر وحوار وملف واجهة، يظهر للأخصائي وحده، والخادم يقبل دوره', () => {
+  const h = read('../food-items.html');
+  assert.match(h, /id="btn-delete-account"[^>]*hidden/);
+  assert.match(h, /id="del-account-dialog"/);
+  assert.match(h, /food-items\.js\?v=10/);
+  const f = read('../js/food-items.js');
+  assert.match(f, /if \(isDietitian\) setupDietitianDelete\(\)/);
+  const d = read('../js/dietitian-delete.js');
+  assert.match(d, /'deleteDoctorAccount'/);
+  assert.match(d, /reauthenticateWithCredential/);
+  assert.match(read('../functions/delete-doctor-account.js'), /"dietitian", "dietitian-pending"/);
+});

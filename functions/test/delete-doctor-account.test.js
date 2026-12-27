@@ -188,3 +188,28 @@ test("resume after interruption completes (auth already gone tolerated)", async 
   assert.equal(r.counts.unlinkedChildren, 0);
   assert.ok(db.store.has("parents/fam1/children/k1/labs/l1"));
 });
+
+// ── أخصائي التغذية: نفس المسار، بلا أثر على أي طفل ──
+test("dietitian (approved or pending) can delete own account; children untouched", async () => {
+  for (const role of ["dietitian", "dietitian-pending"]) {
+    const db = fakeDb({
+      [`users/${UID}`]: { role, isApproved: role === "dietitian" },
+      "parents/fam1/children/k1": { name: "طفل 1", assignedDoctor: "other-doctor", sharingConsent: { doctor: true } },
+      "admin/global/foodItems/f1": { name: "صنف", updatedBy: UID },
+    });
+    const authAdmin = { deleted: [], deleteUser: async function (u) { this.deleted.push(u); } };
+    const out = await deleteDoctorAccount(deps(db, authAdmin), { uid: UID, authTime: NOW / 1000 - 60 });
+    assert.equal(out.deleted, true);
+    assert.deepEqual(authAdmin.deleted, [UID]);
+    assert.equal(db.store.has(`users/${UID}`), false);
+    assert.equal(out.counts.unlinkedChildren, 0);
+    assert.equal(db.store.get("parents/fam1/children/k1").assignedDoctor, "other-doctor");
+    assert.ok(db.store.has("admin/global/foodItems/f1"), "المكتبة العامة لا تُحذف");
+  }
+});
+test("admin and parent accounts are still refused", async () => {
+  for (const role of ["admin", "parent"]) {
+    const db = fakeDb({ [`users/${UID}`]: { role } });
+    await assert.rejects(deleteDoctorAccount(deps(db, { deleteUser: async () => {} }), { uid: UID, authTime: NOW / 1000 - 60 }), /غير متاح/);
+  }
+});

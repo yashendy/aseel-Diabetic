@@ -24,6 +24,7 @@ import {
 } from './food-utils.js';
 
 import { pickFoodImages } from './food-image.js?v=1';
+import { setupDietitianDelete } from './dietitian-delete.js?v=1';
 import { setupFoodHistory, openHistory } from './food-history.js?v=1';
 import { setupFoodImport, exportCSV, openImport, wireImport } from './food-import.js?v=1';
 import { setupFoodCategories, loadCustomCategories, refreshActiveCategories, renderCategorySelectors, openCategoriesManager, handleAddCustomCategory } from './food-categories.js?v=1';
@@ -94,6 +95,7 @@ onAuthStateChanged(auth, async (user) => {
     if (role !== 'admin' && !isDietitian) { alert('🚫 تم الرفض: هذه الصفحة مخصصة للإدارة وأخصائي التغذية المعتمد فقط.'); location.href = 'index.html'; return; }
     myRole = isDietitian ? 'dietitian' : 'admin';
     // أخصائي التغذية لا يرى روابط صفحات الإدارة الأخرى
+    if (isDietitian) setupDietitianDelete();
     if (isDietitian) document.querySelectorAll('.admin-nav a[href]:not([href^="food-items"])').forEach(a => { a.style.display = 'none'; });
 
   } catch (e) { console.error(e); alert('تعذر التحقق من الصلاحية.'); location.href = 'index.html'; return; }
