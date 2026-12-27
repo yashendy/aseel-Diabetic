@@ -1,6 +1,6 @@
 // tools/food-kind.mjs — يكتب حقل kind فقط للأصناف التي لا تحمله (المنطق في food-kind-plan.mjs).
 // الافتراضي تجربة جافة بلا كتابة.  node tools/food-kind.mjs sugar-kids-tracker [--apply]
-// يكتب kind وحده (updateMask=kind): لا updatedAt ولا أي قيمة غذائية ولا الصورة ولا التوثيق.
+// يكتب حقل kind وحده بقناع تحديث واحد، فلا يمس أي حقل آخر في الصنف.
 import { execSync } from 'node:child_process';
 
 const project = process.argv[2];
