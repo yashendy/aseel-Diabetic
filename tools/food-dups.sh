@@ -20,7 +20,10 @@ def v(f):
         if k=="nullValue": return None
         return x
 pats=sys.argv[3:]
-def norm(s): return re.sub(r"\s+"," ",re.sub(r"[ًٌٍَُِّْـ]","",s or "")).strip().replace("أ","ا").replace("إ","ا").replace("ة","ه").replace("ى","ي")
+def norm(s):
+    s=(s or "").lower()
+    for a,b in (("أ","ا"),("إ","ا"),("آ","ا"),("ى","ي"),("ة","ه")): s=s.replace(a,b)
+    return re.sub(r"[\W_]+"," ",s).strip()
 g=collections.defaultdict(list)
 for x in docs:
     f={k:v(b) for k,b in x["fields"].items()}; f["_id"]=x["name"].split("/")[-1]
