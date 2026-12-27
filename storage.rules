@@ -12,7 +12,7 @@ rules_version = '2';
 // =====================================================================
 // قواعد Storage لمنصة أسيل (مُحسّنة بدون تكرار استدعاءات Firestore)
 //  - مرفقات الطفل (الزيارات + التحاليل): الأسرة / الأدمن / الطبيب المعتمد المرتبط
-//  - صور الأغذية: قراءة لأي مسجّل، والرفع للأدمن فقط
+//  - صور الأغذية: قراءة لأي مسجّل، والرفع للأدمن وأخصائي التغذية المعتمد
 //  - أي مسار آخر مقفول افتراضياً
 // =====================================================================
 
@@ -38,6 +38,13 @@ service firebase.storage {
     function isApprovedDoctorDoc(u) {
       return u.get('role', '') == 'doctor'
         && u.get('isApproved', false) == true;
+    }
+
+    function isApprovedDietitian() {
+      return isSignedIn()
+        && hasUser(request.auth.uid)
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('role', '') == 'dietitian'
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('isApproved', false) == true;
     }
 
     function isApprovedDoctor() {
@@ -86,8 +93,8 @@ service firebase.storage {
     // 3) صور مكتبة الأغذية
     match /food-items/{allPaths=**} {
       allow read: if isSignedIn();
-      allow create, update: if isAdmin() && validUpload();
-      allow delete: if isAdmin();
+      allow create, update: if (isAdmin() || isApprovedDietitian()) && validUpload();
+      allow delete: if isAdmin() || isApprovedDietitian();
     }
   }
 }

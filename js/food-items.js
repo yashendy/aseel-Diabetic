@@ -46,6 +46,7 @@ const PAGE = 24;
 
 
 let me = null;
+let myRole = 'admin';
 
 let cache = [];
 
@@ -86,9 +87,14 @@ onAuthStateChanged(auth, async (user) => {
 
     const u = await getDoc(doc(db, 'users', user.uid));
 
-    const role = u.exists() ? u.data()?.role : null;
+    const ud = u.exists() ? u.data() : {};
+    const role = ud?.role || null;
+    const isDietitian = role === 'dietitian' && ud.isApproved === true;
 
-    if (role !== 'admin') { alert('🚫 تم الرفض: هذه الصفحة مخصصة للإدارة العليا فقط.'); location.href = 'index.html'; return; }
+    if (role !== 'admin' && !isDietitian) { alert('🚫 تم الرفض: هذه الصفحة مخصصة للإدارة وأخصائي التغذية المعتمد فقط.'); location.href = 'index.html'; return; }
+    myRole = isDietitian ? 'dietitian' : 'admin';
+    // أخصائي التغذية لا يرى روابط صفحات الإدارة الأخرى
+    if (isDietitian) document.querySelectorAll('.admin-nav a[href]:not([href^="food-items"])').forEach(a => { a.style.display = 'none'; });
 
   } catch (e) { console.error(e); alert('تعذر التحقق من الصلاحية.'); location.href = 'index.html'; return; }
 
@@ -630,7 +636,7 @@ async function bulk(kind) {
 
 function historyEntry(action, changed, before, after) {
 
-  return { at: serverTimestamp(), byUid: me.uid, byName: me.name, action, changed, before: before ?? null, after: after ?? null };
+  return { at: serverTimestamp(), byUid: me.uid, byName: me.name, byRole: myRole, action, changed, before: before ?? null, after: after ?? null };
 
 }
 

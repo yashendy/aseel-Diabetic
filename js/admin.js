@@ -104,7 +104,7 @@ function wireEvents() {
 /* 3. تحميل قواعد البيانات */
 async function loadLists() {
   $('loader').classList.remove('hidden');
-  await Promise.all([loadDoctors(), loadChildren(), loadFoodStats()]);
+  await Promise.all([loadDoctors(), loadChildren(), loadFoodStats(), loadDietitians()]);
   loadSuggestions();
   
   if ($('doctorsApproved')) $('doctorsApproved').textContent = ALL_DOCTORS_APPROVED.length;
@@ -208,6 +208,67 @@ async function loadDoctors() {
     console.error("Error loading doctors:", e);
   }
 }
+
+/* أخصائيو التغذية: دور مستقل يعتمده الأدمن (لا يدخل في قوائم الأطباء ولا في إسناد الأطفال) */
+async function loadDietitians() {
+  const tbody = $('dietitiansTbody');
+  if (!tbody) return;
+  try {
+    const snap = await getDocs(query(collection(db, 'users'), where('role', 'in', ['dietitian', 'dietitian-pending'])));
+    const rows = [];
+    snap.forEach(s => {
+      const d = s.data();
+      rows.push({ uid: s.id, name: d.displayName || d.name || 'أخصائي تغذية', email: d.email || '—', approved: d.role === 'dietitian' && d.isApproved === true, rejected: d.status === 'rejected' });
+    });
+    tbody.innerHTML = '';
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="4" class="u40925688">لا يوجد أخصائيو تغذية.</td></tr>'; return; }
+    rows.forEach(r => {
+      const tr = document.createElement('tr');
+      const badge = r.approved ? '<span class="badge ok">معتمد</span>' : (r.rejected ? '<span class="badge">مرفوض</span>' : '<span class="badge warn">جديد</span>');
+      tr.innerHTML = `
+        <td><div class="u043cdaec">${escapeHtml(r.name)}</div></td>
+        <td>${escapeHtml(r.email)}</td>
+        <td>${badge}</td>
+        <td class="u539b047e">
+          ${r.approved
+            ? '<button class="btn-sm btn-danger-outline u79b9b3bc" data-act="revoke">⛔ إلغاء الاعتماد</button>'
+            : '<button class="btn primary btn-sm" data-act="approve">✅ اعتماد</button> <button class="btn-sm btn-danger-outline u79b9b3bc" data-act="reject">❌ رفض</button>'}
+        </td>`;
+      // لا onclick مضمّن: بيانات المستخدم لا تدخل أبداً في سياق JavaScript
+      tr.querySelector('[data-act="approve"]')?.addEventListener('click', () => window.approveDietitian(r.uid, r.name));
+      tr.querySelector('[data-act="reject"]')?.addEventListener('click', () => window.setDietitianState(r.uid, r.name, 'reject'));
+      tr.querySelector('[data-act="revoke"]')?.addEventListener('click', () => window.setDietitianState(r.uid, r.name, 'revoke'));
+      tbody.appendChild(tr);
+    });
+  } catch (e) {
+    console.error('Error loading dietitians:', e);
+  }
+}
+
+window.approveDietitian = async function(uid, name) {
+  if (!confirm(`اعتماد "${name}" كأخصائي تغذية؟\nسيتمكن من تعديل مكتبة الأصناف مباشرة ومعالجة اقتراحات أولياء الأمور، ولن يرى أي بيانات أطفال.`)) return;
+  $('loader').classList.remove('hidden');
+  try {
+    await updateDoc(doc(db, 'users', uid), { role: 'dietitian', isApproved: true, status: 'approved', updatedAt: serverTimestamp() });
+    alert('تم الاعتماد بنجاح ✅');
+    await loadDietitians();
+  } catch (e) { console.error(e); alert('حدث خطأ: ' + e.message); }
+  finally { $('loader').classList.add('hidden'); }
+};
+
+window.setDietitianState = async function(uid, name, kind) {
+  const revoke = kind === 'revoke';
+  if (!confirm(revoke ? `إلغاء اعتماد "${name}"؟ لن يتمكن من تعديل المكتبة.` : `رفض طلب "${name}"؟`)) return;
+  $('loader').classList.remove('hidden');
+  try {
+    // الإلغاء يُرجع الدور إلى dietitian-pending حتى يسقط أي امتياز فوراً
+    await updateDoc(doc(db, 'users', uid), revoke
+      ? { role: 'dietitian-pending', isApproved: false, status: 'revoked', updatedAt: serverTimestamp() }
+      : { isApproved: false, status: 'rejected', updatedAt: serverTimestamp() });
+    await loadDietitians();
+  } catch (e) { console.error(e); alert('حدث خطأ: ' + e.message); }
+  finally { $('loader').classList.add('hidden'); }
+};
 
 /* جلب الأطفال وربطهم بالأطباء (مع دعم المسار المباشر كخطة بديلة لحصانة الصلاحيات) */
 async function loadChildren() {

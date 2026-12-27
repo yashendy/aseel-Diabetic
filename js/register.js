@@ -48,6 +48,8 @@ function roleToDest(role){
     case "admin": return "admin.html";
     case "doctor": return "doctor-dashboard.html"; // تم التعديل
     case "doctor-pending": return "pending.html";
+    case "dietitian": return "food-items.html";
+    case "dietitian-pending": return "pending.html";
     case "parent": return "parent.html"; // تم التعديل
     default: return "register.html"; 
   }
@@ -93,7 +95,7 @@ btnSignup?.addEventListener("click", async ()=>{
   if (!name) { show(signupErr, "أدخل الاسم."); return; }
   if (phone && !/^\+?\d{7,15}$/.test(phone)) { show(signupErr, "رقم الهاتف غير صحيح. اكتب أرقاماً فقط (من 7 إلى 15 رقماً)."); return; }
   if (acct === "parent" && !phone) { show(signupErr, "أدخل رقم الهاتف (يظهر في بطاقة الطوارئ للطفل)."); return; }
-  if (!["parent","doctor"].includes(acct)) { show(signupErr, "اختر نوع الحساب."); return; }
+  if (!["parent","doctor","dietitian"].includes(acct)) { show(signupErr, "اختر نوع الحساب."); return; }
   if (!document.getElementById("suConsent")?.checked) { show(signupErr, "لازم تضع علامة في خانة الإقرار عشان تكمل."); return; }
 
   // ✅ تفعيل وضع التحميل وإيقاف التوجيه التلقائي
@@ -106,7 +108,7 @@ btnSignup?.addEventListener("click", async ()=>{
       await updateProfile(auth.currentUser, { displayName: name });
     }
 
-    const role = (acct === "doctor") ? "doctor-pending" : "parent";
+    const role = (acct === "doctor") ? "doctor-pending" : (acct === "dietitian") ? "dietitian-pending" : "parent";
 
     // إنشاء وثيقة المستخدم في قاعدة البيانات
     await setDoc(doc(db, "users", cred.user.uid), {

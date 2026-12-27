@@ -50,6 +50,20 @@ service cloud.firestore {
         && userData(uid).get('isApproved', false) == true;
     }
 
+    // أخصائي تغذية معتمد: دوره dietitian وتم اعتماده من الإدارة. يدير مكتبة الأصناف فقط
+    // (لا وصول لبيانات الأطفال ولا للمستخدمين ولا للإعدادات الأخرى).
+    function isApprovedDietitian() {
+      return isSignedIn()
+        && hasUser(request.auth.uid)
+        && userData(request.auth.uid).get('role', '') == 'dietitian'
+        && userData(request.auth.uid).get('isApproved', false) == true;
+    }
+
+    // من يحق له تحرير مكتبة الأصناف
+    function isFoodEditor() {
+      return isAdmin() || isApprovedDietitian();
+    }
+
     // ───────────── الموافقة وربط الطبيب ─────────────
     // موافقة صريحة (opt-in): تُعتبر مفعّلة فقط إذا كانت true أو {doctor: true}. الغياب = لا مشاركة.
     function consentActive(child) {
@@ -581,7 +595,7 @@ service cloud.firestore {
 
       allow create: if isAdmin() || (
         isOwner(userId)
-        && request.resource.data.get('role', 'parent') in ['parent', 'doctor-pending']
+        && request.resource.data.get('role', 'parent') in ['parent', 'doctor-pending', 'dietitian-pending']
         && request.resource.data.get('isApproved', false) == false
         && !('status' in request.resource.data)
       );
@@ -618,27 +632,28 @@ service cloud.firestore {
     // ═════════════ 2) مكتبة الأغذية وإعدادات المنظومة ═════════════
     match /admin/global/foodItems/{itemId} {
       allow read: if isSignedIn();
-      allow write: if isAdmin();
+      allow write: if isFoodEditor();
     }
 
-    // سجل تعديلات الصنف (يكشف هوية الأدمن): للأدمن فقط
+    // سجل تعديلات الصنف (يكشف هوية المحرِّر): للأدمن وأخصائي التغذية المعتمد فقط
     match /admin/global/foodItems/{itemId}/history/{histId} {
-      allow read, write: if isAdmin();
+      allow read, write: if isFoodEditor();
     }
 
     // أي مجموعة فرعية أخرى تحت الصنف: نفس السلوك السابق
     match /admin/global/foodItems/{itemId}/{sub}/{docId=**} {
       allow read: if isSignedIn() && sub != 'history';
-      allow write: if isAdmin();
+      allow write: if isFoodEditor();
     }
 
     match /admin/global/settings/{docId} {
       allow read: if (isSignedIn() && docId != 'ai') || isAdmin();
-      allow write: if isAdmin();
+      // أخصائي التغذية يدير تصنيفات الأصناف المخصّصة فقط، لا أي إعداد آخر
+      allow write: if isAdmin() || (docId == 'categories' && isApprovedDietitian());
     }
 
     match /admin/global/foodRequests/{reqId} {
-      allow read: if isAdmin();
+      allow read: if isFoodEditor();
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly([
              'name', 'category', 'notes', 'per100', 'status',
@@ -654,7 +669,11 @@ service cloud.firestore {
         && request.resource.data.get('notes', '').size() <= 500
         && request.resource.data.get('per100', {}) is map
         && request.resource.data.get('per100', {}).size() <= 12;
-      allow update, delete: if isAdmin();
+      // أخصائي التغذية يعالج الاقتراح (قبول/رفض) ولا يعدّل محتواه
+      allow update: if isAdmin() || (isApprovedDietitian()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'adminNote', 'resolvedBy', 'resolvedAt', 'resultFoodId']));
+      allow delete: if isAdmin();
     }
 
     // ═════════════ اقتراحات المساعد للإدارة (إضافة 30 نوفمبر 2026) ═════════════
