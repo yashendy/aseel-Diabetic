@@ -33,7 +33,7 @@ do {
   pageToken = j.nextPageToken || '';
 } while (pageToken);
 
-const norm = (s) => String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}]+/g, ' ').trim();
+const norm = (s) => String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) ? null : Number(v);
 const active = foods.filter((f) => f.isActive !== false);
 const pct = (n, d = active.length) => `${n} (${d ? Math.round(n * 100 / d) : 0}%)`;
