@@ -57,6 +57,7 @@
       <span id="admin-name">جاري التحميل...</span>
 
       <button id="btn-logout" class="btn danger sm">خروج</button>
+      <button id="btn-delete-account" class="btn sm hidden" type="button">حذف حسابي</button>
 
     </div>
 
@@ -466,6 +467,26 @@
 
 
 
+  <!-- ============ حذف حساب أخصائي التغذية (يظهر له وحده) ============ -->
+  <dialog id="del-account-dialog" class="dialog small">
+    <div class="dialog-header">
+      <h3>⚠️ حذف الحساب نهائيًا</h3>
+      <button id="del-account-x" class="icon-btn" type="button" title="إغلاق">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p>ستُحذف بيانات حسابك وحساب تسجيل الدخول نفسه نهائيًا ولا يمكن التراجع. الأصناف التي عدّلتها تبقى في المكتبة كما هي.</p>
+      <label class="field"><span>اكتب «حذف حسابي نهائيًا» للتأكيد</span>
+        <input id="del-account-phrase" type="text" autocomplete="off"></label>
+      <label class="field"><span>أعد إدخال كلمة السر</span>
+        <input id="del-account-pass" type="password" autocomplete="current-password"></label>
+      <div id="del-account-msg" class="hidden"></div>
+      <div class="dialog-footer">
+        <button id="del-account-confirm" class="btn danger" type="button" disabled>حذف الحساب نهائيًا</button>
+        <button id="del-account-cancel" class="btn" type="button">إلغاء</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- ============ استيراد CSV ============ -->
 
   <dialog id="imp-dialog" class="dialog">
@@ -584,7 +605,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="./js/food-items.js?v=9"></script>
+  <script type="module" src="./js/food-items.js?v=10"></script>
 
 </body>
 

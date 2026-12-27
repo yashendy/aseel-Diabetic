@@ -15,7 +15,10 @@
  * حذف الحساب. لا حذف لأي قياس/تحليل/زيارة داخل سجل طفل هنا إطلاقًا.
  *
  * الملكية: uid من الطالب نفسه فقط، بلا معامل من العميل. الحساب يجب أن
- * يكون طبيبًا (doctor أو doctor-pending)؛ غيره مرفوض. إعادة مصادقة
+ * يكون طبيبًا (doctor أو doctor-pending) أو أخصائي تغذية (dietitian أو
+ * dietitian-pending)؛ غيره مرفوض. خطوات الربط بالأطفال لا تجد شيئًا لأخصائي
+ * التغذية فتمرّ بلا أثر؛ ما كتبه في مكتبة الأصناف يبقى (createdBy/updatedBy
+ * وسجل التعديل) لأن المكتبة عامة. إعادة مصادقة
  * حديثة إلزامية: auth_time خلال 10 دقائق.
  *
  * اعتماد فهارس: استعلاما collection-group على children.assignedDoctor
@@ -71,7 +74,7 @@ async function deleteDoctorAccount(deps, { uid, authTime }) {
   const userSnap = await db.doc(`users/${uid}`).get();
   if (userSnap.exists) {
     const role = normalizedRole(userSnap.data() || {});
-    if (role !== "doctor" && role !== "doctor-pending") {
+    if (!["doctor", "doctor-pending", "dietitian", "dietitian-pending"].includes(role)) {
       throw new DeleteChildError("permission-denied", "حذف هذا النوع من الحسابات غير متاح من هنا.");
     }
   } else if (!(await jobRef.get()).exists
