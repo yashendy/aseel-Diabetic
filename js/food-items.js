@@ -211,6 +211,10 @@ function getFiltered() {
 
     if (st === 'unverified' && (arch || f.verified === true)) return false;
 
+    if (st === 'no-allergens' && (arch || Array.isArray(f.allergens))) return false;
+
+    if (st === 'no-tags' && (arch || (Array.isArray(f.tags) && f.tags.length))) return false;
+
     if (st === 'hypo' && (arch || !isHypo(f))) return false;
 
     if (st === 'recipe' && (arch || f.kind !== 'recipe')) return false;
