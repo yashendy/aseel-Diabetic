@@ -32,7 +32,17 @@ head -20 "$W/todo.tsv" | while IFS=$'\t' read -r ID PATHX; do gsutil -q stat "gs
 [ "$APPLY" = 1 ] || { echo "DRY RUN only. Nothing written."; exit 0; }
 head -n "$LIMIT" "$W/todo.tsv" | while IFS=$'\t' read -r ID PATHX; do
   gsutil -q cp "gs://$B/$PATHX" "$W/orig"
-  convert "$W/orig" -auto-orient -resize 300x300 -strip -quality 78 "$W/thumb.jpg"
+  python3 - "$W/orig" "$W/thumb.jpg" <<'PYT'
+import sys
+from PIL import Image, ImageOps
+im=ImageOps.exif_transpose(Image.open(sys.argv[1]))
+if im.mode in ("RGBA","LA","P"):
+    im=im.convert("RGBA"); bg=Image.new("RGB",im.size,(255,255,255)); bg.paste(im,mask=im.split()[-1]); im=bg
+else:
+    im=im.convert("RGB")
+im.thumbnail((300,300))
+im.save(sys.argv[2],"JPEG",quality=78,optimize=True)
+PYT
   TK=$(python3 -c 'import uuid;print(uuid.uuid4())'); TP="food-items/$ID/thumb.jpg"
   gsutil -q -h "Content-Type:image/jpeg" -h "x-goog-meta-firebaseStorageDownloadTokens:$TK" cp "$W/thumb.jpg" "gs://$B/$TP"
   URL="https://firebasestorage.googleapis.com/v0/b/$B/o/food-items%2F$ID%2Fthumb.jpg?alt=media&token=$TK"
