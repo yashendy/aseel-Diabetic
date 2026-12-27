@@ -1,6 +1,7 @@
 // tools/food-gi-plan.mjs — قائمة أصناف بلا GI مصنّفة (قراءة فقط، لا كتابة أبدًا).
 // الاستخدام (Cloud Shell): node tools/food-gi-plan.mjs sugar-kids-tracker [candidates|excluded|composite]
 // التصنيف: مستبعد = كارب أقل من 3 جم/100 جم (GI بلا معنى) | مركّب = وصفة أو وجبة مطبوخة (لا يُقدَّر له GI) | مرشّح = يُبحث له عن تطابق واضح في مرجع GI.
+import { execSync } from 'node:child_process';
 
 const project = process.argv[2];
 if (!project) { console.error('usage: node tools/food-gi-plan.mjs <projectId>'); process.exit(1); }
