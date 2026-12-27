@@ -3,7 +3,7 @@
 set -euo pipefail
 P="${PROJECT:-sugar-kids-tracker}"; TOKEN=$(gcloud auth print-access-token)
 DOC="https://firestore.googleapis.com/v1/projects/$P/databases/(default)/documents/admin/global/foodItems"
-python3 - "$TOKEN" "$DOC" <<'PY'
+python3 - "$TOKEN" "$DOC" "$@" <<'PY'
 import sys,json,urllib.request,re,collections
 tok,doc=sys.argv[1],sys.argv[2]; pg=""; docs=[]
 while True:
@@ -19,13 +19,14 @@ def v(f):
         if k in("integerValue","doubleValue"): return float(x)
         if k=="nullValue": return None
         return x
+pats=sys.argv[3:]
 def norm(s): return re.sub(r"\s+"," ",re.sub(r"[ًٌٍَُِّْـ]","",s or "")).strip().replace("أ","ا").replace("إ","ا").replace("ة","ه").replace("ى","ي")
 g=collections.defaultdict(list)
 for x in docs:
     f={k:v(b) for k,b in x["fields"].items()}; f["_id"]=x["name"].split("/")[-1]
     g[norm(f.get("name") or f.get("nameAr") or "")].append(f)
 for n,l in g.items():
-    if len(l)>1 and n:
+    if (pats and any(norm(q) in n for q in pats)) or (not pats and len(l)>1 and n):
         print("=== ",n)
         for f in l:
             nu=f.get("nutrition") or f.get("per100") or {}
