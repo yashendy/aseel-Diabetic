@@ -24,6 +24,7 @@ import {
 } from './food-utils.js';
 
 import { pickFoodImages } from './food-image.js?v=1';
+import { verifyBlockers } from './food-verify.js?v=1';
 import { setupFoodHistory, openHistory } from './food-history.js?v=1';
 import { setupFoodImport, exportCSV, openImport, wireImport } from './food-import.js?v=1';
 import { setupFoodCategories, loadCustomCategories, refreshActiveCategories, renderCategorySelectors, openCategoriesManager, handleAddCustomCategory } from './food-categories.js?v=1';
@@ -596,7 +597,15 @@ async function bulk(kind) {
 
   const ids = [...selected]; if (!ids.length) { toast('حدد أصنافاً أولاً'); return; }
 
-  if (kind === 'verify' && !confirm(`توثيق ${ids.length} صنف؟ تأكد أنك راجعت قيمها فعلاً.`)) return;
+  let verifyIds = ids;
+  if (kind === 'verify') {
+    // لا يُوثَّق صنف ناقص الحقول: يُستبعد ويُذكر عددهم
+    const ready = ids.filter(id => { const f = cache.find(x => x.id === id); return f && verifyBlockers(f).length === 0; });
+    const skipped = ids.length - ready.length;
+    if (!ready.length) { alert(`لا يمكن توثيق الأصناف المحددة (${skipped}): حقولها ناقصة (القيم أو kind أو مسببات الحساسية أو الوحدات). أكملها أولاً من نافذة التعديل.`); return; }
+    if (!confirm(`توثيق ${ready.length} صنف؟ تأكد أنك راجعت قيمها فعلاً.` + (skipped ? `\n\nسيُستبعد ${skipped} صنف ناقص الحقول.` : ''))) return;
+    verifyIds = ready;
+  }
 
   if (kind === 'archive' && !confirm(`أرشفة ${ids.length} صنف؟`)) return;
 
@@ -604,11 +613,11 @@ async function bulk(kind) {
 
     try {
 
-      for (let i = 0; i < ids.length; i += 200) {
+      for (let i = 0; i < verifyIds.length; i += 200) {
 
         const batch = writeBatch(db);
 
-        ids.slice(i, i + 200).forEach(id => {
+        verifyIds.slice(i, i + 200).forEach(id => {
 
           const ref = doc(FOODS, id);
 
@@ -951,6 +960,18 @@ function collectForm() {
 
 
 // ---------- التحقق الحي ----------
+// خانة «تمت مراجعة القيم» لا تُفعَّل ما دام الصنف ناقص الحقول (إلا إن كان موثّقاً أصلاً)
+function syncVerifyBox(f) {
+  const box = $('verified'), hint = $('verify-hint');
+  if (!box || !hint) return;
+  const already = editing?.existing?.verified === true;
+  const blockers = already ? [] : verifyBlockers(f);
+  box.disabled = blockers.length > 0;
+  if (blockers.length) box.checked = false;
+  hint.textContent = blockers.length ? 'لا يمكن التوثيق قبل استكمال: ' + blockers.join(' · ') : '';
+  hint.classList.toggle('hidden', !blockers.length);
+}
+
 
 let vTimer = null;
 
@@ -989,6 +1010,8 @@ function runValidation() {
   showValidation(touched ? errors : [], touched ? warnings : []);
 
 
+
+  syncVerifyBox(f);
 
   const p = f.per100;
 
@@ -1185,6 +1208,8 @@ async function onSave(e) {
   }
 
   if (editing.kind === 'recipe' && editing.ingredients.length === 0) errors.push('أضف مكوناً واحداً على الأقل للوصفة.');
+
+  if (f.verified && editing.existing?.verified !== true) verifyBlockers(f).forEach(b => errors.push('لا يمكن التوثيق: ' + b));
 
   showValidation(errors, warnings);
 
