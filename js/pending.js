@@ -19,6 +19,7 @@ onAuthStateChanged(auth, (u)=>{
   onSnapshot(doc(db,'users',u.uid), (s)=>{
     const d = s.exists()? s.data() : {};
     if(d.role==='doctor' && d.isApproved===true){ location.href='doctor-dashboard.html'; return; }
+    if(d.role==='dietitian' && d.isApproved===true){ location.href='food-items.html'; return; }
     if(d.status==='rejected') document.getElementById('hint').textContent='تم رفض الطلب. يمكنك تعديل بياناتك وإعادة الإرسال.';
   }, (err)=>{ console.warn('pending listener', err && err.code); });
 });

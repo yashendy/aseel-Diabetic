@@ -8,7 +8,8 @@ const ROUTES = {
   parent:  'parent.html',
   doctor:  'doctor-dashboard.html',
   admin:   'admin.html',
-  pending: 'pending.html'
+  pending: 'pending.html',
+  dietitian: 'food-items.html'
 };
 
 /* عناصر الواجهة */
@@ -39,7 +40,8 @@ async function route(uid){
   const role = String(await getRole(uid)).trim().toLowerCase();
   if (role === 'admin')          { location.href = ROUTES.admin;   return; }
   if (role === 'doctor')         { location.href = ROUTES.doctor;  return; }
-  if (role === 'doctor-pending') { location.href = ROUTES.pending; return; }
+  if (role === 'doctor-pending' || role === 'dietitian-pending') { location.href = ROUTES.pending; return; }
+  if (role === 'dietitian')      { location.href = ROUTES.dietitian; return; }
   location.href = ROUTES.parent;
 }
 
