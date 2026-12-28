@@ -21,3 +21,9 @@ test('no inline event handlers remain', () => {
     assert.doesNotMatch(readFileSync(p, 'utf8'), /\son(click|change|input|submit)=/, p);
   }
 });
+
+test('no inline event-handler attributes inside JS template strings (CSP blocks them)', () => {
+  for (const f of readdirSync('js').filter(f => f.endsWith('.js'))) {
+    assert.doesNotMatch(readFileSync(`js/${f}`, 'utf8'), /<[a-z][^>]*\son(error|load|click|change|input|submit)=/i, f);
+  }
+});

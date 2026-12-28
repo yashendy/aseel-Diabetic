@@ -23,7 +23,7 @@ import { csvCell } from './csv-safe.js';
 import { buildReportPayload, describeRequest } from './food-report.js?v=2';
 import { setupMealAiChef, initMealAiChef } from './meals-ai-chef.js?v=2';
 import { setupMealsDose, calculateBolus, updateSplitBolusCalculations, resetManualDose } from './meals-dose.js?v=1';
-import { setupMealsLibrary, fetchFoodLibrary, renderLibrary, toggleFavorite, addItemToMeal, itemMacros, renderMealTable, updateMealTotals } from './meals-library.js?v=2';
+import { setupMealsLibrary, fetchFoodLibrary, renderLibrary, toggleFavorite, addItemToMeal, itemMacros, renderMealTable, updateMealTotals } from './meals-library.js?v=3';
 import { setupMealsLogs, autoFetchPreMeasurement, loadTodayMeals, deleteMeal } from './meals-logs.js?v=1';
 import { setupMealsSave, initMealSave } from './meals-save.js?v=1';
 
@@ -782,6 +782,12 @@ function setupEvents() {
   // أحداث بطاقات الأطعمة والوجبات الجاهزة
 
   if (els.itemsGrid) {
+
+    // بديل onerror المضمّن (يحجبه CSP): حدث error لا يفور فنلتقطه في مرحلة الالتقاط
+    els.itemsGrid.addEventListener('error', e => {
+      const img = e.target;
+      if (img && img.tagName === 'IMG' && img.src !== SAFE_PLACEHOLDER) img.src = SAFE_PLACEHOLDER;
+    }, true);
 
     els.itemsGrid.onclick = async e => {
 

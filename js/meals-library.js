@@ -394,7 +394,7 @@ function libCardHtml(f) {
   return `
       <div class="food-lib-item" data-id="${esc(f.id)}">
         <button class="fav-btn ${isFav ? 'is-fav' : ''}" type="button" data-act="toggle-fav" title="${isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}">${isFav ? '★' : '☆'}</button>
-        <div class="food-img-col"><img src="${esc(imgUrl)}" onerror="this.src='${SAFE_PLACEHOLDER}';" alt="${esc(f.name)}" loading="lazy"></div>
+        <div class="food-img-col"><img src="${esc(imgUrl)}" alt="${esc(f.name)}" loading="lazy"></div>
         <div class="details">
           <div class="food-title">${esc(f.name)}</div>
           ${sel}
