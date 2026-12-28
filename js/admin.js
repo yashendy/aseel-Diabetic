@@ -220,6 +220,11 @@ async function loadDietitians() {
       const d = s.data();
       rows.push({ uid: s.id, name: d.displayName || d.name || 'أخصائي تغذية', email: d.email || '—', approved: d.role === 'dietitian' && d.isApproved === true, rejected: d.status === 'rejected' });
     });
+    const apprN = rows.filter(r => r.approved).length;
+    // المرفوض لا يُحسب «بانتظار»
+    const pendN = rows.filter(r => !r.approved && !r.rejected).length;
+    if ($('dietitiansApproved')) $('dietitiansApproved').textContent = apprN;
+    if ($('dietitiansPending')) $('dietitiansPending').textContent = pendN;
     tbody.innerHTML = '';
     if (!rows.length) { tbody.innerHTML = '<tr><td colspan="4" class="u40925688">لا يوجد أخصائيو تغذية.</td></tr>'; return; }
     rows.forEach(r => {
