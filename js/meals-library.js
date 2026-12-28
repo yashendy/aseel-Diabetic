@@ -405,7 +405,7 @@ function libCardHtml(f) {
             <div class="m-box"><span class="m-val" data-k="fat">${libNum(mm.fat)}${mm.fat === null ? '' : 'g'}</span><span class="m-lbl">دهون</span></div>
             <div class="m-box"><span class="m-val u2a4cda41" data-k="kcal">${libNum(mm.kcal, 0)}</span><span class="m-lbl">kcal</span></div>
           </div>
-          <div class="lib-gi-row">${giHtml}</div>
+          <div class="lib-gi-row">${giHtml} <button class="btn ghost sm" type="button" data-act="report-food" title="بلّغ عن خطأ في هذا الصنف">🚩 بلّغ عن خطأ</button></div>
         </div>
         <button class="btn primary sm add-btn" data-act="add">${rescue ? 'اختيار للرفع' : 'إضافة'}</button>
       </div>`;

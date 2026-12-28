@@ -50,6 +50,6 @@ test('كل مفاتيح sharedCtx المستخدمة في الأقسام معر�
 
 test('food-items.html يحمّل food-items.js (الإصدار الجديد) فقط', () => {
   const html = read('../food-items.html');
-  assert.match(html, /food-items\.js\?v=12/);
+  assert.match(html, /food-items\.js\?v=13/);
   assert.doesNotMatch(html, /food-(history|import|categories)\.js/);
 });

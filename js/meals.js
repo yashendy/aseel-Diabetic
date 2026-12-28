@@ -20,9 +20,10 @@ import {
 } from './dose-engine.js?v=2';
 
 import { csvCell } from './csv-safe.js';
+import { buildReportPayload } from './food-report.js?v=1';
 import { setupMealAiChef, initMealAiChef } from './meals-ai-chef.js?v=2';
 import { setupMealsDose, calculateBolus, updateSplitBolusCalculations, resetManualDose } from './meals-dose.js?v=1';
-import { setupMealsLibrary, fetchFoodLibrary, renderLibrary, toggleFavorite, addItemToMeal, itemMacros, renderMealTable, updateMealTotals } from './meals-library.js?v=1';
+import { setupMealsLibrary, fetchFoodLibrary, renderLibrary, toggleFavorite, addItemToMeal, itemMacros, renderMealTable, updateMealTotals } from './meals-library.js?v=2';
 import { setupMealsLogs, autoFetchPreMeasurement, loadTodayMeals, deleteMeal } from './meals-logs.js?v=1';
 import { setupMealsSave, initMealSave } from './meals-save.js?v=1';
 
@@ -798,6 +799,8 @@ function setupEvents() {
 
         addItemToMeal(id);
 
+      } else if (btn.dataset.act === 'report-food') {
+        openFoodReport(id);
       } else if (btn.dataset.act === 'toggle-fav') {
 
         await toggleFavorite(id);
@@ -972,6 +975,46 @@ function setupEvents() {
 
     }
 
+  }
+
+  // نافذة بلاغ عن خطأ في صنف موجود (تذهب لنفس لوحة الطلبات عند الأدمن وأخصائي التغذية)
+  const reportDlg = $('foodReportDialog');
+  const reportForm = $('foodReportForm');
+  let reportFood = null;
+  function openFoodReport(foodId) {
+    const f = state.globalFoods.find(x => x.id === foodId);
+    if (!f || !reportDlg) return;
+    reportFood = f;
+    reportForm.reset();
+    $('reportFoodName').textContent = f.name;
+    reportDlg.showModal();
+  }
+  if (reportDlg && reportForm) {
+    if ($('closeReportDialog')) $('closeReportDialog').onclick = () => reportDlg.close();
+    if ($('cancelReportBtn')) $('cancelReportBtn').onclick = () => reportDlg.close();
+    reportForm.onsubmit = async e => {
+      e.preventDefault();
+      const btn = $('submitReportBtn');
+      btn.disabled = true;
+      try {
+        const payload = buildReportPayload({
+          food: reportFood,
+          reason: $('reportReason').value,
+          note: $('reportNotes').value,
+          user: auth.currentUser,
+          childId: state.childId,
+          now: serverTimestamp()
+        });
+        await addDoc(collection(db, 'admin', 'global', 'foodRequests'), payload);
+        alert('تم إرسال البلاغ ✅\nسيراجعه أخصائي التغذية والإدارة.');
+        reportDlg.close();
+      } catch (err) {
+        console.error(err);
+        alert('تعذر إرسال البلاغ: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
   }
 
   // نافذة طلب إضافة صنف جديد من الأسرة للأدمن

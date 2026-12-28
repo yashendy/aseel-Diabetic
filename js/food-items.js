@@ -27,6 +27,7 @@ import { pickFoodImages } from './food-image.js?v=1';
 import { setupDietitianDelete } from './dietitian-delete.js?v=1';
 import { verifyBlockers } from './food-verify.js?v=1';
 import { setupFoodHistory, openHistory } from './food-history.js?v=1';
+import { REPORT_REASONS } from './food-report.js?v=1';
 import { setupFoodImport, exportCSV, openImport, wireImport } from './food-import.js?v=1';
 import { setupFoodCategories, loadCustomCategories, refreshActiveCategories, renderCategorySelectors, openCategoriesManager, handleAddCustomCategory } from './food-categories.js?v=1';
 
@@ -355,6 +356,21 @@ function renderRequests() {
 
     const p = r.per100 || {};
 
+    if (r.type === 'report') {
+      return `
+    <div class="req-item" data-id="${esc(r.id)}">
+      <div class="info">
+        <b>🚩 بلاغ: ${esc(r.name)}</b>
+        <div class="meta">السبب: ${esc(REPORT_REASONS[r.reason] || r.reason || '—')}</div>
+        <div class="meta">من: ${esc(r.requestedByName || 'مستخدم')} • ${esc(r.createdAt?.toDate ? r.createdAt.toDate().toLocaleDateString('ar-EG') : '')}</div>
+        ${r.notes ? `<div class="meta">📝 ${esc(r.notes)}</div>` : ''}
+      </div>
+      <div class="actions">
+        <button class="btn ghost sm" data-act="req-open-food">✏️ فتح الصنف</button>
+        <button class="btn primary sm" data-act="req-resolve">✔ تمت المعالجة</button>
+      </div>
+    </div>`;
+    }
     const hasMacros = ['carbs_g', 'fiber_g', 'protein_g', 'fat_g'].some(k => p[k] !== undefined && p[k] !== null && p[k] !== '');
 
     return `
@@ -498,6 +514,8 @@ function wire() {
     if (btn.dataset.act === 'req-approve') openEditor(null, { prefill: { name: r.name, per100: r.per100 || {}, barcode: ((String(r.notes || '').match(/الباركود:\s*(\d{8,14})/) || [])[1]) || '' }, req: { id: r.id } });
 
     if (btn.dataset.act === 'req-reject') rejectRequest(r);
+    if (btn.dataset.act === 'req-open-food') { if (r.foodId) openEditor(r.foodId); }
+    if (btn.dataset.act === 'req-resolve') resolveReport(r);
 
   });
 
@@ -656,6 +674,15 @@ function historyEntry(action, changed, before, after) {
 }
 
 
+
+async function resolveReport(r) {
+  const note = prompt(`ملاحظة عن معالجة بلاغ "${r.name}" (اختياري):`, '');
+  if (note === null) return;
+  try {
+    await updateDoc(doc(REQS, r.id), { status: 'resolved', adminNote: note || '', resolvedBy: me.uid, resolvedAt: serverTimestamp() });
+    toast('تم إغلاق البلاغ');
+  } catch (e) { console.error(e); alert('تعذر التنفيذ: ' + e.message); }
+}
 
 async function rejectRequest(r) {
 
