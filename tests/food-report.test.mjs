@@ -87,3 +87,27 @@ test('wiring: my-reports button, dialog and own-uid query', () => {
   const rules = rd('../firestore.rules');
   assert.match(rules, /resource\.data\.requestedByUid == request\.auth\.uid/);
 });
+
+import { orderRequests, splitVisible } from '../js/food-report.js';
+const mk = (done, ms) => ({ done, ms, title: String(ms) });
+
+test('orderRequests: قيد المراجعة أولاً ثم الأحدث', () => {
+  const o = orderRequests([mk(true, 30), mk(false, 10), mk(true, 50), mk(false, 20)]);
+  assert.deepEqual(o.map(r => r.ms), [20, 10, 50, 30]);
+});
+
+test('splitVisible: أحدث 5 فقط ولا يُخفي قيد المراجعة', () => {
+  const many = orderRequests(Array.from({ length: 8 }, (_, i) => mk(true, i)));
+  const a = splitVisible(many);
+  assert.equal(a.shown.length, 5);
+  assert.equal(a.hidden.length, 3);
+  const pend = orderRequests(Array.from({ length: 7 }, (_, i) => mk(false, i)));
+  assert.equal(splitVisible(pend).shown.length, 7);
+  assert.equal(splitVisible(pend).hidden.length, 0);
+});
+
+test('بلاغاتي: الواجهة تستخدم الترتيب والعرض الجزئي', () => {
+  const src = rd('../js/meals.js');
+  assert.match(src, /orderRequests\(/);
+  assert.match(src, /splitVisible\(rows\)/);
+});

@@ -45,3 +45,17 @@ export function describeRequest(r) {
     ms: r?.createdAt?.toMillis ? r.createdAt.toMillis() : 0
   };
 }
+
+// ترتيب «بلاغاتي»: ما هو قيد المراجعة أولاً (ولي الأمر ينتظر ردّه)، ثم الأحدث
+export function orderRequests(rows) {
+  return [...rows].sort((a, b) => (a.done === b.done ? b.ms - a.ms : (a.done ? 1 : -1)));
+}
+
+export const RECENT_LIMIT = 5;
+
+// يعرض أحدث `limit` عنصراً، ولا يُخفي أبداً أي عنصر قيد المراجعة
+export function splitVisible(ordered, limit = RECENT_LIMIT) {
+  const pending = ordered.filter(r => !r.done).length;
+  const n = Math.max(limit, pending);
+  return { shown: ordered.slice(0, n), hidden: ordered.slice(n) };
+}
