@@ -6,7 +6,7 @@ import { db } from './firebase-config.js';
 import { stamp } from './caregiver.js?v=3';
 import { doc, setDoc, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { round, whenFromParts, mealOfSlot, SLOT_ORDER, isMealDoc, glucoseFields, validateGlucoseEntry } from './dose-engine.js?v=2';
-import { itemMacros } from './meals-library.js?v=1';
+import { itemMacros } from './meals-library.js?v=2';
 import { latestByWhen, loadTodayMeals } from './meals-logs.js?v=1';
 
 let addHoursToTimeStr, PRE_TO_POST_SLOT, state, els, measColl, loadIOB;

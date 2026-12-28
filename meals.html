@@ -416,6 +416,38 @@
     </form>
   </dialog>
 
+  <!-- نافذة بلاغ عن خطأ في صنف موجود -->
+  <dialog id="foodReportDialog" class="dialog ud6fe6f48">
+    <form id="foodReportForm" method="dialog" class="u1f3ec8e6">
+      <div class="ud4d70c89">
+        <h3 class="uf3558042">🚩 بلّغ عن خطأ في صنف</h3>
+        <button type="button" id="closeReportDialog" class="uc1f04955">✕</button>
+      </div>
+      <p class="ud113d58e">الصنف: <b id="reportFoodName"></b></p>
+
+      <div class="field u53463d6d">
+        <label class="u2026714c">إيه المشكلة؟ <span class="ua7ceb264">*</span></label>
+        <select id="reportReason" class="input" required>
+          <option value="wrong-value">قيمة غذائية غلط</option>
+          <option value="no-gi">مؤشر GI ناقص أو غلط</option>
+          <option value="allergens">المسببات غلط أو ناقصة</option>
+          <option value="image">الصورة غلط</option>
+          <option value="other">شيء آخر</option>
+        </select>
+      </div>
+
+      <div class="field u5534b3b3">
+        <label class="u2026714c">تفاصيل (اختياري)</label>
+        <textarea id="reportNotes" class="input" rows="3" maxlength="500" placeholder="مثال: الملصق على العبوة مكتوب عليه 18 جم كارب"></textarea>
+      </div>
+
+      <div class="u2756a118">
+        <button type="button" id="cancelReportBtn" class="btn gray sm">إلغاء</button>
+        <button type="submit" id="submitReportBtn" class="btn primary sm ud3b60f07">إرسال البلاغ</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- نافذة حاسبة ميزان المطبخ وطرح وزن الطبق (Tare) -->
   <dialog id="tareDialog" class="dialog u54694a59">
     <div class="u1f3ec8e6">
@@ -503,7 +535,7 @@
   </div>
 
   <div id="loader" class="loader"><div class="spinner"></div></div>
-  <script type="module" src="js/meals.js?v=2026.12.24c"></script>
+  <script type="module" src="js/meals.js?v=2026.12.28a"></script>
 <script type="module" src="js/meals-scan.js?v=8"></script>
 </body>
 </html>
