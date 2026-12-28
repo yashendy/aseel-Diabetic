@@ -3,6 +3,7 @@
 // نُقل حرفيًا من js/meals.js (القسم المقابل) بلا تغيير في المنطق.
 // الفرق الوحيد: ما كان يعتمد على متغيرات meals.js (state, els, ...) يصله الآن من setupMealsDose(ctx) الذي يستدعيه meals.js قبل أي استخدام.
 import { esc, round, calcBolus, roundToStep } from './dose-engine.js?v=2';
+import { mealVerification } from './dose-gate.js?v=1';
 
 let fmt, state, els;
 export function setupMealsDose(ctx) { ({ fmt, state, els } = ctx); }
@@ -16,6 +17,13 @@ export function setupMealsDose(ctx) { ({ fmt, state, els } = ctx); }
 export function calculateBolus() {
 
   const t = state.therapy; if (!t) return;
+
+  // بوابة التوثيق: صنف غير موثّق في الوجبة = لا ملء تلقائي لخانة الجرعة
+  const gate = mealVerification(state.mealItems);
+
+  state.mealVerification = gate;
+
+  if (gate.hasUnverified) renderDoseGate(gate); else hideDoseGate();
 
   if (state.manualDoseDirty) return;
 
@@ -127,6 +135,25 @@ export function calculateBolus() {
 
   }
 
+  if (gate.hasUnverified) {
+
+    // لا نملأ الجرعة من قيم غير موثّقة: نمسح ما حسبته الحاسبة ونترك الخانة للمستخدم
+    state.finalDoseVal = 0;
+
+    if (els.doseCarbs) els.doseCarbs.value = '';
+
+    if (els.doseCorrection) { els.doseCorrection.value = ''; els.doseCorrection.parentElement.style.display = 'none'; }
+
+    if (els.doseFinalInput) { els.doseFinalInput.value = ''; els.doseFinalInput.style.borderColor = '#fca5a5'; els.doseFinalInput.style.color = 'var(--danger)'; }
+
+    if (els.doseDetailsStr) els.doseDetailsStr.style.display = 'none';
+
+    if (els.splitBolusBox) els.splitBolusBox.classList.add('hidden');
+
+    if (els.splitDetailsArea) els.splitDetailsArea.classList.add('hidden');
+
+  }
+
 }
 
 export function updateSplitBolusCalculations() {
@@ -162,3 +189,39 @@ export function updateSplitBolusCalculations() {
 }
 
 export const resetManualDose = () => { state.manualDoseDirty = false; calculateBolus(); };
+
+// ===== تنبيه بوابة التوثيق فوق خانة الجرعة =====
+
+function renderDoseGate(gate) {
+
+  const box = els.doseGateWarn; if (!box) return;
+
+  box.textContent = '';
+
+  const head = document.createElement('strong');
+
+  head.textContent = '⚠️ لن تُملأ خانة الجرعة تلقائيًا: في الوجبة أصناف غير موثّقة';
+
+  const why = document.createElement('div');
+
+  why.textContent = 'القيم الغذائية لهذه الأصناف لم تُراجَع بعد، فوقفت الحاسبة الملء التلقائي للجرعة. راجع القيم مع ملصق العبوة أو الطبيب، أو أدخل الجرعة بنفسك بعد المراجعة.';
+
+  const ul = document.createElement('ul');
+
+  gate.unverified.forEach(n => { const li = document.createElement('li'); li.textContent = n; ul.appendChild(li); });
+
+  box.append(head, why, ul);
+
+  box.classList.remove('hidden');
+
+}
+
+function hideDoseGate() {
+
+  const box = els.doseGateWarn; if (!box) return;
+
+  box.classList.add('hidden');
+
+  box.textContent = '';
+
+}
