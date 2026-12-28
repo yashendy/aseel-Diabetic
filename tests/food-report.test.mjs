@@ -53,3 +53,37 @@ test('wiring: card button, dialog, submit path, admin actions', () => {
   assert.match(fi, /req-resolve/);
   assert.match(fi, /status: 'resolved'/);
 });
+
+import { describeRequest, REQUEST_STATUS } from '../js/food-report.js';
+
+test('describeRequest: pending report', () => {
+  const d = describeRequest({ type: 'report', name: 'أرز', reason: 'no-gi', status: 'pending' });
+  assert.equal(d.kind, 'بلاغ');
+  assert.equal(d.status, REQUEST_STATUS.pending);
+  assert.equal(d.done, false);
+  assert.equal(d.reason, REPORT_REASONS['no-gi']);
+});
+
+test('describeRequest: resolved with admin note, add request without type', () => {
+  const r = describeRequest({ name: 'بسكويت', status: 'rejected', adminNote: 'مكرر' });
+  assert.equal(r.kind, 'طلب إضافة');
+  assert.equal(r.done, true);
+  assert.equal(r.note, 'مكرر');
+  assert.equal(r.reason, '');
+  assert.equal(describeRequest({ type: 'report', name: 'x', reason: 'other', status: 'resolved' }).status, REQUEST_STATUS.resolved);
+});
+
+test('describeRequest: unknown status falls back to pending text, ms from createdAt', () => {
+  assert.equal(describeRequest({ name: 'x', status: 'weird' }).status, REQUEST_STATUS.pending);
+  assert.equal(describeRequest({ name: 'x', createdAt: { toMillis: () => 5 } }).ms, 5);
+});
+
+test('wiring: my-reports button, dialog and own-uid query', () => {
+  const html = rd('../meals.html');
+  assert.ok(html.includes('id="btnOpenMyReports"') && html.includes('id="myReportsDialog"') && html.includes('id="myReportsList"'));
+  const m = rd('../js/meals.js');
+  assert.match(m, /where\('requestedByUid', '==', auth\.currentUser\.uid\)/);
+  assert.match(m, /describeRequest\(/);
+  const rules = rd('../firestore.rules');
+  assert.match(rules, /resource\.data\.requestedByUid == request\.auth\.uid/);
+});

@@ -24,3 +24,24 @@ export function buildReportPayload({ food, reason, note, user, childId, now }) {
     createdAt: now
   };
 }
+
+// عرض طلب/بلاغ ولي الأمر في شاشة «بلاغاتي» (دالة نقية قابلة للاختبار)
+export const REQUEST_STATUS = {
+  pending: 'قيد المراجعة',
+  resolved: 'تمت المعالجة',
+  approved: 'تمت الإضافة للمكتبة',
+  rejected: 'لم يُقبل'
+};
+
+export function describeRequest(r) {
+  const isReport = r && r.type === 'report';
+  return {
+    kind: isReport ? 'بلاغ' : 'طلب إضافة',
+    title: String(r?.name || ''),
+    reason: isReport ? (REPORT_REASONS[r.reason] || '') : '',
+    status: REQUEST_STATUS[r?.status] || REQUEST_STATUS.pending,
+    done: !!r && r.status !== 'pending' && !!r.status,
+    note: String(r?.adminNote || ''),
+    ms: r?.createdAt?.toMillis ? r.createdAt.toMillis() : 0
+  };
+}

@@ -20,7 +20,7 @@ import {
 } from './dose-engine.js?v=2';
 
 import { csvCell } from './csv-safe.js';
-import { buildReportPayload } from './food-report.js?v=1';
+import { buildReportPayload, describeRequest } from './food-report.js?v=2';
 import { setupMealAiChef, initMealAiChef } from './meals-ai-chef.js?v=2';
 import { setupMealsDose, calculateBolus, updateSplitBolusCalculations, resetManualDose } from './meals-dose.js?v=1';
 import { setupMealsLibrary, fetchFoodLibrary, renderLibrary, toggleFavorite, addItemToMeal, itemMacros, renderMealTable, updateMealTotals } from './meals-library.js?v=2';
@@ -1015,6 +1015,39 @@ function setupEvents() {
         btn.disabled = false;
       }
     };
+  }
+
+  // بلاغاتي: ولي الأمر يرى بلاغاته وطلباته وحالتها وملاحظة الإدارة (قراءة طلباته هو فقط)
+  const myRepDlg = $('myReportsDialog');
+  if ($('btnOpenMyReports') && myRepDlg) {
+    $('btnOpenMyReports').onclick = async () => {
+      const box = $('myReportsList');
+      box.textContent = 'جاري التحميل…';
+      myRepDlg.showModal();
+      try {
+        const snap = await getDocs(query(collection(db, 'admin', 'global', 'foodRequests'), where('requestedByUid', '==', auth.currentUser.uid)));
+        const rows = snap.docs.map(d => describeRequest(d.data())).sort((a, b) => b.ms - a.ms);
+        box.textContent = '';
+        if (!rows.length) { box.textContent = 'لا توجد بلاغات أو طلبات بعد.'; return; }
+        for (const r of rows) {
+          const item = document.createElement('div');
+          item.style.cssText = 'padding:10px 0;border-bottom:1px solid #e2e8f0';
+          const t = document.createElement('b');
+          t.textContent = `${r.kind}: ${r.title}`;
+          const st = document.createElement('span');
+          st.textContent = r.status;
+          st.style.cssText = 'margin-inline-start:8px;font-size:12px;padding:2px 8px;border-radius:999px;background:' + (r.done ? '#dcfce7' : '#fef3c7');
+          item.append(t, st);
+          if (r.reason) { const d = document.createElement('div'); d.className = 'muted tiny'; d.textContent = 'السبب: ' + r.reason; item.append(d); }
+          if (r.note) { const d = document.createElement('div'); d.className = 'muted tiny'; d.textContent = '💬 ملاحظة الإدارة: ' + r.note; item.append(d); }
+          box.append(item);
+        }
+      } catch (e) {
+        console.error(e);
+        box.textContent = 'تعذر تحميل البلاغات: ' + e.message;
+      }
+    };
+    if ($('closeMyReports')) $('closeMyReports').onclick = () => myRepDlg.close();
   }
 
   // نافذة طلب إضافة صنف جديد من الأسرة للأدمن

@@ -64,9 +64,11 @@ test('dietitian cannot write other settings (ai) nor read the ai doc', async () 
 });
 
 // ---- اقتراحات أولياء الأمور
-test('dietitian reads food requests; parent and pending dietitian do not', async () => {
+test('dietitian reads food requests; only the requester (not others or pending dietitian) otherwise', async () => {
   await assertSucceeds(as(env, DIET).doc('admin/global/foodRequests/r1').get());
-  await assertFails(as(env, PARENT).doc('admin/global/foodRequests/r1').get());
+  // صاحب الطلب يقرأ طلبه (شاشة «بلاغاتي»)، لكن غيره لا
+  await assertSucceeds(as(env, PARENT).doc('admin/global/foodRequests/r1').get());
+  await assertFails(as(env, 'someoneElse').doc('admin/global/foodRequests/r1').get());
   await assertFails(as(env, DIET_PENDING).doc('admin/global/foodRequests/r1').get());
 });
 test('dietitian resolves a request but cannot edit its content or delete it', async () => {
