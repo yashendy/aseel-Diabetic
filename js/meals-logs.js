@@ -5,7 +5,7 @@
 import { auth } from './firebase-config.js';
 import { doc, getDoc, updateDoc, deleteField, getDocs, query, where, deleteDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { esc, round, localDateStr, toDateObj, convert, isMealDoc, glucoseMgdl } from './dose-engine.js?v=2';
-import { calculateBolus, resetManualDose } from './meals-dose.js?v=1';
+import { calculateBolus, resetManualDose } from './meals-dose.js?v=2';
 
 let addHoursToTimeStr, PRE_TO_POST_SLOT, state, els, measColl, showLoader, getSlotLabel, updateDietProgress, loadIOB;
 export function setupMealsLogs(ctx) { ({ addHoursToTimeStr, PRE_TO_POST_SLOT, state, els, measColl, showLoader, getSlotLabel, updateDietProgress, loadIOB } = ctx); }
