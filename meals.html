@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://images.openfoodfacts.org; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://world.openfoodfacts.org wss://*.firebaseio.com; frame-src https://www.google.com https://www.recaptcha.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>حاسبة الوجبات ومطبخ أسيل</title>
-  <link rel="stylesheet" href="css/meals.css?v=2026.11.25a">
+  <link rel="stylesheet" href="css/meals.css?v=2026.12.28a">
   <link rel="icon" href="favicon.ico">
   <link rel="stylesheet" href="css/meals-inline.css" />
   
@@ -201,6 +201,8 @@
         </div>
       </div>
  
+      <div id="doseGateWarn" class="dose-gate-warn hidden" role="alert" aria-live="polite"></div>
+
       <div class="calc-row">
         <div class="field u777f9d14">
           <div class="result-box u659bd30c" id="resultBox"></div>
