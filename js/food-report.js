@@ -24,3 +24,38 @@ export function buildReportPayload({ food, reason, note, user, childId, now }) {
     createdAt: now
   };
 }
+
+// عرض طلب/بلاغ ولي الأمر في شاشة «بلاغاتي» (دالة نقية قابلة للاختبار)
+export const REQUEST_STATUS = {
+  pending: 'قيد المراجعة',
+  resolved: 'تمت المعالجة',
+  approved: 'تمت الإضافة للمكتبة',
+  rejected: 'لم يُقبل'
+};
+
+export function describeRequest(r) {
+  const isReport = r && r.type === 'report';
+  return {
+    kind: isReport ? 'بلاغ' : 'طلب إضافة',
+    title: String(r?.name || ''),
+    reason: isReport ? (REPORT_REASONS[r.reason] || '') : '',
+    status: REQUEST_STATUS[r?.status] || REQUEST_STATUS.pending,
+    done: !!r && r.status !== 'pending' && !!r.status,
+    note: String(r?.adminNote || ''),
+    ms: r?.createdAt?.toMillis ? r.createdAt.toMillis() : 0
+  };
+}
+
+// ترتيب «بلاغاتي»: ما هو قيد المراجعة أولاً (ولي الأمر ينتظر ردّه)، ثم الأحدث
+export function orderRequests(rows) {
+  return [...rows].sort((a, b) => (a.done === b.done ? b.ms - a.ms : (a.done ? 1 : -1)));
+}
+
+export const RECENT_LIMIT = 5;
+
+// يعرض أحدث `limit` عنصراً، ولا يُخفي أبداً أي عنصر قيد المراجعة
+export function splitVisible(ordered, limit = RECENT_LIMIT) {
+  const pending = ordered.filter(r => !r.done).length;
+  const n = Math.max(limit, pending);
+  return { shown: ordered.slice(0, n), hidden: ordered.slice(n) };
+}

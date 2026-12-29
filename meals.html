@@ -362,7 +362,8 @@
           <button id="btnOpenRequestModal" class="lib-tab req-tab" type="button">➕ طلب صنف</button>
         </div>
 
-        <div class="ua30dda69"><button type="button" id="btnScanBarcode" class="btn secondary sm">📷 مسح باركود</button><span id="scanInfo" class="tiny muted"></span></div>
+        <div class="ua30dda69"><button type="button" id="btnScanBarcode" class="btn secondary sm">📷 مسح باركود</button>
+          <button type="button" id="btnOpenMyReports" class="btn secondary sm">📋 بلاغاتي وطلباتي</button><span id="scanInfo" class="tiny muted"></span></div>
         <div id="scanBox" class="u6deb775e"><video id="scanVideo" playsinline muted class="ua691ff75"></video><div class="ue6fa5008"><input id="scanManual" class="input uda5cd676" inputmode="numeric" placeholder="أو اكتب رقم الباركود"><button type="button" id="scanGo" class="btn sm">بحث</button><button type="button" id="scanStop" class="btn secondary sm">إغلاق</button></div></div>
         <input id="searchBox" class="input uadae4590" type="search" placeholder="ابحث بالاسم أو الفئة أو الوسوم (يتجاهل الهمزات)..." />
         <div id="loadingLibrary" class="u12d61e7d">جاري جلب الأصناف...</div>
@@ -414,6 +415,17 @@
         <button type="submit" id="submitReqBtn" class="btn primary sm ud3b60f07">إرسال الطلب للأدمن</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- نافذة بلاغاتي وطلباتي: حالة كل بلاغ/طلب وملاحظة الإدارة -->
+  <dialog id="myReportsDialog" class="dialog ud6fe6f48">
+    <div class="u1f3ec8e6">
+      <div class="ud4d70c89">
+        <h3 class="uf3558042">📋 بلاغاتي وطلباتي</h3>
+        <button type="button" id="closeMyReports" class="uc1f04955">✕</button>
+      </div>
+      <div id="myReportsList"></div>
+    </div>
   </dialog>
 
   <!-- نافذة بلاغ عن خطأ في صنف موجود -->
@@ -535,7 +547,7 @@
   </div>
 
   <div id="loader" class="loader"><div class="spinner"></div></div>
-  <script type="module" src="js/meals.js?v=2026.12.28a"></script>
+  <script type="module" src="js/meals.js?v=2026.12.28e"></script>
 <script type="module" src="js/meals-scan.js?v=8"></script>
 </body>
 </html>

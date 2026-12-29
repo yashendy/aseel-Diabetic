@@ -53,3 +53,61 @@ test('wiring: card button, dialog, submit path, admin actions', () => {
   assert.match(fi, /req-resolve/);
   assert.match(fi, /status: 'resolved'/);
 });
+
+import { describeRequest, REQUEST_STATUS } from '../js/food-report.js';
+
+test('describeRequest: pending report', () => {
+  const d = describeRequest({ type: 'report', name: 'أرز', reason: 'no-gi', status: 'pending' });
+  assert.equal(d.kind, 'بلاغ');
+  assert.equal(d.status, REQUEST_STATUS.pending);
+  assert.equal(d.done, false);
+  assert.equal(d.reason, REPORT_REASONS['no-gi']);
+});
+
+test('describeRequest: resolved with admin note, add request without type', () => {
+  const r = describeRequest({ name: 'بسكويت', status: 'rejected', adminNote: 'مكرر' });
+  assert.equal(r.kind, 'طلب إضافة');
+  assert.equal(r.done, true);
+  assert.equal(r.note, 'مكرر');
+  assert.equal(r.reason, '');
+  assert.equal(describeRequest({ type: 'report', name: 'x', reason: 'other', status: 'resolved' }).status, REQUEST_STATUS.resolved);
+});
+
+test('describeRequest: unknown status falls back to pending text, ms from createdAt', () => {
+  assert.equal(describeRequest({ name: 'x', status: 'weird' }).status, REQUEST_STATUS.pending);
+  assert.equal(describeRequest({ name: 'x', createdAt: { toMillis: () => 5 } }).ms, 5);
+});
+
+test('wiring: my-reports button, dialog and own-uid query', () => {
+  const html = rd('../meals.html');
+  assert.ok(html.includes('id="btnOpenMyReports"') && html.includes('id="myReportsDialog"') && html.includes('id="myReportsList"'));
+  const m = rd('../js/meals.js');
+  assert.match(m, /where\('requestedByUid', '==', auth\.currentUser\.uid\)/);
+  assert.match(m, /describeRequest\(/);
+  const rules = rd('../firestore.rules');
+  assert.match(rules, /resource\.data\.requestedByUid == request\.auth\.uid/);
+});
+
+import { orderRequests, splitVisible } from '../js/food-report.js';
+const mk = (done, ms) => ({ done, ms, title: String(ms) });
+
+test('orderRequests: قيد المراجعة أولاً ثم الأحدث', () => {
+  const o = orderRequests([mk(true, 30), mk(false, 10), mk(true, 50), mk(false, 20)]);
+  assert.deepEqual(o.map(r => r.ms), [20, 10, 50, 30]);
+});
+
+test('splitVisible: أحدث 5 فقط ولا يُخفي قيد المراجعة', () => {
+  const many = orderRequests(Array.from({ length: 8 }, (_, i) => mk(true, i)));
+  const a = splitVisible(many);
+  assert.equal(a.shown.length, 5);
+  assert.equal(a.hidden.length, 3);
+  const pend = orderRequests(Array.from({ length: 7 }, (_, i) => mk(false, i)));
+  assert.equal(splitVisible(pend).shown.length, 7);
+  assert.equal(splitVisible(pend).hidden.length, 0);
+});
+
+test('بلاغاتي: الواجهة تستخدم الترتيب والعرض الجزئي', () => {
+  const src = rd('../js/meals.js');
+  assert.match(src, /orderRequests\(/);
+  assert.match(src, /splitVisible\(rows\)/);
+});

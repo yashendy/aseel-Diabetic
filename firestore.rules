@@ -653,7 +653,9 @@ service cloud.firestore {
     }
 
     match /admin/global/foodRequests/{reqId} {
-      allow read: if isFoodEditor();
+      // المحرّرون يقرؤون الكل؛ مقدّم الطلب يقرأ طلباته/بلاغاته هو فقط (شاشة «بلاغاتي»)
+      allow read: if isFoodEditor()
+        || (isSignedIn() && resource.data.requestedByUid == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly([
              'name', 'category', 'notes', 'per100', 'status',

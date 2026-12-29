@@ -49,7 +49,7 @@ test('حذف حساب أخصائي التغذية: زر وحوار وملف وا
   const h = read('../food-items.html');
   assert.match(h, /id="btn-delete-account"[^>]*hidden/);
   assert.match(h, /id="del-account-dialog"/);
-  assert.match(h, /food-items\.js\?v=13/);
+  assert.match(h, /food-items\.js\?v=14/);
   const f = read('../js/food-items.js');
   assert.match(f, /if \(isDietitian\) setupDietitianDelete\(\)/);
   const d = read('../js/dietitian-delete.js');

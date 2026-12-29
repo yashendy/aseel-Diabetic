@@ -20,10 +20,10 @@ import {
 } from './dose-engine.js?v=2';
 
 import { csvCell } from './csv-safe.js';
-import { buildReportPayload } from './food-report.js?v=1';
+import { buildReportPayload, describeRequest, orderRequests, splitVisible } from './food-report.js?v=3';
 import { setupMealAiChef, initMealAiChef } from './meals-ai-chef.js?v=2';
 import { setupMealsDose, calculateBolus, updateSplitBolusCalculations, resetManualDose } from './meals-dose.js?v=1';
-import { setupMealsLibrary, fetchFoodLibrary, renderLibrary, toggleFavorite, addItemToMeal, itemMacros, renderMealTable, updateMealTotals } from './meals-library.js?v=2';
+import { setupMealsLibrary, fetchFoodLibrary, renderLibrary, toggleFavorite, addItemToMeal, itemMacros, renderMealTable, updateMealTotals } from './meals-library.js?v=3';
 import { setupMealsLogs, autoFetchPreMeasurement, loadTodayMeals, deleteMeal } from './meals-logs.js?v=1';
 import { setupMealsSave, initMealSave } from './meals-save.js?v=1';
 
@@ -783,6 +783,12 @@ function setupEvents() {
 
   if (els.itemsGrid) {
 
+    // بديل onerror المضمّن (يحجبه CSP): حدث error لا يفور فنلتقطه في مرحلة الالتقاط
+    els.itemsGrid.addEventListener('error', e => {
+      const img = e.target;
+      if (img && img.tagName === 'IMG' && img.src !== SAFE_PLACEHOLDER) img.src = SAFE_PLACEHOLDER;
+    }, true);
+
     els.itemsGrid.onclick = async e => {
 
       const btn = e.target.closest('button[data-act]');
@@ -1015,6 +1021,60 @@ function setupEvents() {
         btn.disabled = false;
       }
     };
+  }
+
+  // بلاغاتي: ولي الأمر يرى بلاغاته وطلباته وحالتها وملاحظة الإدارة (قراءة طلباته هو فقط)
+  const myRepDlg = $('myReportsDialog');
+  if ($('btnOpenMyReports') && myRepDlg) {
+    $('btnOpenMyReports').onclick = async () => {
+      const box = $('myReportsList');
+      box.textContent = 'جاري التحميل…';
+      myRepDlg.showModal();
+      try {
+        const snap = await getDocs(query(collection(db, 'admin', 'global', 'foodRequests'), where('requestedByUid', '==', auth.currentUser.uid)));
+        const rows = orderRequests(snap.docs.map(d => describeRequest(d.data())));
+        box.textContent = '';
+        box.style.cssText = 'max-height:60vh;overflow-y:auto';
+        if (!rows.length) { box.textContent = 'لا توجد بلاغات أو طلبات بعد.'; return; }
+        const chip = r => {
+          const st = document.createElement('span');
+          st.textContent = r.status;
+          st.style.cssText = 'margin-inline-start:8px;font-size:12px;padding:2px 8px;border-radius:999px;background:' + (r.done ? '#dcfce7' : '#fef3c7');
+          return st;
+        };
+        const line = (cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; return d; };
+        const render = r => {
+          // قيد المراجعة: مفتوح بالتفاصيل. المنتهي: سطر واحد يُفتح بالضغط (علامة 💬 إن وُجدت ملاحظة)
+          const el = document.createElement(r.done ? 'details' : 'div');
+          el.style.cssText = 'padding:10px 0;border-bottom:1px solid #e2e8f0';
+          const head = document.createElement(r.done ? 'summary' : 'div');
+          if (r.done) head.style.cursor = 'pointer';
+          const t = document.createElement('b');
+          t.textContent = `${r.kind}: ${r.title}`;
+          head.append(t, chip(r));
+          if (r.done && r.note) head.append(document.createTextNode(' 💬'));
+          el.append(head);
+          if (r.reason) el.append(line('muted tiny', 'السبب: ' + r.reason));
+          if (r.note) el.append(line('muted tiny', '💬 ملاحظة الإدارة: ' + r.note));
+          return el;
+        };
+        const { shown, hidden } = splitVisible(rows);
+        shown.forEach(r => box.append(render(r)));
+        if (hidden.length) {
+          const more = document.createElement('button');
+          more.type = 'button';
+          more.className = 'btn ghost sm';
+          more.style.marginTop = '8px';
+          more.textContent = `عرض الأقدم (${hidden.length})`;
+          more.onclick = () => { hidden.forEach(r => box.insertBefore(render(r), more)); more.remove(); };
+          box.append(more);
+        }
+      } catch (e) {
+        console.error(e);
+        box.textContent = 'تعذر تحميل البلاغات: ' + e.message;
+      }
+    };
+    if ($('closeMyReports')) $('closeMyReports').onclick = () => myRepDlg.close();
   }
 
   // نافذة طلب إضافة صنف جديد من الأسرة للأدمن

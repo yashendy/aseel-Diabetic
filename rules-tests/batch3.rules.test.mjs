@@ -37,3 +37,24 @@ test('foodRequests: add request cannot carry foodId or reason', async () => {
 });
 test('foodRequests: explicit type add ok', async () => { await assertSucceeds(col().add(req({ type: 'add' }))); });
 test('foodRequests report: extra key rejected', async () => { await assertFails(col().add(rep({ extra: 1 }))); });
+
+// ── «بلاغاتي»: مقدّم الطلب يقرأ طلباته فقط ──
+import { STRANGER, DOC } from './helpers.mjs';
+test('foodRequests read: owner can read own requests by uid query', async () => {
+  await assertSucceeds(col().add(rep()));
+  await assertSucceeds(as(env, PARENT).collection('admin/global/foodRequests').where('requestedByUid', '==', PARENT).get());
+});
+test('foodRequests read: other user cannot read someone else query', async () => {
+  await assertFails(as(env, STRANGER).collection('admin/global/foodRequests').where('requestedByUid', '==', PARENT).get());
+});
+test('foodRequests read: unfiltered list denied for plain parent', async () => {
+  await assertFails(as(env, PARENT).collection('admin/global/foodRequests').get());
+});
+test('foodRequests read: owner can get own doc, stranger cannot', async () => {
+  const ref = await col().add(rep());
+  await assertSucceeds(as(env, PARENT).doc(ref.path).get());
+  await assertFails(as(env, STRANGER).doc(ref.path).get());
+});
+test('foodRequests read: a doctor has no read access', async () => {
+  await assertFails(as(env, DOC).collection('admin/global/foodRequests').get());
+});
