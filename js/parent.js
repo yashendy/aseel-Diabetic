@@ -189,7 +189,7 @@ function render() {
     card.className = 'kid-card';
     card.innerHTML = `
       <div class="kc-head">
-        <div class="avatar" style="background:${avatarColor(idx)}">${esc((cName||'?').charAt(0))}</div>
+        <div class="avatar av-${idx % 5}">${esc((cName||'?').charAt(0))}</div>
         <div class="kc-info">
           <h3>${esc(cName)}</h3>
           <span class="kc-meta">${cGender} • ${calcAge(cDob)} سنة</span><br>

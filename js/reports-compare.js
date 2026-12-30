@@ -72,10 +72,10 @@ export function buildAI(list, unit) {
     <div class="u3d028b3c">الملاحظة الاسترشادية</div>
     <div class="ue50a9bdc">التصنيف</div>
   ` + patterns.map(p => `
-    <div style="font-weight:bold; color:${COLORS[p.cls] || '#334155'}">${esc(p.title)}</div>
+    <div class="patt-name" data-c="${COLORS[p.cls] || '#334155'}">${esc(p.title)}</div>
     <div class="ub84c7dfa">${esc(p.desc)}</div>
     <div class="u8bd3df8b">${esc(p.rec)}</div>
-    <div style="font-size:13px; font-weight:bold; color:${COLORS[p.cls] || '#334155'}">${esc(p.badge)}</div>
+    <div class="patt-conf" data-c="${COLORS[p.cls] || '#334155'}">${esc(p.badge)}</div>
   `).join('');
 }
 
