@@ -27,3 +27,23 @@ test('no inline event-handler attributes inside JS template strings (CSP blocks 
     assert.doesNotMatch(readFileSync(`js/${f}`, 'utf8'), /<[a-z][^>]*\son(error|load|click|change|input|submit)=/i, f);
   }
 });
+
+test('style-src has no unsafe-inline on any page', () => {
+  for (const p of pages) {
+    const m = readFileSync(p, 'utf8').match(/Content-Security-Policy" content="([^"]+)"/);
+    assert.doesNotMatch(m[1], /style-src[^;]*'unsafe-inline'/, p);
+  }
+});
+
+test('no inline style attributes in html or in JS templates (CSP blocks them)', () => {
+  for (const p of pages) assert.doesNotMatch(readFileSync(p, 'utf8'), /\sstyle=["']/, p);
+  for (const f of readdirSync('js').filter(f => f.endsWith('.js'))) {
+    assert.doesNotMatch(readFileSync(`js/${f}`, 'utf8'), /<[a-z][^>]*\sstyle=["']/i, f);
+  }
+});
+
+test('no script injects a <style> element (blocked without unsafe-inline); use a linked css file', () => {
+  for (const f of readdirSync('js').filter(f => f.endsWith('.js'))) {
+    assert.doesNotMatch(readFileSync(`js/${f}`, 'utf8'), /createElement\(['"]style['"]\)/, f);
+  }
+});

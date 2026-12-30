@@ -735,7 +735,7 @@ async function loadHistory(uid, childId, childName){
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${fmt(when)}</td>
-      <td style="font-weight: bold; color: ${v?.hba1c?.value >= 7 ? '#ef4444' : '#15803d'}">${v?.hba1c?.value!=null ? Number(v.hba1c.value).toFixed(1)+'%' : '—'}</td>
+      <td class="hba1c-val ${v?.hba1c?.value >= 7 ? 'hba1c-high' : 'hba1c-ok'}">${v?.hba1c?.value!=null ? Number(v.hba1c.value).toFixed(1)+'%' : '—'}</td>
       <td>${esc(v?.hba1c?.note ?? '—')}</td>
       <td class="ucdd8ca06">
         <div class="row u95f7f0d8">
