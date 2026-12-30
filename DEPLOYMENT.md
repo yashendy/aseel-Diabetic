@@ -135,3 +135,9 @@ npx -y firebase-tools@latest deploy --only hosting --project aseel-staging
 - يتبع خيار "مواعيد المراجعة والزيارة والتحاليل" (`review`) وساعات الهدوء. الطبيب والأدمن لا يستلمان.
 - فهارس: استثناءات حقل collection-group على `visits.followUpDate` و`labs.date` (في `firestore.indexes.json`)، تحتاج دقائق للبناء بعد النشر.
 - النشر على التجربة: `firebase deploy --only firestore:indexes,functions:notifyVisitsAndLabsDue --project aseel-staging`. **النصان يحتاجان مراجعة الدكتور قبل الإنتاج.** 
+
+## المكتبات الخارجية وسياسة الأمان (CSP)
+- كل صفحة تحمل `Content-Security-Policy` في وسم `<meta>`: السكربتات من الموقع نفسه ومن Firebase/Google (gstatic وrecaptcha) فقط، والأنماط من الموقع وخطوط Google فقط، **بلا `unsafe-inline`** للسكربت أو الأنماط.
+- مكتبات الواجهة (Chart.js وjsPDF وautotable وJsBarcode وqrcodejs وbidi-js وxlsx وhtml2pdf) **تُخدَّم من مجلد `vendor/`** بإصدارات مثبتة وقيمة `integrity`، ولا يُحمَّل شيء من أي CDN. التفاصيل وطريقة التحديث في `vendor/README.md`.
+- ممنوع إضافة `style="..."` أو `onclick="..."` أو حقن عنصر `<style>` من الجافاسكريبت؛ استخدمي صنفاً في ملف CSS. اختبارات `tests/csp.test.mjs` تفشل إذا حدث.
+- بعد أي تغيير في ملفات ثابتة ارفعي `VERSION` في `sw.js` حتى تتحدّث النسخ المخزّنة عند المستخدمين.
