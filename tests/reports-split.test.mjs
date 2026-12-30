@@ -23,7 +23,7 @@ for (const [name, m] of Object.entries(mods)) {
       assert.match(main, new RegExp(`\\b${fn}\\b`), `${fn} غير مستخدمة في reports.js`);
     }
     assert.match(main, new RegExp(`${m.setup}\\(sharedDeps\\)`));
-    assert.match(main, new RegExp(`from './${name}\\.js\\?v=1'`));
+    assert.match(main, new RegExp(`from './${name}\\.js\\?v=${name === 'reports-export' ? 2 : 1}'`));
   });
 
   test(`${name}.js لا يستورد من reports.js`, () => {
@@ -47,6 +47,12 @@ test('كل مفاتيح sharedDeps المستخدمة في الأقسام معر
 
 test('reports.html يحمّل reports.js فقط', () => {
   const html = read('../reports.html');
-  assert.match(html, /reports\.js\?v=30/);
+  assert.match(html, /reports\.js\?v=31/);
   assert.doesNotMatch(html, /reports-(charts|compare|export|detail)\.js/);
+});
+
+test('exportPdf يمرّر الطفل في الرابط باسم child (لا deps.child)', () => {
+  const src = fs.readFileSync('js/reports-export.js', 'utf8');
+  assert.match(src, /reports-print\.html\?child=\$\{/);
+  assert.doesNotMatch(src, /[?&]deps\./);
 });
