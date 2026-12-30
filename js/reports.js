@@ -13,7 +13,7 @@ import { detectClinicalPatterns, STABLE_PATTERN } from './insights.js?v=1';
 import { renderTheoryVsActual, renderDailyComparison, dayCompleteness, docInsulin } from './theory-vs-actual.js?v=3';
 import { setupReportsCharts, calcParts, drawPie, drawModalDayProfile } from './reports-charts.js?v=1';
 import { setupReportsCompare, runCompare, buildAI } from './reports-compare.js?v=1';
-import { setupReportsExport, exportCSV, exportXLSX, exportPdf } from './reports-export.js?v=1';
+import { setupReportsExport, exportCSV, exportXLSX, exportPdf } from './reports-export.js?v=2';
 import { setupReportsDetail, ensureModal, openDetail } from './reports-detail.js?v=1';
 
 function formatDecHour(dec) {

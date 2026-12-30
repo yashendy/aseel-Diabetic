@@ -54,6 +54,6 @@ export async function exportXLSX() {
 
 export function exportPdf() {
   // نفس تقرير الطباعة المنظم: غلاف الطفل، أسبوع في كل صفحة، ثم صفحة الملخص والتحليلات. اختر «حفظ كـ PDF» من نافذة الطباعة.
-  window.open(`reports-print.html?deps.child=${encodeURIComponent(deps.childId)}&parentId=${encodeURIComponent(deps.parentIdForQuery)}&from=${deps.fromDate.value}&to=${deps.toDate.value}&unit=${encodeURIComponent(deps.unitSel.value)}${($('withCover') && $('withCover').checked) ? '&cover=1' + (($('withCoverDoc') && $('withCoverDoc').checked) ? '&coverDoc=1' : '') : ''}`, '_blank');
+  window.open(`reports-print.html?child=${encodeURIComponent(deps.childId)}&parentId=${encodeURIComponent(deps.parentIdForQuery)}&from=${deps.fromDate.value}&to=${deps.toDate.value}&unit=${encodeURIComponent(deps.unitSel.value)}${($('withCover') && $('withCover').checked) ? '&cover=1' + (($('withCoverDoc') && $('withCoverDoc').checked) ? '&coverDoc=1' : '') : ''}`, '_blank');
 }
 
